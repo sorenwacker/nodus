@@ -17,7 +17,7 @@ import { buildSystemPrompt } from '../canvas/composables/agent/systemPrompt'
 import { getModeSystemPrompt } from '../llm/agentModes'
 import type { AgentMode } from '../llm/types'
 
-const MODES: AgentMode[] = ['explore', 'plan', 'execute']
+const MODES: AgentMode[] = ['plan', 'execute']
 
 function promptFor(mode: AgentMode): string {
   return buildSystemPrompt([], [], 'workspace-1', mode).content

@@ -1,10 +1,12 @@
 /**
  * Agent Modes Configuration
  *
- * Defines the three agent modes with their tool whitelists and system prompts:
- * - Explore: Read-only research mode
- * - Plan: Design approach and create plans
- * - Execute: Make changes after approval
+ * Defines the two agent modes with their tool whitelists and system prompts:
+ * - Plan: Research read-only, then propose a plan and pause for approval
+ * - Execute: Make changes after the plan is approved
+ *
+ * Every run starts in plan (DEFAULT_AGENT_MODE) and moves to execute only on
+ * approval, so no other mode is reachable (AGENT_ARCHITECTURE.md > Modes).
  */
 
 import type { AgentMode } from './types'
@@ -18,77 +20,6 @@ export interface AgentModeConfig {
   maxIterations: number
   toolWhitelist: string[]
   systemPromptAddition: string
-}
-
-/**
- * Explore mode - read-only research
- */
-const exploreMode: AgentModeConfig = {
-  name: 'explore',
-  description: 'Research mode - gather information and build the graph',
-  maxIterations: 200,
-  toolWhitelist: [
-    // Reading
-    'read_graph',
-    'read_node',
-    'query_nodes',
-    // Research
-    'web_search',
-    'research',
-    'deep_research',
-    'fetch_wikipedia',
-    'wikipedia_search',
-    'validate_claim',
-    'check_completeness',
-    // Creating (build as you go)
-    'create_node',
-    'create_nodes_batch',
-    'create_edge',
-    'create_edges_batch',
-    'update_node',
-    'auto_layout',
-    // Deleting (for corrections)
-    'delete_node',
-    'delete_edges',
-    'delete_matching',
-    // Coloring
-    'smart_color',
-    'color_matching',
-    'reset_edge_colors',
-    // Batch operations
-    'for_each_node',
-    'batch_update',
-    // Thinking
-    'think',
-    'done',
-    // Reading structure, and the research tools the prompt documents
-    'list_storylines',
-    'research_topic',
-    'build_knowledge_base',
-    'check_progress',
-    'expand_aspect',
-  ],
-  systemPromptAddition: `
-MODE: EXPLORE (Research & Build)
-Research thoroughly AND build the graph as you discover information.
-
-METHODOLOGY - RESEARCH AND CREATE SIMULTANEOUSLY:
-1. wikipedia_search() for the main topic
-2. fetch_wikipedia() for each article found
-3. CREATE A NODE for each key concept as you discover it
-4. CREATE EDGES to connect related concepts
-5. Extract more concepts, search for those
-6. Keep creating nodes as you learn
-7. validate_claim() on important facts
-8. check_completeness() - if < 90%, KEEP GOING
-9. auto_layout() periodically to organize
-
-BUILD THE GRAPH AS YOU RESEARCH - don't wait until the end.
-Each Wikipedia article = potential nodes.
-Each relationship discovered = an edge.
-
-EXPECT 50-200 TOOL CALLS mixing research and creation.
-When done, the graph should represent your research visually.`,
 }
 
 /**
@@ -241,8 +172,6 @@ Do not stop until the topic is comprehensively covered.`,
  */
 export function getAgentMode(mode: AgentMode): AgentModeConfig {
   switch (mode) {
-    case 'explore':
-      return exploreMode
     case 'plan':
       return planMode
     case 'execute':
@@ -299,3 +228,6 @@ export function getModeMaxIterations(mode: AgentMode): number {
  * Default starting mode for new agent sessions
  */
 export const DEFAULT_AGENT_MODE: AgentMode = 'plan'
+
+/** Every agent mode, in the order a run passes through them. */
+export const AGENT_MODES: readonly AgentMode[] = ['plan', 'execute']

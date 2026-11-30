@@ -3,8 +3,7 @@
  * Handles the LLM agent loop for graph building
  * ALL LLM calls go through the queue
  *
- * Supports three modes:
- * - Explore: Read-only research
+ * Supports two modes:
  * - Plan: Design approach for user approval
  * - Execute: Make changes after approval
  */

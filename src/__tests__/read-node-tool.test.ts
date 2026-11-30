@@ -57,7 +57,7 @@ describe('read_node', () => {
     expect(result).toContain('query_nodes')
   })
 
-  it.each<AgentMode>(['explore', 'plan', 'execute'])('is available in %s mode', mode => {
+  it.each<AgentMode>(['plan', 'execute'])('is available in %s mode', mode => {
     expect(getAgentMode(mode).toolWhitelist).toContain('read_node')
   })
 })

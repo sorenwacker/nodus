@@ -60,7 +60,7 @@ export interface ChatMessage {
 /**
  * Agent mode determines available tools and behavior
  */
-export type AgentMode = 'explore' | 'plan' | 'execute'
+export type AgentMode = 'plan' | 'execute'
 
 /**
  * What a plan step does to the graph. Lets the approval UI tell the user, up
