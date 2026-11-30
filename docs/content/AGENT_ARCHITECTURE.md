@@ -15,7 +15,7 @@ flowchart TB
     end
 
     subgraph Runner["Agent runner"]
-        Mode{Mode<br/>explore / plan / execute}
+        Mode{Mode<br/>plan / execute}
         Loop[Iteration loop]
         Parse[Tool-call extraction<br/>native + text fallbacks]
     end
@@ -72,7 +72,7 @@ flowchart TB
     Start([User sends a prompt]) --> Enhance[Enhance prompt<br/>+ push user turn to transcript]
     Enhance --> Build[Build messages:<br/>system prompt + memory + graph context<br/>+ last 3 exchanges]
     Build --> Pin[Pin those messages<br/>so pruning cannot drop them]
-    Pin --> Iter{Iteration < mode cap?<br/>explore/plan 200, execute 500}
+    Pin --> Iter{Iteration < mode cap?<br/>plan 200, execute 500}
 
     Iter -->|no| Stop([Stop: cap reached])
     Iter -->|yes| Prune{Every 10th<br/>iteration?}
@@ -109,8 +109,8 @@ flowchart TB
 
 | Concern | Behavior |
 |---------|----------|
-| Modes | `explore` (read-only), `plan` (design for approval), `execute` (mutate). The mode filters which tools are offered, so a read-only run cannot write |
-| Iteration cap | 200 for explore and plan, 500 for execute; reaching it stops the run rather than looping forever |
+| Modes | `plan` (research read-only, then propose a plan with `create_plan` and pause for approval) and `execute` (mutate, entered only after the plan is approved). Every run starts in `plan`. The mode filters which tools are offered, so a planning run cannot write. An earlier `explore` mode was removed because no code path could start it |
+| Iteration cap | 200 for plan, 500 for execute; reaching it stops the run rather than looping forever |
 | Serialisation | Every model call goes through one queue, so concurrent runs cannot interleave writes; the queue is cancellable, which is what the stop button uses |
 | Retry | Transient provider failures retry with backoff; a context-length error is not retried but reported, since repeating it cannot help |
 | Context pruning | Every 10th iteration the message list is pruned to the last 6, keeping the pinned prompt and graph context |

@@ -1202,7 +1202,7 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 - System prompt includes current canvas state (existing nodes)
 - **Queue manager:** Sequential request processing to prevent race conditions
 
-**Graph Agent Tools:** every tool the in-app agent can call. Which ones are offered depends on the mode: explore is read-only, plan designs for approval, execute may mutate. A gate test fails when this list and the registry disagree.
+**Graph Agent Tools:** every tool the in-app agent can call. Which ones are offered depends on the mode: plan reads and proposes a plan for approval, execute may mutate after approval. A gate test fails when this list and the registry disagree.
 
 *Nodes and edges*
 

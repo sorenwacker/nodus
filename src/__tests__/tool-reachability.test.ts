@@ -26,7 +26,7 @@ const NODE_AGENT_TOOLS = (() => {
 
 function exposedNames(): Set<string> {
   const names = new Set<string>()
-  for (const mode of ['explore', 'plan', 'execute'] as AgentMode[]) {
+  for (const mode of ['plan', 'execute'] as AgentMode[]) {
     for (const name of getAgentMode(mode).toolWhitelist) names.add(name)
   }
   for (const name of NODE_AGENT_TOOLS) names.add(name)
@@ -69,7 +69,7 @@ describe('tool reachability', () => {
     // (PRODUCT_DESIGN.md > A whitelist names registered tools)
     const registered = new Set(toolRegistry.getToolDefinitions().map(t => t.function.name))
     const missing: string[] = []
-    for (const mode of ['explore', 'plan', 'execute'] as AgentMode[]) {
+    for (const mode of ['plan', 'execute'] as AgentMode[]) {
       for (const name of getAgentMode(mode).toolWhitelist) {
         if (!registered.has(name)) missing.push(`${mode}: ${name}`)
       }
