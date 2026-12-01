@@ -51,11 +51,11 @@ pub async fn create_edge(input: CreateEdgeInput) -> Result<Edge, String> {
         directed: input.directed.unwrap_or(true),
     };
 
-    database::edges::create(pool, &edge)
+    // A link that is stored already is returned, not refused
+    // (PRODUCT_DESIGN.md > Creating a link that already exists)
+    database::edges::create_or_get(pool, &edge)
         .await
-        .map_err(|e| e.to_string())?;
-
-    Ok(edge)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

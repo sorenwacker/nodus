@@ -68,6 +68,42 @@ pub async fn create(pool: &DbPool, edge: &Edge) -> Result<(), DatabaseError> {
     create_many(pool, std::slice::from_ref(edge)).await
 }
 
+/// Insert an edge unless one with the same source, target and link type is
+/// stored, and return the stored edge either way. The stored edge keeps its
+/// label, colour and direction (PRODUCT_DESIGN.md > Creating a link that
+/// already exists).
+pub async fn create_or_get(pool: &DbPool, edge: &Edge) -> Result<Edge, DatabaseError> {
+    sqlx::query(
+        r#"
+        INSERT INTO edges (id, source_node_id, target_node_id, label, link_type, weight, color, storyline_id, created_at, directed)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (source_node_id, target_node_id, link_type) DO NOTHING
+        "#,
+    )
+    .bind(&edge.id)
+    .bind(&edge.source_node_id)
+    .bind(&edge.target_node_id)
+    .bind(&edge.label)
+    .bind(&edge.link_type)
+    .bind(edge.weight)
+    .bind(&edge.color)
+    .bind(&edge.storyline_id)
+    .bind(edge.created_at)
+    .bind(edge.directed)
+    .execute(pool)
+    .await?;
+
+    let stored = sqlx::query_as::<_, Edge>(
+        "SELECT * FROM edges WHERE source_node_id = ? AND target_node_id = ? AND link_type = ?",
+    )
+    .bind(&edge.source_node_id)
+    .bind(&edge.target_node_id)
+    .bind(&edge.link_type)
+    .fetch_one(pool)
+    .await?;
+    Ok(stored)
+}
+
 /// Insert a batch of edges in a single transaction; on any failure nothing is inserted
 pub async fn create_many(pool: &DbPool, edges: &[Edge]) -> Result<(), DatabaseError> {
     let mut tx = pool.begin().await?;
