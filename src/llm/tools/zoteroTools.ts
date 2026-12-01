@@ -140,7 +140,7 @@ export function registerZoteroTools(): void {
 
   defineTool<Record<string, unknown>>(
     'zotero_create_item',
-    "Create a new item in the user's Zotero library, e.g. a Zenodo dataset (item_type 'dataset') or software ('computerProgram'). fields uses Zotero field names: title, creators ([{creatorType, firstName, lastName}]), date, DOI, url, publisher, repository. Refused when the DOI is already in the library; then duplicate_of names that item. Import the new key with import_zotero_items to get a citation node.",
+    "Create a new item in the user's Zotero library, e.g. a dataset (item_type 'dataset') or software ('computerProgram'). fields uses Zotero field names: title, creators ([{creatorType, firstName, lastName}]), date, DOI, url, publisher, repository. Refused when the DOI is already in the library; then duplicate_of names that item. Import the new key with import_zotero_items to get a citation node.",
     {
       type: 'object',
       properties: {

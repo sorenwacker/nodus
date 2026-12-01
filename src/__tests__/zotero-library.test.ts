@@ -207,12 +207,12 @@ describe('searching the library', () => {
 describe('reading one item', () => {
   it('returns all fields, notes and the linked node', async () => {
     const lib = reader({
-      getItem: vi.fn(async () => apiItem(KEY_A, { abstractNote: 'Abstract', publisher: 'Zenodo' })),
+      getItem: vi.fn(async () => apiItem(KEY_A, { abstractNote: 'Abstract', publisher: 'Example Press' })),
       getChildNotes: vi.fn(async () => [{ key: KEY_B, note: '<p>n</p>' }]),
     })
     const item = await getZoteroItem(lib, KEY_A, [linkedNode('n1', KEY_A)])
     expect(item.node_id).toBe('n1')
-    expect(item.fields).toMatchObject({ abstractNote: 'Abstract', publisher: 'Zenodo' })
+    expect(item.fields).toMatchObject({ abstractNote: 'Abstract', publisher: 'Example Press' })
     expect(item.notes).toEqual([{ key: KEY_B, note: '<p>n</p>' }])
   })
 })

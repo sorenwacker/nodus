@@ -383,7 +383,7 @@ A key without write access is enough for searching and importing; every action t
 
 **Result:** a toast states how many items the action changed, and names any that conflicted or failed. Items already linked to a node of the open workspace are marked in the list.
 
-To add an item that is not on the canvas yet, such as a Zenodo dataset, select "New item", choose the item type, fill in title, creators (one per line, `Last, First`), date, DOI and URL, and select "Create". An item whose DOI is already in the library is not created; the message names the existing item.
+To add an item that is not on the canvas yet, such as a dataset, select "New item", choose the item type, fill in title, creators (one per line, `Last, First`), date, DOI and URL, and select "Create". An item whose DOI is already in the library is not created; the message names the existing item.
 
 To edit one item, open it from the list, change its fields or add a note, and select "Save". If the item was changed elsewhere since it was opened, the save is refused with a conflict message; reopen the item and edit again. To manage collections, use New, Rename, Move and Delete on the collection tree; deleting a collection keeps its items in the library.
 
@@ -406,7 +406,7 @@ Dropping a PDF offers the same step for its extracted references ("Add reference
 
 MCP clients and the in-app agent can take every step above through the Zotero tools: search and read the library, import items as citation nodes, create items, add nodes as items, and manage fields, tags, collections, notes and the trash. The tools and their rules are listed in PRODUCT_DESIGN.md > Zotero Integration. The in-app agent changes the library only in execute mode, after the plan is approved; every change made by an agent shows a toast.
 
-To add a reference that is not a paper, such as a Zenodo dataset, an agent creates the item with `zotero_create_item` and the item type `dataset` or `computerProgram`, then imports it with `import_zotero_items` to get a linked citation node.
+To add a reference that is not a paper, such as a dataset, an agent creates the item with `zotero_create_item` and the item type `dataset` or `computerProgram`, then imports it with `import_zotero_items` to get a linked citation node.
 
 ### Semantic Scholar Integration
 Fetch citations for papers with DOIs:

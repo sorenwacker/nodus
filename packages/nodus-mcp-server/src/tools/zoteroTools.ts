@@ -74,7 +74,7 @@ export const ZOTERO_TOOLS: McpToolDeclaration[] = [
   {
     name: 'zotero_create_item',
     description:
-      "Create a new top-level item in the user's Zotero library, built from Zotero's template for item_type. Use it for references that are not on the canvas, e.g. a Zenodo dataset (item_type 'dataset') or software ('computerProgram'). fields uses Zotero field names: title, creators ([{creatorType, firstName, lastName}]), date, DOI, url, publisher, repository, abstractNote; a field the type lacks is refused by Zotero and reported. When the DOI is already in the library nothing is created and duplicate_of names that item. Returns created, key and duplicate_of. Import the new key with import_zotero_items to get a linked citation node. Needs a Zotero API key with write access.",
+      "Create a new top-level item in the user's Zotero library, built from Zotero's template for item_type. Use it for references that are not on the canvas, e.g. a dataset (item_type 'dataset') or software ('computerProgram'). fields uses Zotero field names: title, creators ([{creatorType, firstName, lastName}]), date, DOI, url, publisher, repository, abstractNote; a field the type lacks is refused by Zotero and reported. When the DOI is already in the library nothing is created and duplicate_of names that item. Returns created, key and duplicate_of. Import the new key with import_zotero_items to get a linked citation node. Needs a Zotero API key with write access.",
     inputSchema: {
       type: 'object',
       properties: {

@@ -62,7 +62,7 @@ beforeEach(() => {
     { key: 'COLL0001', version: 1, data: { key: 'COLL0001', name: 'Soil papers', parentCollection: false } },
   ])
   api.searchItems.mockResolvedValue({ items: [item(KEY_A, 'Linked paper'), item(KEY_B, 'New paper')], nextStart: null })
-  api.getLibraryIndex.mockResolvedValue({ dois: new Map([['10.5281/zenodo.1', 'OLDKEY01']]), keys: new Set() })
+  api.getLibraryIndex.mockResolvedValue({ dois: new Map([['10.1234/data.1', 'OLDKEY01']]), keys: new Set() })
   api.getItemTemplate.mockImplementation(async (type: string) => ({
     itemType: type,
     title: '',
@@ -166,13 +166,13 @@ describe('creating an item in the browser', () => {
   it('creates the item with the type\'s creator role and says so', async () => {
     const { wrapper, showToast } = mountBrowser()
     await flushPromises()
-    await fillForm(wrapper, '10.5281/zenodo.2')
+    await fillForm(wrapper, '10.1234/data.2')
     expect(api.createItem).toHaveBeenCalledWith(
       expect.objectContaining({
         itemType: 'computerProgram',
         title: 'Soil model',
         date: '2024',
-        DOI: '10.5281/zenodo.2',
+        DOI: '10.1234/data.2',
         creators: [
           { creatorType: 'programmer', lastName: 'Example', firstName: 'Ada' },
           { creatorType: 'programmer', lastName: 'Sample', firstName: 'Bo' },
@@ -185,7 +185,7 @@ describe('creating an item in the browser', () => {
   it('names the existing item when the DOI is already in the library', async () => {
     const { wrapper, showToast } = mountBrowser()
     await flushPromises()
-    await fillForm(wrapper, '10.5281/zenodo.1')
+    await fillForm(wrapper, '10.1234/data.1')
     expect(api.createItem).not.toHaveBeenCalled()
     expect(showToast).toHaveBeenCalledWith('Not created: the DOI is already in Zotero as OLDKEY01', 'info')
   })

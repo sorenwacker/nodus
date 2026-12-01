@@ -3,7 +3,7 @@
  * and directly (PRODUCT_DESIGN.md > Zotero Integration > Item type and link,
  * Zotero library tools).
  *
- * Every node became a journalArticle, so a Zenodo dataset arrived as an
+ * Every node became a journalArticle, so a dataset arrived as an
  * article, and the node kept no record of the item made from it.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -80,9 +80,9 @@ const content = (frontmatter: string) =>
 
 describe('an item made from a node', () => {
   it('takes the item type from the frontmatter', () => {
-    const item = itemFromNode('Soil moisture', content('type: dataset\ndoi: 10.5281/zenodo.123'), DATASET_TEMPLATE)
+    const item = itemFromNode('Soil moisture', content('type: dataset\ndoi: 10.1234/data.123'), DATASET_TEMPLATE)
     expect(item.itemType).toBe('dataset')
-    expect(item.DOI).toBe('10.5281/zenodo.123')
+    expect(item.DOI).toBe('10.1234/data.123')
   })
 
   it('gives the authors the primary creator role of the type', () => {
@@ -92,9 +92,9 @@ describe('an item made from a node', () => {
   })
 
   it('puts a DOI the type has no field for into extra', () => {
-    const item = itemFromNode('Tool', content('type: computerProgram\ndoi: 10.5281/zenodo.9'), PROGRAM_TEMPLATE)
+    const item = itemFromNode('Tool', content('type: computerProgram\ndoi: 10.1234/data.9'), PROGRAM_TEMPLATE)
     expect(item).not.toHaveProperty('DOI')
-    expect(item.extra).toBe('DOI: 10.5281/zenodo.9')
+    expect(item.extra).toBe('DOI: 10.1234/data.9')
   })
 
   it('sends the journal only to a type with publicationTitle', () => {
@@ -141,14 +141,14 @@ describe('adding nodes to the library', () => {
 describe('creating an item directly', () => {
   it('builds it from the type\'s template and returns the key', async () => {
     const lib = client()
-    const result = await createZoteroItem(lib, 'dataset', { title: 'Soil moisture 2024', DOI: '10.5281/zenodo.123', repository: 'Zenodo' })
+    const result = await createZoteroItem(lib, 'dataset', { title: 'Soil moisture 2024', DOI: '10.1234/data.123', repository: 'Example Repository' })
     expect(result).toEqual({ created: true, key: 'NEWKEY01', duplicate_of: null })
-    expect(lib.createItem).toHaveBeenCalledWith(expect.objectContaining({ itemType: 'dataset', title: 'Soil moisture 2024', repository: 'Zenodo' }))
+    expect(lib.createItem).toHaveBeenCalledWith(expect.objectContaining({ itemType: 'dataset', title: 'Soil moisture 2024', repository: 'Example Repository' }))
   })
 
   it('refuses a DOI already in the library and names that item', async () => {
-    const lib = client({ getLibraryIndex: vi.fn(async () => ({ dois: new Map([['10.5281/zenodo.123', 'OLDKEY01']]), keys: new Set<string>() })) })
-    const result = await createZoteroItem(lib, 'dataset', { title: 'x', DOI: '10.5281/zenodo.123' })
+    const lib = client({ getLibraryIndex: vi.fn(async () => ({ dois: new Map([['10.1234/data.123', 'OLDKEY01']]), keys: new Set<string>() })) })
+    const result = await createZoteroItem(lib, 'dataset', { title: 'x', DOI: '10.1234/data.123' })
     expect(result).toEqual({ created: false, key: null, duplicate_of: 'OLDKEY01' })
     expect(lib.createItem).not.toHaveBeenCalled()
   })

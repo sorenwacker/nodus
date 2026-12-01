@@ -72,7 +72,7 @@ Add to `~/.config/claude/claude_desktop_config.json` (Linux/macOS) or `%APPDATA%
 - **zotero_search_items** - Search the library, a collection or the trash; each result names the workspace node linked to it
 - **zotero_get_item** - Read one item with all its fields and child notes
 - **import_zotero_items** - Create citation nodes for named items or a collection; items already in the workspace are skipped
-- **zotero_create_item** - Create an item of any Zotero item type, e.g. a Zenodo dataset; a DOI already in the library is refused
+- **zotero_create_item** - Create an item of any Zotero item type, e.g. a dataset or software; a DOI already in the library is refused
 
 ### Workspaces
 
