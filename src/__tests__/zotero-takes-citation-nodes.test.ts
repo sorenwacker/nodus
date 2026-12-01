@@ -13,7 +13,6 @@ import CanvasContextMenu from '../canvas/components/CanvasContextMenu.vue'
 import { isCitationNode } from '../lib/citationNodes'
 import { useCanvasZotero } from '../canvas/composables/util/useCanvasZotero'
 import type { Node } from '../types'
-import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
 
 const addNodesToLibrary = vi.hoisted(() => vi.fn())
 vi.mock('../composables/useZotero', () => ({
@@ -54,7 +53,7 @@ describe('adding to Zotero', () => {
       store: { getNode: (id: string) => all.find(n => n.id === id), updateNodeContent: vi.fn(async () => {}) },
       getAffectedNodeIds: () => affected,
       showToast,
-      library: {} as ZoteroLibraryClient,
+      library: {} as never,
     })
     return { zotero, showToast }
   }

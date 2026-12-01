@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * Zotero library browser: search the library, a collection or the trash, and
- * import chosen items as citation nodes. Each action is the function the
- * agent tools call (PRODUCT_DESIGN.md > Zotero Integration > Library browser).
+ * Zotero library browser: search the library, a collection or the trash,
+ * import chosen items as citation nodes, and manage items and collections.
+ * Each action is the function the agent tools call, and every write goes
+ * through the Zotero manager (PRODUCT_DESIGN.md > Zotero Integration > Library browser).
  */
-import { ref, onMounted, inject } from 'vue'
+import { ref, computed, onMounted, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNodesStore } from '../../stores/nodes'
 import { zoteroApi } from '../../lib/zoteroApi'
@@ -16,8 +17,13 @@ import {
   type ZoteroCollectionSummary,
   type ZoteroItemSummary,
 } from '../../lib/zoteroLibrary'
+import { createZoteroManager } from '../../lib/zoteroManage'
 import { importToasts } from './zoteroImportReport'
+import { collectionOptions } from './zoteroCollectionOptions'
 import ZoteroNewItemForm from './ZoteroNewItemForm.vue'
+import ZoteroItemEditor from './ZoteroItemEditor.vue'
+import ZoteroSelectionActions from './ZoteroSelectionActions.vue'
+import ZoteroCollectionManager from './ZoteroCollectionManager.vue'
 
 const ITEM_TYPES = [
   'journalArticle',
@@ -36,8 +42,10 @@ const ITEM_TYPES = [
 const { t } = useI18n()
 const store = useNodesStore()
 const showToast = inject<(message: string, type: 'error' | 'success' | 'info' | 'warning') => void>('showToast')
+const manager = createZoteroManager(zoteroApi, showToast)
 
 const collections = ref<ZoteroCollectionSummary[]>([])
+const collectionList = computed(() => collectionOptions(collections.value))
 const query = ref('')
 const collectionKey = ref('')
 const tag = ref('')
@@ -50,15 +58,22 @@ const searched = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
 const selected = ref<Set<string>>(new Set())
+const selectedKeys = computed(() => [...selected.value])
+/** Whether the listed items are the trash: set by the search, not by the checkbox alone */
+const listedTrash = ref(false)
 const creating = ref(false)
+/** The item open in the editor */
+const opened = ref<string | null>(null)
 
-onMounted(async () => {
+async function loadCollections() {
   try {
     collections.value = await listZoteroCollections(zoteroApi)
   } catch (e) {
     error.value = String(e)
   }
-})
+}
+
+onMounted(loadCollections)
 
 async function search(start = 0) {
   busy.value = true
@@ -79,6 +94,7 @@ async function search(start = 0) {
     items.value = start === 0 ? page.items : [...items.value, ...page.items]
     nextStart.value = page.next_start
     if (start === 0) selected.value = new Set()
+    listedTrash.value = trashed.value
     searched.value = true
   } catch (e) {
     error.value = String(e)
@@ -130,7 +146,7 @@ async function importSelected() {
       />
       <select v-model="collectionKey" data-test="zotero-collection-filter">
         <option value="">{{ t('settings.zotero.library.allCollections') }}</option>
-        <option v-for="c in collections" :key="c.key" :value="c.key">{{ c.name }}</option>
+        <option v-for="c in collectionList" :key="c.key" :value="c.key">{{ c.label }}</option>
       </select>
       <input v-model="tag" type="text" :placeholder="t('settings.zotero.library.tagPlaceholder')" @keydown.enter="search()" />
       <select v-model="itemType">
@@ -166,10 +182,22 @@ async function importSelected() {
           </span>
         </div>
         <span v-if="item.node_id" data-test="zotero-linked" class="linked">{{ t('settings.zotero.library.linked') }}</span>
+        <button data-test="zotero-open" class="open" @click="opened = item.key">{{ t('settings.zotero.library.open') }}</button>
       </li>
     </ul>
 
-    <ZoteroNewItemForm v-if="creating" @done="creating = false" />
+    <ZoteroSelectionActions
+      v-if="items.length > 0"
+      :keys="selectedKeys"
+      :collections="collectionList"
+      :trash="listedTrash"
+      :manager="manager"
+      @changed="search()"
+    />
+
+    <ZoteroItemEditor v-if="opened" :key="opened" :item-key="opened" :manager="manager" @close="opened = null" />
+
+    <ZoteroNewItemForm v-if="creating" :manager="manager" @done="creating = false" />
 
     <div class="actions">
       <button data-test="zotero-new" @click="creating = !creating">
@@ -187,6 +215,8 @@ async function importSelected() {
         {{ t('settings.zotero.library.importSelected', { count: selected.size }) }}
       </button>
     </div>
+
+    <ZoteroCollectionManager :collections="collectionList" :manager="manager" @changed="loadCollections" />
   </div>
 </template>
 
@@ -268,6 +298,15 @@ async function importSelected() {
 .item-meta {
   font-size: 11px;
   color: var(--text-muted, #71717a);
+}
+
+.open {
+  padding: 2px 6px;
+  font-size: 11px;
+  border: 1px solid var(--border-node, #e4e4e7);
+  border-radius: 6px;
+  background: var(--bg-node, #ffffff);
+  color: var(--text-main, #18181b);
 }
 
 .linked {

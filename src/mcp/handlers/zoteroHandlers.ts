@@ -3,18 +3,19 @@
  * (PRODUCT_DESIGN.md > Zotero Integration > Zotero library tools).
  *
  * Each handler calls the function the library browser calls, against the
- * connection's workspace view. Creating an item goes through the application,
- * which shows the toast for it.
+ * connection's workspace view. Writes go through the manager the application
+ * created with its toast function.
  */
 import { JsonRpcErrorCodes } from '../types'
 import { McpError } from './nodeHandlers'
 import type { McpStoreInterface, McpZoteroInterface } from '../messageHandler'
+import { ZoteroConflictError } from '../../lib/zoteroApi'
+import type { ZoteroManager } from '../../lib/zoteroManage'
 import {
   ZoteroInputError,
   getZoteroItem,
   importFromZotero,
   listZoteroCollections,
-  parseCreateInput,
   parseImportSource,
   parseItemKey,
   parsePlacement,
@@ -28,7 +29,29 @@ export type ZoteroLibraryMethod =
   | 'zotero_search_items'
   | 'zotero_get_item'
   | 'import_zotero_items'
-  | 'zotero_create_item'
+
+function unavailable() {
+  return new McpError(JsonRpcErrorCodes.INTERNAL_ERROR, 'The Zotero library is not available in this application')
+}
+
+/**
+ * Serve one Zotero write tool. Invalid arguments are INVALID_PARAMS and a
+ * conflict is CONFLICT, so a client tells them apart by the code.
+ */
+export async function handleZoteroWriteRequest(
+  tool: (manager: ZoteroManager, args: Record<string, unknown>) => Promise<unknown>,
+  params: Record<string, unknown>,
+  manager: ZoteroManager | undefined
+): Promise<unknown> {
+  if (!manager) throw unavailable()
+  try {
+    return await tool(manager, params)
+  } catch (e) {
+    if (e instanceof ZoteroInputError) throw new McpError(JsonRpcErrorCodes.INVALID_PARAMS, e.message)
+    if (e instanceof ZoteroConflictError) throw new McpError(JsonRpcErrorCodes.CONFLICT, e.message)
+    throw e
+  }
+}
 
 /**
  * Serve one Zotero library tool. Invalid arguments are INVALID_PARAMS; a
@@ -41,15 +64,8 @@ export async function handleZoteroLibraryRequest(
   zotero: McpZoteroInterface | undefined
 ): Promise<unknown> {
   const library = zotero?.library
-  const unavailable = () =>
-    new McpError(JsonRpcErrorCodes.INTERNAL_ERROR, 'The Zotero library is not available in this application')
+  if (!library) throw unavailable()
   try {
-    if (method === 'zotero_create_item') {
-      if (!zotero?.createItem) throw unavailable()
-      const { itemType, fields } = parseCreateInput(params)
-      return await zotero.createItem(itemType, fields)
-    }
-    if (!library) throw unavailable()
     switch (method) {
       case 'zotero_list_collections':
         return await listZoteroCollections(library)

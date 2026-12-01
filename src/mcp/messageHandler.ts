@@ -6,8 +6,9 @@
 
 import type { Node, Edge, Storyline } from '../types'
 import { cleanWorkspaceName } from '../lib/workspaceName'
-import type { ZoteroCreateResult, ZoteroLibraryClient } from '../lib/zoteroLibrary'
-import { handleZoteroLibraryRequest, type ZoteroLibraryMethod } from './handlers/zoteroHandlers'
+import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
+import { ZOTERO_WRITE_TOOLS, type ZoteroManager } from '../lib/zoteroManage'
+import { handleZoteroLibraryRequest, handleZoteroWriteRequest, type ZoteroLibraryMethod } from './handlers/zoteroHandlers'
 import type {
   JsonRpcRequest,
   JsonRpcResponse,
@@ -181,8 +182,8 @@ export interface McpZoteroInterface {
   ) => Promise<{ added: number; duplicates: number; skipped: number; errors: string[] }>
   /** Reading the library (PRODUCT_DESIGN.md > Zotero library tools) */
   library?: ZoteroLibraryClient
-  /** Creating one item, with the toast the application shows for it */
-  createItem?: (itemType: string, fields: Record<string, unknown>) => Promise<ZoteroCreateResult>
+  /** Changing the library, with the toast the application shows for every write */
+  manager?: ZoteroManager
 }
 
 /**
@@ -603,8 +604,21 @@ export function createMcpMessageHandler(
       case 'zotero_search_items':
       case 'zotero_get_item':
       case 'import_zotero_items':
-      case 'zotero_create_item':
         return handleZoteroLibraryRequest(request.method as ZoteroLibraryMethod, params as Record<string, unknown>, store, zotero)
+
+      case 'zotero_create_item':
+      case 'zotero_update_item':
+      case 'zotero_add_tags':
+      case 'zotero_remove_tags':
+      case 'zotero_add_to_collection':
+      case 'zotero_remove_from_collection':
+      case 'zotero_create_collection':
+      case 'zotero_rename_collection':
+      case 'zotero_delete_collection':
+      case 'zotero_add_note':
+      case 'zotero_trash_items':
+      case 'zotero_restore_items':
+        return handleZoteroWriteRequest(ZOTERO_WRITE_TOOLS[request.method], params as Record<string, unknown>, zotero?.manager)
 
       // Canvas operations
       case 'get_viewport':

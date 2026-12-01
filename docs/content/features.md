@@ -385,7 +385,9 @@ A key without write access is enough for searching and importing; every action t
 
 To add an item that is not on the canvas yet, such as a dataset, select "New item", choose the item type, fill in title, creators (one per line, `Last, First`), date, DOI and URL, and select "Create". An item whose DOI is already in the library is not created; the message names the existing item.
 
-To edit one item, open it from the list, change its fields or add a note, and select "Save". If the item was changed elsewhere since it was opened, the save is refused with a conflict message; reopen the item and edit again. To manage collections, use New, Rename, Move and Delete on the collection tree; deleting a collection keeps its items in the library.
+To edit one item, select "Open" in its row, change its fields and select "Save". Creators are one per line, `Last, First`, or a single name for an institution. Type a note and select "Add note" to add it as a child note. If the item was changed in Zotero since it was opened, the save is refused with a conflict message and nothing is saved; close the item, open it again and repeat the edit.
+
+To manage collections, use the Collections section below the list: choose a collection, then select "Rename" to give it the typed name, "Move" to put it under the chosen parent ("Top level" for none), or "Delete". "New" creates a collection with the typed name under the chosen parent. Deleting a collection keeps its items in the library.
 
 Items are never deleted permanently from Nodus. Empty the trash in Zotero itself.
 

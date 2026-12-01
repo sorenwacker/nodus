@@ -705,24 +705,24 @@ Until this rule the action took any node carrying a DOI, because the papers that
 | `import_zotero_items(keys? \| collection_key?, x?, y?)` | Citation nodes for the named items, or for a collection, in the connection's workspace; items already present are skipped (see above) | No |
 | `zotero_create_item(item_type, fields)` | A new top-level item of a Zotero item type, built from that type's template; `fields` uses Zotero field names (`title`, `creators`, `date`, `DOI`, `url`, `publisher`, `repository`, ...), and a field the type lacks is refused by Zotero and reported. Refused as a duplicate, naming the existing item, when its DOI is already in the library. Returns the new key | Yes |
 | `add_to_zotero(node_ids)` | Items made from citation nodes (see above) | Yes |
-| `zotero_update_item(key, fields)` | Sets the given fields of an item; fields not named are unchanged | Yes |
+| `zotero_update_item(key, fields, version?)` | Sets the given fields of an item; fields not named are unchanged. `version` is the item version the change is based on, as `zotero_get_item` returned it; without it the item is read first and its current version used | Yes |
 | `zotero_add_tags(item_keys, tags)` / `zotero_remove_tags(item_keys, tags)` | Adds or removes tags, keeping the item's other tags | Yes |
 | `zotero_create_collection(name, parent_key?)` | A new collection | Yes |
 | `zotero_rename_collection(key, name?, parent_key?)` | Renames or moves a collection | Yes |
 | `zotero_delete_collection(key)` | Deletes a collection and its subcollections; the items in it stay in the library | Yes |
 | `zotero_add_to_collection(item_keys, collection_key)` / `zotero_remove_from_collection(item_keys, collection_key)` | Files items in a collection or takes them out; the items stay in the library | Yes |
-| `zotero_add_note(item_key, text)` | A child note under an item | Yes |
+| `zotero_add_note(item_key, text)` | A child note under an item; the text is stored as HTML paragraphs, one per blank-line-separated block | Yes |
 | `zotero_trash_items(item_keys)` / `zotero_restore_items(item_keys)` | Moves items to the Zotero trash, or back out of it | Yes |
 
 - **Reads follow Lookups that cannot be made.** A library that cannot be reached is an error naming the cause, never an empty result: an empty list means the library answered and holds no match.
-- **A write never overwrites a concurrent change.** Every change to an existing item or collection is sent with the version it was read at (`If-Unmodified-Since-Version`). When Zotero reports that the item changed since, the write is refused for that item and reported as a conflict; the client reads it again and retries. A batch reports per item what was changed, what conflicted and what failed.
+- **A write never overwrites a concurrent change.** Every change to an existing item or collection is sent with the version it was read at (`If-Unmodified-Since-Version`). When Zotero reports that the item changed since (HTTP 412), the write is refused for that item and reported as a conflict; the client reads it again and retries. Every item tool reports per item key what was changed, what needed no change (a tag the item already has), what conflicted and what failed: `{changed, unchanged, conflicts, failed}`. A collection tool reports a conflict as an MCP error with the code -32002 (conflict), so a client can tell it from a failure without reading the message. Tags, collections and the trash flag are changed by reading the item and sending only the changed field with the version just read, so the window for a conflict is one request long.
 - **Nothing is deleted permanently.** Items go to the trash, from which Zotero and `zotero_restore_items` recover them. Emptying the trash, deleting an item outright, and deleting attachments are not offered. Deleting a collection removes the grouping only.
 - **Changes to the library do not reach nodes.** Editing an item does not rewrite the node linked to it, and editing a node does not change the item; both are single actions, as above.
-- **Writes are visible to the user.** Every write made by an agent shows a toast naming the action and the number of items it changed, as `add_to_zotero` does.
+- **Writes are visible to the user.** Every write, by an agent or from the library browser, shows a toast naming the action and the number of items it changed, as `add_to_zotero` does. All writes go through one module that the application creates with its toast function, so no write path can skip it.
 - **In the in-app agent**, the read tools are offered in plan and execute mode, the write tools in execute mode only, because they change the user's library.
 - **Not supported:** group libraries, attachments and file upload, saved searches, and full-text content. These need either a second library configuration or binary transfer, and are outside this feature.
 
-**Library browser (required behavior):** Settings > Zotero has a Library section that offers every tool above as a UI action, so no capability is reachable only by an agent. It shows the collection tree beside a list of items. The list is filtered by a search box (title, creators, year), the selected collection, a tag and an item type, and can show the trash instead of the library. Each row shows title, creators, year and type, and marks items already linked to a node of the open workspace. Selecting rows enables: Import, Add to collection, Remove from collection, Add tag, Remove tag, Move to trash (Restore while the trash is shown). Opening one item shows its fields for editing, its child notes, and a field to add a note. "New item" opens a form with item type, title, creators, date, DOI and URL, and creates the item as `zotero_create_item` does. The collection tree offers New, Rename, Move and Delete. Each action reports its result in a toast, including conflicts and failures.
+**Library browser (required behavior):** Settings > Zotero has a Library section that offers every tool above as a UI action, so no capability is reachable only by an agent. The list of items is filtered by a search box (title, creators, year), the selected collection, a tag and an item type, and can show the trash instead of the library. Each row shows title, creators, year and type, and marks items already linked to a node of the open workspace. Selecting rows enables: Import, Add to collection, Remove from collection, Add tag, Remove tag, Move to trash (Restore while the trash is shown). Opening one item shows its fields for editing, its child notes, and a field to add a note. "New item" opens a form with item type, title, creators, date, DOI and URL, and creates the item as `zotero_create_item` does. Collections are listed under their parents, indented, wherever one is chosen; a collection section offers New, Rename, Move and Delete. An opened item's creators are edited one per line (`Last, First`, or a single name such as an institution), each keeping the role its position had. Notes are shown as text, never rendered as HTML from the library. Each action reports its result in a toast, including conflicts and failures.
 
 **Supported Formats:**
 - CSL-JSON (Zotero native, Better BibTeX extended)
@@ -1270,6 +1270,17 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | `zotero_get_item(key)` | Read one item with all its fields and child notes |
 | `import_zotero_items(keys, collection_key, x, y)` | Create citation nodes for named items or a collection, skipping items already present |
 | `zotero_create_item(item_type, fields)` | Create a new item in the library, refused when its DOI is already there |
+| `zotero_update_item(key, fields, version)` | Set fields of an item; refused as a conflict when it changed since `version` |
+| `zotero_add_tags(item_keys, tags)` | Add tags to items, keeping their other tags |
+| `zotero_remove_tags(item_keys, tags)` | Remove tags from items |
+| `zotero_add_to_collection(item_keys, collection_key)` | File items in a collection |
+| `zotero_remove_from_collection(item_keys, collection_key)` | Take items out of a collection; they stay in the library |
+| `zotero_create_collection(name, parent_key)` | Create a collection |
+| `zotero_rename_collection(key, name, parent_key)` | Rename or move a collection |
+| `zotero_delete_collection(key)` | Delete a collection and its subcollections; the items stay in the library |
+| `zotero_add_note(item_key, text)` | Add a child note to an item |
+| `zotero_trash_items(item_keys)` | Move items to the Zotero trash |
+| `zotero_restore_items(item_keys)` | Restore items from the Zotero trash |
 
 *Tag groups and storylines*
 

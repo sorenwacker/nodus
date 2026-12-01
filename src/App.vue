@@ -231,11 +231,13 @@ const exportingOkf = ref(false)
 // Toast notifications - use unified notification system
 const notifications = useNotifications()
 
-function showToast(message: string, type: 'error' | 'success' | 'info' = 'info') {
+function showToast(message: string, type: 'error' | 'success' | 'info' | 'warning' = 'info') {
   if (type === 'error') {
     notifications.error(message)
   } else if (type === 'success') {
     notifications.success(message)
+  } else if (type === 'warning') {
+    notifications.warning(message)
   } else {
     notifications.info(message)
   }
@@ -318,7 +320,7 @@ provide('storylineService', storylineService)
 const edgesStore = useEdgesStore()
 const mcpServer = useMcpServer({
   store: appMcpStore({ store, edgesStore, storylinesStore, invoke }),
-  ...canvasMcpAccess(graphCanvasRef, zoteroApi),
+  ...canvasMcpAccess(graphCanvasRef, zoteroApi, showToast),
   undo: {
     pushPositionUndo,
     pushDeletionUndo,

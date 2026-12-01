@@ -18,7 +18,6 @@ import { registerCoreTools } from '../llm/tools'
 import { getAgentMode } from '../llm/agentModes'
 import { useCanvasZotero } from '../canvas/composables/util/useCanvasZotero'
 import type { Node } from '../types'
-import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
 
 const addNodesToLibrary = vi.hoisted(() => vi.fn())
 vi.mock('../composables/useZotero', () => ({
@@ -111,7 +110,7 @@ describe('the one function behind the menu action and both tools', () => {
       store: { getNode: (id: string) => papers.find(n => n.id === id), updateNodeContent: vi.fn(async () => {}) },
       getAffectedNodeIds: () => affected,
       showToast,
-      library: {} as ZoteroLibraryClient,
+      library: {} as never,
     })
     return { zotero, showToast }
   }
@@ -138,15 +137,15 @@ describe('the one function behind the menu action and both tools', () => {
     expect(canvas).toMatch(/useCanvasZotero\(/)
     expect(canvas).toMatch(/buildAgentToolContext\(\{[^}]*addNodesToZotero/s)
     expect(canvas).toMatch(/defineExpose\(\{[^}]*addNodesToZotero/s)
-    expect(read('App.vue')).toMatch(/\.\.\.canvasMcpAccess\(graphCanvasRef, zoteroApi\)/)
+    expect(read('App.vue')).toMatch(/\.\.\.canvasMcpAccess\(graphCanvasRef, zoteroApi, showToast\)/)
   })
 
   it('reaches the canvas when an MCP request arrives, and says so when the canvas is not open', async () => {
     const addNodesToZotero = vi.fn(async () => report)
     const canvas = ref<McpCanvas | null>(null)
-    const { zotero } = canvasMcpAccess(canvas, {} as ZoteroLibraryClient)
+    const { zotero } = canvasMcpAccess(canvas, {} as never, vi.fn())
     await expect(zotero.addNodes(papers)).rejects.toThrow(/canvas is not open/)
-    canvas.value = { addNodesToZotero, createZoteroItem: vi.fn(), focusNode: () => {}, getViewport: () => ({ x: 0, y: 0, zoom: 1 }) }
+    canvas.value = { addNodesToZotero, focusNode: () => {}, getViewport: () => ({ x: 0, y: 0, zoom: 1 }) }
     expect(await zotero.addNodes(papers)).toEqual(report)
     expect(addNodesToZotero).toHaveBeenCalledWith(papers)
   })

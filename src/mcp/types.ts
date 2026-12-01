@@ -137,6 +137,8 @@ export const JsonRpcErrorCodes = {
   INVALID_PARAMS: -32602,
   INTERNAL_ERROR: -32603,
   NOT_APPROVED: -32001,
+  /** A write refused because the object changed since it was read */
+  CONFLICT: -32002,
 } as const
 
 /**

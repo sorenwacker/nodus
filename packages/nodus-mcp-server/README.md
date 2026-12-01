@@ -73,6 +73,12 @@ Add to `~/.config/claude/claude_desktop_config.json` (Linux/macOS) or `%APPDATA%
 - **zotero_get_item** - Read one item with all its fields and child notes
 - **import_zotero_items** - Create citation nodes for named items or a collection; items already in the workspace are skipped
 - **zotero_create_item** - Create an item of any Zotero item type, e.g. a dataset or software; a DOI already in the library is refused
+- **zotero_update_item** - Set fields of one item against the version it was read at; a change made in Zotero since is reported as a conflict
+- **zotero_add_tags**, **zotero_remove_tags** - Add or remove tags on items, keeping their other tags
+- **zotero_add_to_collection**, **zotero_remove_from_collection** - File items in a collection or take them out
+- **zotero_trash_items**, **zotero_restore_items** - Move items to the Zotero trash or back; nothing is deleted permanently
+- **zotero_add_note** - Add a child note to an item
+- **zotero_create_collection**, **zotero_rename_collection**, **zotero_delete_collection** - Create, rename or move, and delete collections; deleting a collection keeps its items
 
 ### Workspaces
 

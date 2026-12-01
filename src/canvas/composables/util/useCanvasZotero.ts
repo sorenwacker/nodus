@@ -1,14 +1,16 @@
 /**
  * Canvas Zotero integration composable
  *
- * Adds nodes to Zotero and creates items, for the context menu and the agent
- * tools, with toast feedback, and links each added node to its new item.
+ * Adds nodes to Zotero for the context menu and the agent tools, with toast
+ * feedback, links each added node to its new item, and holds the manager the
+ * agent's write tools use.
  */
 import { computed, type ComputedRef } from 'vue'
 import { useZotero } from '../../../composables/useZotero'
 import { isCitationNode } from '../../../lib/citationNodes'
 import { setFrontmatterField } from '../../../lib/contentParser'
-import { createZoteroItem as createItemInLibrary, type ZoteroCreateResult, type ZoteroLibraryClient } from '../../../lib/zoteroLibrary'
+import type { ZoteroLibraryClient } from '../../../lib/zoteroLibrary'
+import { createZoteroManager, type ZoteroManageClient, type ZoteroManager } from '../../../lib/zoteroManage'
 import type { Node } from '../../../types'
 
 /**
@@ -25,7 +27,7 @@ export interface UseCanvasZoteroContext {
   /** Toast notification function */
   showToast?: (message: string, type: 'success' | 'error' | 'info' | 'warning') => void
   /** The Zotero library */
-  library: ZoteroLibraryClient
+  library: ZoteroLibraryClient & ZoteroManageClient
 }
 
 /** What adding nodes to Zotero came to */
@@ -54,10 +56,10 @@ export interface UseCanvasZoteroReturn {
    */
   addNodesToZotero: (nodes: ZoteroCandidate[]) => Promise<ZoteroAddReport>
   /**
-   * Create one item and say so in a toast. The zotero_create_item tools go
-   * through here (PRODUCT_DESIGN.md > Zotero library tools)
+   * Changes to the library, each reported in a toast. The agent's Zotero
+   * write tools go through here (PRODUCT_DESIGN.md > Zotero library tools)
    */
-  createZoteroItem: (itemType: string, fields: Record<string, unknown>) => Promise<ZoteroCreateResult>
+  zoteroManager: ZoteroManager
   /** How many of the nodes the context menu acts on Zotero takes */
   citationNodeCount: ComputedRef<number>
   /** Handle adding selected nodes to Zotero */
@@ -141,18 +143,10 @@ export function useCanvasZotero(ctx: UseCanvasZoteroContext): UseCanvasZoteroRet
     return { added: result.added, duplicates: result.duplicates, skipped: result.skipped, errors }
   }
 
-  async function createZoteroItem(itemType: string, fields: Record<string, unknown>): Promise<ZoteroCreateResult> {
-    const result = await createItemInLibrary(library, itemType, fields)
-    const title = typeof fields.title === 'string' && fields.title ? fields.title : itemType
-    if (result.created) showToast?.(`Created Zotero item "${title}"`, 'success')
-    else showToast?.(`Not created - the DOI is already in Zotero as ${result.duplicate_of}`, 'info')
-    return result
-  }
-
   return {
     zotero,
     addNodesToZotero,
-    createZoteroItem,
+    zoteroManager: createZoteroManager(library, showToast),
     citationNodeCount,
     handleAddToZotero,
     zoteroLibrary: library,

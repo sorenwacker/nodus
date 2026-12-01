@@ -115,6 +115,17 @@ const MAX_PAGE = 100
 /** Most keys one itemKey request accepts */
 const MAX_KEYS_PER_REQUEST = 50
 
+/**
+ * Zotero refused a write because the object changed since the version it was
+ * based on (HTTP 412). The caller reads it again and retries.
+ */
+export class ZoteroConflictError extends Error {
+  constructor(public readonly key: string) {
+    super(`${key} was changed elsewhere since it was read; read it again and retry`)
+    this.name = 'ZoteroConflictError'
+  }
+}
+
 export interface ZoteroApiError {
   error: string
   message?: string
@@ -153,7 +164,8 @@ export class ZoteroWebApi {
   private async request<T>(
     method: string,
     endpoint: string,
-    body?: unknown
+    body?: unknown,
+    options: { version?: number; objectKey?: string } = {}
   ): Promise<T> {
     if (!this.isConfigured) {
       throw new Error('Zotero API not configured. Please add User ID and API Key in settings.')
@@ -173,12 +185,19 @@ export class ZoteroWebApi {
     if (body) {
       headers['Content-Type'] = 'application/json'
     }
+    if (options.version !== undefined) {
+      headers['If-Unmodified-Since-Version'] = String(options.version)
+    }
 
     const response = await httpFetch(url, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
     })
+
+    if (response.status === 412) {
+      throw new ZoteroConflictError(options.objectKey ?? endpoint)
+    }
 
     if (!response.ok) {
       let errorMessage = `Zotero API error: ${response.status}`
@@ -376,30 +395,65 @@ export class ZoteroWebApi {
   }
 
   /**
-   * Create a new item in Zotero
+   * Create objects with one POST and return the key of the first, or throw
+   * the reason Zotero gave for refusing it.
    */
-  async createItem(item: ZoteroApiItem): Promise<string> {
-    // Zotero API expects items in an array
+  private async createObject(endpoint: string, object: unknown): Promise<string> {
     const response = await this.request<{
       successful: Record<string, { key: string }>
       failed: Record<string, { message: string }>
-    }>('POST', '/items', [item])
-
-    // Check for success
+    }>('POST', endpoint, [object])
     const successKeys = Object.keys(response.successful || {})
-    if (successKeys.length > 0) {
-      return response.successful[successKeys[0]].key
-    }
-
-    // Check for failure
+    if (successKeys.length > 0) return response.successful[successKeys[0]].key
     const failedKeys = Object.keys(response.failed || {})
-    if (failedKeys.length > 0) {
-      throw new Error(response.failed[failedKeys[0]].message)
-    }
-
-    throw new Error('Unknown error creating item')
+    if (failedKeys.length > 0) throw new Error(response.failed[failedKeys[0]].message)
+    throw new Error('Unknown error creating a Zotero object')
   }
 
+  /**
+   * Create a new item in Zotero
+   */
+  async createItem(item: ZoteroApiItem): Promise<string> {
+    return this.createObject('/items', item)
+  }
+
+  /**
+   * Change the given fields of an item, refused with ZoteroConflictError when
+   * the item changed since `version`.
+   */
+  async patchItem(key: string, patch: Record<string, unknown>, version: number): Promise<void> {
+    await this.request('PATCH', `/items/${checkKey(key)}`, patch, { version, objectKey: key })
+  }
+
+  /** Create a child note under an item; `note` is HTML */
+  async createNote(parentKey: string, note: string): Promise<string> {
+    return this.createObject('/items', { itemType: 'note', parentItem: checkKey(parentKey), note })
+  }
+
+  /** Create a collection, at the top level when `parentKey` is null */
+  async createCollection(name: string, parentKey: string | null): Promise<string> {
+    return this.createObject('/collections', { name, parentCollection: parentKey === null ? false : checkKey(parentKey) })
+  }
+
+  /** Read one collection with its version */
+  async getCollection(key: string): Promise<ZoteroApiCollection> {
+    return this.request<ZoteroApiCollection>('GET', `/collections/${checkKey(key)}`)
+  }
+
+  /** Rename or move a collection, refused when it changed since `version` */
+  async updateCollection(
+    key: string,
+    data: { name?: string; parentCollection?: string | false },
+    version: number
+  ): Promise<void> {
+    if (typeof data.parentCollection === 'string') checkKey(data.parentCollection)
+    await this.request('PATCH', `/collections/${checkKey(key)}`, data, { version, objectKey: key })
+  }
+
+  /** Delete a collection and its subcollections; its items stay in the library */
+  async deleteCollection(key: string, version: number): Promise<void> {
+    await this.request('DELETE', `/collections/${checkKey(key)}`, undefined, { version, objectKey: key })
+  }
 }
 
 /**

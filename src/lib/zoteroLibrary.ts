@@ -458,7 +458,7 @@ export interface ZoteroCreateResult {
  * (PRODUCT_DESIGN.md > Zotero library tools).
  */
 export async function createZoteroItem(
-  client: ZoteroLibraryClient,
+  client: Pick<ZoteroLibraryClient, 'getLibraryIndex' | 'getItemTemplate' | 'createItem'>,
   itemType: string,
   fields: Record<string, unknown>
 ): Promise<ZoteroCreateResult> {
@@ -481,15 +481,4 @@ export async function createZoteroItem(
   }
   const key = await client.createItem(item)
   return { created: true, key, duplicate_of: null }
-}
-
-/** The item type and fields a create tool call names */
-export function parseCreateInput(args: Record<string, unknown>): { itemType: string; fields: Record<string, unknown> } {
-  const itemType = optionalString(args, 'item_type')
-  if (!itemType) throw new ZoteroInputError('item_type required')
-  const fields = args.fields
-  if (typeof fields !== 'object' || fields === null || Array.isArray(fields)) {
-    throw new ZoteroInputError('fields (an object of Zotero fields) required')
-  }
-  return { itemType, fields: fields as Record<string, unknown> }
 }
