@@ -108,7 +108,12 @@ export const useEdgesStore = defineStore('edges', () => {
     }
 
     try {
+      // The backend returns the stored edge when this link exists already,
+      // which the list may not hold (PRODUCT_DESIGN.md > Creating a link that
+      // already exists)
       const edge = await invoke<Edge>('create_edge', { input: data })
+      const listed = edges.value.find(e => e.id === edge.id)
+      if (listed) return listed
       // Create new array to trigger Vue reactivity
       edges.value = [...edges.value, edge]
       storeLogger.debug(`Created edge: ${edge.source_node_id} -> ${edge.target_node_id}`)

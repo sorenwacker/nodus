@@ -14,6 +14,9 @@ All notable changes to Nodus are documented in this file.
 - "Add to Zotero" creates each item with the node's item type (frontmatter `type`, e.g. `dataset`) instead of always a journal article, sends only the fields that type has, and writes the new item's key to the node as `zotero_key`; a node whose `zotero_key` is already in the library counts as a duplicate
 - The radial layout with no node, or several, selected shows a hint asking for one node to centre on; it did nothing without a word
 
+### Fixed
+- Linking two nodes that were already linked by the same link type, but whose link was not drawn, failed with "Could not create the link" and a database constraint error; the stored link is now returned and shown
+
 ## [1.7.0-rc.3] - 2026-11-27
 
 ### Fixed

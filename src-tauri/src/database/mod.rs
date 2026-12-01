@@ -502,6 +502,44 @@ mod tests {
         );
     }
 
+    /// Asking for a link that is stored returns the stored link instead of
+    /// failing on the unique constraint (PRODUCT_DESIGN.md > Creating a link
+    /// that already exists).
+    #[tokio::test]
+    async fn create_or_get_returns_the_stored_edge_for_an_existing_link() {
+        let pool = memory_pool().await;
+        run_migrations(&pool).await.unwrap();
+        insert_node(&pool, "a").await;
+        insert_node(&pool, "b").await;
+
+        let mut first = edge("e1", "a", "b", "related", 1);
+        first.label = Some("kept".to_string());
+        let stored = edges::create_or_get(&pool, &first)
+            .await
+            .expect("first create");
+        assert_eq!(stored.id, "e1");
+
+        let again = edges::create_or_get(&pool, &edge("e2", "a", "b", "related", 2))
+            .await
+            .expect("an existing link is not an error");
+        assert_eq!(again.id, "e1", "the stored edge is returned");
+        assert_eq!(
+            again.label.as_deref(),
+            Some("kept"),
+            "the stored edge is not overwritten"
+        );
+        assert_eq!(edges::get_all(&pool).await.unwrap().len(), 1);
+
+        let other_type = edges::create_or_get(&pool, &edge("e3", "a", "b", "cites", 3))
+            .await
+            .unwrap();
+        assert_eq!(other_type.id, "e3", "another link type is a new edge");
+        let reverse = edges::create_or_get(&pool, &edge("e4", "b", "a", "related", 4))
+            .await
+            .unwrap();
+        assert_eq!(reverse.id, "e4", "the other direction is a new edge");
+    }
+
     #[tokio::test]
     async fn deduplicate_preserves_distinct_link_types() {
         let pool = memory_pool().await;

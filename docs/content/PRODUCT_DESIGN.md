@@ -1559,6 +1559,15 @@ The budget subtracts the border the card actually draws. The collapsed card's bo
 - A failed delete removes nothing, as deleting several nodes already does.
 - The browser build has no backend, so there creates stay local and the interface can be developed without the desktop shell. That exception depends on whether a backend exists, never on whether a call failed. A delete has nothing to confirm it there, so the browser build cannot delete.
 
+### Creating a link that already exists
+
+**Required behavior:** Asking for a link that is already stored succeeds and shows that link. Two nodes are linked at most once per direction and link type (`UNIQUE(source_node_id, target_node_id, link_type)`), so a request for a link that exists is already satisfied.
+
+- The backend inserts the edge unless one with the same source, target and link type exists, and returns the stored edge either way. The existing edge keeps its label, colour and direction; the request does not overwrite them.
+- The canvas adds the returned edge to its list unless it is already there, so the link appears when it was stored but not on screen.
+- Before this rule the backend refused the insert with the database's constraint error whenever the canvas's list did not hold the stored edge, and the user saw "Could not create the link" for a link that existed but was not drawn. The list can miss a stored edge: loading folds an undirected A-B and B-A of one type into one entry, and edges written outside the canvas (MCP clients, imports) reach it only on the next load.
+- Restoring a deleted edge on undo still inserts exactly the edge it removed and fails if that is not possible.
+
 ### Deleting nodes with files
 
 Deleting a node moves its file to the vault's `.nodus-trash` folder, so the delete can be undone and no text is destroyed.
