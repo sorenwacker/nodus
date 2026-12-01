@@ -383,6 +383,8 @@ A key without write access is enough for searching and importing; every action t
 
 **Result:** a toast states how many items the action changed, and names any that conflicted or failed. Items already linked to a node of the open workspace are marked in the list.
 
+To add an item that is not on the canvas yet, such as a Zenodo dataset, select "New item", choose the item type, fill in title, creators (one per line, `Last, First`), date, DOI and URL, and select "Create". An item whose DOI is already in the library is not created; the message names the existing item.
+
 To edit one item, open it from the list, change its fields or add a note, and select "Save". If the item was changed elsewhere since it was opened, the save is refused with a conflict message; reopen the item and edit again. To manage collections, use New, Rename, Move and Delete on the collection tree; deleting a collection keeps its items in the library.
 
 Items are never deleted permanently from Nodus. Empty the trash in Zotero itself.

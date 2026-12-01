@@ -14,7 +14,7 @@ import { NODUS_TOOLS } from '../../packages/nodus-mcp-server/src/tools'
 import { toolRegistry, type ToolContext } from '../llm/registry'
 import { registerCoreTools } from '../llm/tools'
 import { getAgentMode } from '../llm/agentModes'
-import type { ZoteroLibraryReader } from '../lib/zoteroLibrary'
+import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
 import type { ZoteroApiItem } from '../lib/zoteroApi'
 import type { Node } from '../types'
 
@@ -34,7 +34,7 @@ const linked = {
   markdown_content: `---\nzotero_key: ${KEY_A}\n---\n`,
 } as unknown as Node
 
-function library(): ZoteroLibraryReader {
+function library(): ZoteroLibraryClient {
   return {
     getCollections: vi.fn(async () => [
       { key: 'COLL0001', version: 1, data: { key: 'COLL0001', name: 'Data', parentCollection: false as const } },
@@ -45,11 +45,14 @@ function library(): ZoteroLibraryReader {
     getItemsByKey: vi.fn(async (keys: string[]) => keys.map(item)),
     getCollectionItems: vi.fn(async () => [item(KEY_B)]),
     getItems: vi.fn(async () => []),
+    getLibraryIndex: vi.fn(async () => ({ dois: new Map<string, string>(), keys: new Set<string>() })),
+    getItemTemplate: vi.fn(),
+    createItem: vi.fn(),
   }
 }
 
 describe('the Zotero library tools over MCP', () => {
-  function setup(lib: ZoteroLibraryReader | null = library()) {
+  function setup(lib: ZoteroLibraryClient | null = library()) {
     const createNode = vi.fn(async () => ({ id: 'new1' }) as Node)
     const store = {
       getFilteredNodes: () => [linked],
@@ -132,7 +135,7 @@ describe('the Zotero library tools over MCP', () => {
 })
 
 describe('the Zotero library tools for the in-app agent', () => {
-  function context(lib?: ZoteroLibraryReader) {
+  function context(lib?: ZoteroLibraryClient) {
     const createNode = vi.fn(async () => ({ id: 'new1' }) as Node)
     return {
       ctx: { store: { filteredNodes: [linked], createNode }, log: () => {}, zoteroLibrary: lib } as unknown as ToolContext,

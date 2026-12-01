@@ -128,6 +128,19 @@ export function splitFrontmatter(content: string): { frontmatter: string | null;
   }
 }
 
+/**
+ * Set one top-level field of the frontmatter, replacing its value or adding
+ * it, and start a block where there is none. The rest of the content is kept.
+ */
+export function setFrontmatterField(content: string, field: string, value: string): string {
+  const { frontmatter, body } = splitFrontmatter(content)
+  if (!frontmatter) return `---\n${field}: ${value}\n---\n\n${content}`
+  const line = new RegExp(`^${field}:.*$`, 'm')
+  if (line.test(frontmatter)) return frontmatter.replace(line, `${field}: ${value}`) + body
+  const closer = frontmatter.search(/\r?\n---[ \t]*\r?(\n|$)/)
+  return frontmatter.slice(0, closer) + `\n${field}: ${value}` + frontmatter.slice(closer) + body
+}
+
 /** Reattach a preserved frontmatter block to an edited body */
 export function joinFrontmatter(frontmatter: string | null, body: string): string {
   return frontmatter ? frontmatter + body : body

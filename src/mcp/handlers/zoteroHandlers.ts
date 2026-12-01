@@ -3,22 +3,23 @@
  * (PRODUCT_DESIGN.md > Zotero Integration > Zotero library tools).
  *
  * Each handler calls the function the library browser calls, against the
- * connection's workspace view.
+ * connection's workspace view. Creating an item goes through the application,
+ * which shows the toast for it.
  */
 import { JsonRpcErrorCodes } from '../types'
 import { McpError } from './nodeHandlers'
-import type { McpStoreInterface } from '../messageHandler'
+import type { McpStoreInterface, McpZoteroInterface } from '../messageHandler'
 import {
   ZoteroInputError,
   getZoteroItem,
   importFromZotero,
   listZoteroCollections,
+  parseCreateInput,
   parseImportSource,
   parseItemKey,
   parsePlacement,
   parseSearchInput,
   searchZoteroItems,
-  type ZoteroLibraryReader,
 } from '../../lib/zoteroLibrary'
 
 /** Names of the tools these handlers serve */
@@ -27,6 +28,7 @@ export type ZoteroLibraryMethod =
   | 'zotero_search_items'
   | 'zotero_get_item'
   | 'import_zotero_items'
+  | 'zotero_create_item'
 
 /**
  * Serve one Zotero library tool. Invalid arguments are INVALID_PARAMS; a
@@ -36,12 +38,18 @@ export async function handleZoteroLibraryRequest(
   method: ZoteroLibraryMethod,
   params: Record<string, unknown>,
   store: McpStoreInterface,
-  library: ZoteroLibraryReader | undefined
+  zotero: McpZoteroInterface | undefined
 ): Promise<unknown> {
-  if (!library) {
-    throw new McpError(JsonRpcErrorCodes.INTERNAL_ERROR, 'The Zotero library is not available in this application')
-  }
+  const library = zotero?.library
+  const unavailable = () =>
+    new McpError(JsonRpcErrorCodes.INTERNAL_ERROR, 'The Zotero library is not available in this application')
   try {
+    if (method === 'zotero_create_item') {
+      if (!zotero?.createItem) throw unavailable()
+      const { itemType, fields } = parseCreateInput(params)
+      return await zotero.createItem(itemType, fields)
+    }
+    if (!library) throw unavailable()
     switch (method) {
       case 'zotero_list_collections':
         return await listZoteroCollections(library)

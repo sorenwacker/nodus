@@ -576,7 +576,14 @@
         "imported": "{created} elemento(s) importado(s)",
         "importedWithPresent": "{created} elemento(s) importado(s), {present} ya en el espacio de trabajo",
         "allPresent": "Los {present} elementos ya están en el espacio de trabajo",
-        "nothingToImport": "No hay elementos que importar"
+        "nothingToImport": "No hay elementos que importar",
+        "newItem": "Nuevo elemento",
+        "newTitle": "Título",
+        "newCreators": "Autores, uno por línea: Apellido, Nombre",
+        "newDate": "Fecha",
+        "create": "Crear",
+        "created": "\"{title}\" creado en Zotero",
+        "duplicate": "No creado: el DOI ya está en Zotero como {key}"
       },
       "citationGraph": {
         "title": "Grafo de citas",

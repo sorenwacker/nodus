@@ -13,6 +13,7 @@ import CanvasContextMenu from '../canvas/components/CanvasContextMenu.vue'
 import { isCitationNode } from '../lib/citationNodes'
 import { useCanvasZotero } from '../canvas/composables/util/useCanvasZotero'
 import type { Node } from '../types'
+import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
 
 const addNodesToLibrary = vi.hoisted(() => vi.fn())
 vi.mock('../composables/useZotero', () => ({
@@ -35,7 +36,7 @@ const paper = node('paper', 'citation')
 const stub = node('stub', 'citation-stub')
 const note = node('note', 'note')
 const all = [paper, note, stub]
-const added = (count: number) => ({ added: count, duplicates: 0, skipped: 0, errors: [], cancelled: false })
+const added = (count: number) => ({ added: count, duplicates: 0, skipped: 0, errors: [], cancelled: false, linked: [] })
 
 describe('what counts as a citation node', () => {
   it('is a citation or a citation stub, and no other type', () => {
@@ -50,9 +51,10 @@ describe('adding to Zotero', () => {
   function canvasZotero(affected: string[]) {
     const showToast = vi.fn()
     const zotero = useCanvasZotero({
-      store: { getNode: (id: string) => all.find(n => n.id === id) },
+      store: { getNode: (id: string) => all.find(n => n.id === id), updateNodeContent: vi.fn(async () => {}) },
       getAffectedNodeIds: () => affected,
       showToast,
+      library: {} as ZoteroLibraryClient,
     })
     return { zotero, showToast }
   }
@@ -63,7 +65,7 @@ describe('adding to Zotero', () => {
     addNodesToLibrary.mockResolvedValueOnce(added(2))
     const { zotero } = canvasZotero([])
     const report = await zotero.addNodesToZotero(all)
-    expect(addNodesToLibrary).toHaveBeenCalledWith([paper, stub])
+    expect(addNodesToLibrary).toHaveBeenCalledWith(expect.anything(), [paper, stub])
     expect(report).toEqual({ added: 2, duplicates: 0, skipped: 0, errors: ['Not a citation node: Title of note'] })
   })
 
@@ -83,7 +85,7 @@ describe('adding to Zotero', () => {
     addNodesToLibrary.mockResolvedValueOnce(added(1))
     const { zotero, showToast } = canvasZotero(['paper', 'note'])
     await zotero.handleAddToZotero()
-    expect(addNodesToLibrary).toHaveBeenCalledWith([paper])
+    expect(addNodesToLibrary).toHaveBeenCalledWith(expect.anything(), [paper])
     expect(showToast).toHaveBeenCalledTimes(1)
     expect(showToast).toHaveBeenCalledWith('Added 1 item(s) to Zotero', 'success')
   })

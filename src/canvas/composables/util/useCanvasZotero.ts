@@ -1,34 +1,37 @@
 /**
  * Canvas Zotero integration composable
  *
- * Handles adding nodes to Zotero from the context menu.
- * Wraps the useZotero composable with UI feedback.
+ * Adds nodes to Zotero and creates items, for the context menu and the agent
+ * tools, with toast feedback, and links each added node to its new item.
  */
 import { computed, type ComputedRef } from 'vue'
 import { useZotero } from '../../../composables/useZotero'
-import { zoteroApi } from '../../../lib/zoteroApi'
-import type { ZoteroLibraryReader } from '../../../lib/zoteroLibrary'
 import { isCitationNode } from '../../../lib/citationNodes'
+import { setFrontmatterField } from '../../../lib/contentParser'
+import { createZoteroItem as createItemInLibrary, type ZoteroCreateResult, type ZoteroLibraryClient } from '../../../lib/zoteroLibrary'
 import type { Node } from '../../../types'
 
 /**
  * Context for canvas Zotero operations
  */
 export interface UseCanvasZoteroContext {
-  /** Store functions for node retrieval */
+  /** Store functions for node retrieval and the zotero_key write-back */
   store: {
     getNode: (id: string) => Node | undefined
+    updateNodeContent: (id: string, content: string) => Promise<void>
   }
   /** Get affected node IDs from context menu */
   getAffectedNodeIds: () => string[]
   /** Toast notification function */
   showToast?: (message: string, type: 'success' | 'error' | 'info' | 'warning') => void
+  /** The Zotero library */
+  library: ZoteroLibraryClient
 }
 
 /** What adding nodes to Zotero came to */
 export interface ZoteroAddReport {
   added: number
-  /** Nodes whose DOI is already in the library */
+  /** Nodes whose DOI or zotero_key is already in the library */
   duplicates: number
   /** Nodes without content */
   skipped: number
@@ -36,7 +39,7 @@ export interface ZoteroAddReport {
 }
 
 /** The part of a node that becomes a Zotero item */
-export type ZoteroCandidate = Pick<Node, 'title' | 'markdown_content' | 'node_type'>
+export type ZoteroCandidate = Pick<Node, 'title' | 'markdown_content' | 'node_type'> & { id?: string }
 
 /**
  * Return type for useCanvasZotero
@@ -50,22 +53,24 @@ export interface UseCanvasZoteroReturn {
    * all go through here (PRODUCT_DESIGN.md > Adding to Zotero from an agent)
    */
   addNodesToZotero: (nodes: ZoteroCandidate[]) => Promise<ZoteroAddReport>
+  /**
+   * Create one item and say so in a toast. The zotero_create_item tools go
+   * through here (PRODUCT_DESIGN.md > Zotero library tools)
+   */
+  createZoteroItem: (itemType: string, fields: Record<string, unknown>) => Promise<ZoteroCreateResult>
   /** How many of the nodes the context menu acts on Zotero takes */
   citationNodeCount: ComputedRef<number>
   /** Handle adding selected nodes to Zotero */
   handleAddToZotero: () => Promise<void>
   /** The library the agent's Zotero tools read (PRODUCT_DESIGN.md > Zotero library tools) */
-  zoteroLibrary: ZoteroLibraryReader
+  zoteroLibrary: ZoteroLibraryClient
 }
 
 /**
  * Composable for canvas Zotero operations
- *
- * Provides the handler for adding nodes to Zotero from the context menu,
- * with appropriate toast feedback for success/failure cases.
  */
 export function useCanvasZotero(ctx: UseCanvasZoteroContext): UseCanvasZoteroReturn {
-  const { store, getAffectedNodeIds, showToast } = ctx
+  const { store, getAffectedNodeIds, showToast, library } = ctx
   const zotero = useZotero()
 
   /**
@@ -89,6 +94,19 @@ export function useCanvasZotero(ctx: UseCanvasZoteroContext): UseCanvasZoteroRet
     () => getAffectedNodeIds().filter(id => { const n = store.getNode(id); return n !== undefined && isCitationNode(n) }).length
   )
 
+  /** Record on each added node the key of the item it became (PRODUCT_DESIGN.md > Item type and link) */
+  async function linkNodes(linked: Array<{ node_id: string; key: string }>, errors: string[]) {
+    for (const { node_id, key } of linked) {
+      const node = store.getNode(node_id)
+      if (!node) continue
+      try {
+        await store.updateNodeContent(node_id, setFrontmatterField(node.markdown_content ?? '', 'zotero_key', key))
+      } catch (e) {
+        errors.push(`${node.title}: added as ${key}, but the node could not be linked: ${e instanceof Error ? e.message : String(e)}`)
+      }
+    }
+  }
+
   async function addNodesToZotero(candidates: ZoteroCandidate[]): Promise<ZoteroAddReport> {
     // A note that mentions a DOI is a note, not a reference
     // (PRODUCT_DESIGN.md > Zotero takes citation nodes)
@@ -96,7 +114,9 @@ export function useCanvasZotero(ctx: UseCanvasZoteroContext): UseCanvasZoteroRet
     const refused = candidates.filter(n => !isCitationNode(n)).map(n => `Not a citation node: ${n.title}`)
     if (nodes.length === 0) return { added: 0, duplicates: 0, skipped: 0, errors: refused }
 
-    const result = await zotero.addNodesToZotero(nodes)
+    const result = await zotero.addNodesToZotero(library, nodes)
+    const errors = [...refused, ...result.errors]
+    await linkNodes(result.linked, errors)
 
     if (result.cancelled) {
       if (result.added > 0) {
@@ -115,18 +135,26 @@ export function useCanvasZotero(ctx: UseCanvasZoteroContext): UseCanvasZoteroRet
     } else if (result.skipped > 0) {
       showToast?.(`No items added - ${result.skipped} node(s) had no content`, 'warning')
     }
-    const errors = [...refused, ...result.errors]
     if (errors.length > 0) {
       showToast?.(errors[0], 'error')
     }
     return { added: result.added, duplicates: result.duplicates, skipped: result.skipped, errors }
   }
 
+  async function createZoteroItem(itemType: string, fields: Record<string, unknown>): Promise<ZoteroCreateResult> {
+    const result = await createItemInLibrary(library, itemType, fields)
+    const title = typeof fields.title === 'string' && fields.title ? fields.title : itemType
+    if (result.created) showToast?.(`Created Zotero item "${title}"`, 'success')
+    else showToast?.(`Not created - the DOI is already in Zotero as ${result.duplicate_of}`, 'info')
+    return result
+  }
+
   return {
     zotero,
     addNodesToZotero,
+    createZoteroItem,
     citationNodeCount,
     handleAddToZotero,
-    zoteroLibrary: zoteroApi,
+    zoteroLibrary: library,
   }
 }

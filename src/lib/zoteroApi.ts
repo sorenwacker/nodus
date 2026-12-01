@@ -38,6 +38,8 @@ export interface ZoteroApiItem {
   issue?: string
   pages?: string
   publisher?: string
+  /** Free-text field; Zotero reads `DOI: ...` lines in it for types without a DOI field */
+  extra?: string
   collections?: string[]
   tags?: Array<{ tag: string }>
 }
@@ -83,6 +85,29 @@ function checkKey(key: string): string {
     throw new Error(`Not a Zotero key: ${String(key)}`)
   }
   return key
+}
+
+/**
+ * The Zotero item types a reference can have: the Zotero schema's types
+ * without `note` and `attachment`, which are not references.
+ */
+export const ZOTERO_ITEM_TYPES = [
+  'artwork', 'audioRecording', 'bill', 'blogPost', 'book', 'bookSection', 'case', 'computerProgram',
+  'conferencePaper', 'dataset', 'dictionaryEntry', 'document', 'email', 'encyclopediaArticle', 'film',
+  'forumPost', 'hearing', 'instantMessage', 'interview', 'journalArticle', 'letter', 'magazineArticle',
+  'manuscript', 'map', 'newspaperArticle', 'patent', 'podcast', 'preprint', 'presentation',
+  'radioBroadcast', 'report', 'standard', 'statute', 'thesis', 'tvBroadcast', 'videoRecording', 'webpage',
+] as const
+
+export function isZoteroItemType(value: unknown): value is string {
+  return typeof value === 'string' && (ZOTERO_ITEM_TYPES as readonly string[]).includes(value)
+}
+
+/** The DOIs and keys of the items in the library, for duplicate checks */
+export interface ZoteroLibraryIndex {
+  /** DOI to the key of the item carrying it */
+  dois: Map<string, string>
+  keys: Set<string>
 }
 
 /** Largest page the Zotero Web API returns */
@@ -241,24 +266,45 @@ export class ZoteroWebApi {
   }
 
   /**
-   * Get all DOIs in the library, for duplicate checking.
+   * Index the DOIs and keys of the library's top-level items, for duplicate
+   * checking.
    *
-   * Throws when the library could not be read. An empty Set means the library
-   * was read and holds no DOIs, which the caller treats as "nothing is a
-   * duplicate" - so returning it on a failure created duplicates silently
+   * Throws when the library could not be read. An empty index means the
+   * library was read and holds nothing, which the caller treats as "nothing
+   * is a duplicate" - so returning it on a failure created duplicates silently
    * (PRODUCT_DESIGN.md > Lookups that cannot be made).
    */
-  async getAllDOIs(): Promise<Set<string>> {
-    const dois = new Set<string>()
-    const items = await this.requestAllPages<{ data: ZoteroApiItem }>(
+  async getLibraryIndex(): Promise<ZoteroLibraryIndex> {
+    const index: ZoteroLibraryIndex = { dois: new Map(), keys: new Set() }
+    const items = await this.requestAllPages<{ key: string; data: ZoteroApiItem }>(
       '/items/top?itemType=-attachment&format=json'
     )
     for (const item of items) {
-      if (item.data?.DOI) {
-        dois.add(item.data.DOI)
-      }
+      index.keys.add(item.key)
+      if (item.data?.DOI) index.dois.set(item.data.DOI, item.key)
     }
-    return dois
+    return index
+  }
+
+  private templates = new Map<string, ZoteroApiItem>()
+
+  /**
+   * The empty item of a type, naming every field the type has and its
+   * primary creator role. Read once per type; the schema does not change
+   * while the app runs.
+   */
+  async getItemTemplate(itemType: string): Promise<ZoteroApiItem> {
+    if (!isZoteroItemType(itemType)) throw new Error(`Not a Zotero item type: ${itemType}`)
+    const cached = this.templates.get(itemType)
+    if (cached) return structuredClone(cached)
+    const response = await httpFetch(`${this.baseUrl}/items/new?itemType=${encodeURIComponent(itemType)}`, {
+      method: 'GET',
+      headers: { 'Zotero-API-Version': '3' },
+    })
+    if (!response.ok) throw new Error(`Zotero API error: ${response.status}`)
+    const template = JSON.parse(await response.text()) as ZoteroApiItem
+    this.templates.set(itemType, template)
+    return structuredClone(template)
   }
 
   /**

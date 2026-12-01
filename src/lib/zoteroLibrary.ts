@@ -1,5 +1,6 @@
 /**
- * Reading the Zotero library and importing items from it as citation nodes.
+ * Reading the Zotero library, importing items from it as citation nodes, and
+ * creating items in it.
  *
  * One function per capability, shared by the library browser, the MCP tools
  * and the in-app agent tools, so their rules cannot differ
@@ -10,7 +11,9 @@
  * answered with nothing (PRODUCT_DESIGN.md > Lookups that cannot be made).
  */
 import {
+  isZoteroItemType,
   isZoteroKey,
+  type ZoteroLibraryIndex,
   type ZoteroApiCollection,
   type ZoteroApiItem,
   type ZoteroApiNote,
@@ -18,11 +21,15 @@ import {
   type ZoteroSearchPage,
 } from './zoteroApi'
 import { formatCitationAsMarkdown } from './citationFormat'
-import { extractZoteroKey } from './extraction'
+import { extractCitationMetadata, extractZoteroKey } from './extraction'
+import { retryWithBackoff } from './retry'
 import type { CreateNodeInput, Node } from '../types'
 
 /** What the library functions need from the Zotero Web API */
-export interface ZoteroLibraryReader {
+export interface ZoteroLibraryClient {
+  getLibraryIndex: () => Promise<ZoteroLibraryIndex>
+  getItemTemplate: (itemType: string) => Promise<ZoteroApiItem>
+  createItem: (item: ZoteroApiItem) => Promise<string>
   getCollections: () => Promise<ZoteroApiCollection[]>
   searchItems: (filters: ZoteroSearchFilters) => Promise<ZoteroSearchPage>
   getItem: (key: string) => Promise<ZoteroApiItem>
@@ -132,7 +139,7 @@ function summarize(item: ZoteroApiItem, linked: Map<string, string>): ZoteroItem
   }
 }
 
-export async function listZoteroCollections(reader: ZoteroLibraryReader): Promise<ZoteroCollectionSummary[]> {
+export async function listZoteroCollections(reader: ZoteroLibraryClient): Promise<ZoteroCollectionSummary[]> {
   const collections = await reader.getCollections()
   return collections.map(c => ({
     key: c.key,
@@ -142,7 +149,7 @@ export async function listZoteroCollections(reader: ZoteroLibraryReader): Promis
 }
 
 export async function searchZoteroItems(
-  reader: ZoteroLibraryReader,
+  reader: ZoteroLibraryClient,
   input: ZoteroSearchInput,
   nodes: Node[]
 ): Promise<{ items: ZoteroItemSummary[]; next_start: number | null }> {
@@ -159,7 +166,7 @@ export async function searchZoteroItems(
   return { items: page.items.map(item => summarize(item, linked)), next_start: page.nextStart }
 }
 
-export async function getZoteroItem(reader: ZoteroLibraryReader, key: string, nodes: Node[]): Promise<ZoteroItemDetail> {
+export async function getZoteroItem(reader: ZoteroLibraryClient, key: string, nodes: Node[]): Promise<ZoteroItemDetail> {
   const [item, notes] = await Promise.all([reader.getItem(key), reader.getChildNotes(key)])
   return { ...summarize(item, linkedNodeIds(nodes)), fields: { ...item }, notes }
 }
@@ -239,7 +246,7 @@ export async function importZoteroItems(
  * library cannot be read.
  */
 export async function importFromZotero(
-  reader: ZoteroLibraryReader,
+  reader: ZoteroLibraryClient,
   source: ZoteroImportSource,
   target: ZoteroImportTarget,
   options: ZoteroImportOptions = {}
@@ -328,4 +335,161 @@ export function parsePlacement(args: Record<string, unknown>): { x?: number; y?:
     return value
   }
   return { x: coord('x'), y: coord('y') }
+}
+
+/** Item type of an item made from a node whose frontmatter names none, or no Zotero type */
+const DEFAULT_ITEM_TYPE = 'journalArticle'
+
+/**
+ * Build the item a node becomes, from the template of its item type: only
+ * fields the type has are set, because Zotero refuses any other
+ * (PRODUCT_DESIGN.md > Item type and link).
+ */
+export function itemFromNode(title: string, content: string, template: ZoteroApiItem): ZoteroApiItem {
+  const { doi, date, journal, creators } = extractCitationMetadata(content)
+  const has = (field: string) => Object.prototype.hasOwnProperty.call(template, field)
+  const creatorType = template.creators?.[0]?.creatorType ?? 'author'
+  const item: ZoteroApiItem = { ...template, title }
+  item.creators = creators.map(c => ({ creatorType, firstName: c.firstName, lastName: c.lastName }))
+  if (date && has('date')) item.date = date
+  if (journal && has('publicationTitle')) item.publicationTitle = journal
+  if (doi) {
+    if (has('DOI')) item.DOI = doi
+    else item.extra = `DOI: ${doi}`
+    if (has('url')) item.url = `https://doi.org/${doi}`
+  }
+  return item
+}
+
+/** A node offered to the library */
+export interface ZoteroNodeCandidate {
+  id?: string
+  title: string
+  markdown_content: string | null
+}
+
+export interface ZoteroAddResult {
+  added: number
+  /** Nodes whose DOI or zotero_key is already in the library */
+  duplicates: number
+  /** Nodes without content */
+  skipped: number
+  errors: string[]
+  cancelled: boolean
+  /** Which node became which item */
+  linked: Array<{ node_id: string; key: string }>
+}
+
+export interface ZoteroAddOptions {
+  onProgress?: (current: number, total: number, title: string) => void
+  isCancelled?: () => boolean
+  /** Pause between requests, against Zotero's rate limit */
+  delayMs?: number
+}
+
+/**
+ * Add nodes to the library as new top-level items. Nothing is added when the
+ * library cannot be read, since duplicates could not be checked
+ * (PRODUCT_DESIGN.md > Adding to Zotero from an agent).
+ */
+export async function addNodesToLibrary(
+  client: ZoteroLibraryClient,
+  nodes: ZoteroNodeCandidate[],
+  options: ZoteroAddOptions = {}
+): Promise<ZoteroAddResult> {
+  const result: ZoteroAddResult = { added: 0, duplicates: 0, skipped: 0, errors: [], cancelled: false, linked: [] }
+  let index: ZoteroLibraryIndex
+  try {
+    index = await client.getLibraryIndex()
+  } catch (e) {
+    result.errors.push(
+      `Could not read the Zotero library, so duplicates could not be checked: ${e instanceof Error ? e.message : String(e)}`
+    )
+    return result
+  }
+
+  const queue: Array<ZoteroNodeCandidate & { markdown_content: string }> = []
+  for (const node of nodes) {
+    if (!node.markdown_content) {
+      result.skipped++
+      continue
+    }
+    const { doi } = extractCitationMetadata(node.markdown_content)
+    const key = extractZoteroKey(node.markdown_content)
+    if ((doi && index.dois.has(doi)) || (key && index.keys.has(key))) {
+      result.duplicates++
+      continue
+    }
+    if (doi) index.dois.set(doi, '')
+    queue.push({ ...node, markdown_content: node.markdown_content })
+  }
+
+  for (let i = 0; i < queue.length; i++) {
+    if (options.isCancelled?.()) {
+      result.cancelled = true
+      break
+    }
+    const node = queue[i]
+    options.onProgress?.(i + 1, queue.length, node.title)
+    try {
+      const { itemType } = extractCitationMetadata(node.markdown_content)
+      const template = await client.getItemTemplate(isZoteroItemType(itemType) ? itemType : DEFAULT_ITEM_TYPE)
+      const item = itemFromNode(node.title, node.markdown_content, template)
+      const key = await retryWithBackoff(() => client.createItem(item))
+      result.added++
+      if (node.id) result.linked.push({ node_id: node.id, key })
+    } catch (e) {
+      result.errors.push(`${node.title}: ${e instanceof Error ? e.message : String(e)}`)
+    }
+    if (i < queue.length - 1 && options.delayMs) await new Promise(resolve => setTimeout(resolve, options.delayMs))
+  }
+  return result
+}
+
+export interface ZoteroCreateResult {
+  created: boolean
+  key: string | null
+  /** The item already carrying the DOI, when the new one was refused */
+  duplicate_of: string | null
+}
+
+/**
+ * Create one item from Zotero fields, refusing a DOI already in the library
+ * (PRODUCT_DESIGN.md > Zotero library tools).
+ */
+export async function createZoteroItem(
+  client: ZoteroLibraryClient,
+  itemType: string,
+  fields: Record<string, unknown>
+): Promise<ZoteroCreateResult> {
+  if (!isZoteroItemType(itemType)) throw new ZoteroInputError(`not a Zotero item type: ${itemType}`)
+  if (typeof fields !== 'object' || fields === null || Array.isArray(fields)) {
+    throw new ZoteroInputError('fields must be an object of Zotero fields')
+  }
+  const doi = typeof fields.DOI === 'string' ? fields.DOI : null
+  if (doi) {
+    const index = await client.getLibraryIndex()
+    const existing = index.dois.get(doi)
+    if (existing !== undefined) return { created: false, key: null, duplicate_of: existing }
+  }
+  const template = await client.getItemTemplate(itemType)
+  const item = { ...template, ...fields, itemType } as ZoteroApiItem
+  // A creator given without a role takes the type's primary one, as a node's authors do
+  const primaryRole = template.creators?.[0]?.creatorType ?? 'author'
+  if (Array.isArray(fields.creators)) {
+    item.creators = (fields.creators as NonNullable<ZoteroApiItem['creators']>).map(c => ({ ...c, creatorType: c.creatorType || primaryRole }))
+  }
+  const key = await client.createItem(item)
+  return { created: true, key, duplicate_of: null }
+}
+
+/** The item type and fields a create tool call names */
+export function parseCreateInput(args: Record<string, unknown>): { itemType: string; fields: Record<string, unknown> } {
+  const itemType = optionalString(args, 'item_type')
+  if (!itemType) throw new ZoteroInputError('item_type required')
+  const fields = args.fields
+  if (typeof fields !== 'object' || fields === null || Array.isArray(fields)) {
+    throw new ZoteroInputError('fields (an object of Zotero fields) required')
+  }
+  return { itemType, fields: fields as Record<string, unknown> }
 }

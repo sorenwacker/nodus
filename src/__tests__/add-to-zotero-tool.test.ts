@@ -18,7 +18,7 @@ import { registerCoreTools } from '../llm/tools'
 import { getAgentMode } from '../llm/agentModes'
 import { useCanvasZotero } from '../canvas/composables/util/useCanvasZotero'
 import type { Node } from '../types'
-import type { ZoteroLibraryReader } from '../lib/zoteroLibrary'
+import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
 
 const addNodesToLibrary = vi.hoisted(() => vi.fn())
 vi.mock('../composables/useZotero', () => ({
@@ -108,15 +108,16 @@ describe('the one function behind the menu action and both tools', () => {
   function canvasZotero(affected: string[]) {
     const showToast = vi.fn()
     const zotero = useCanvasZotero({
-      store: { getNode: (id: string) => papers.find(n => n.id === id) },
+      store: { getNode: (id: string) => papers.find(n => n.id === id), updateNodeContent: vi.fn(async () => {}) },
       getAffectedNodeIds: () => affected,
       showToast,
+      library: {} as ZoteroLibraryClient,
     })
     return { zotero, showToast }
   }
 
   it('adds nodes, shows the toast and returns the counts', async () => {
-    addNodesToLibrary.mockResolvedValueOnce({ added: 2, duplicates: 0, skipped: 0, errors: [], cancelled: false })
+    addNodesToLibrary.mockResolvedValueOnce({ added: 2, duplicates: 0, skipped: 0, errors: [], cancelled: false, linked: [] })
     const { zotero, showToast } = canvasZotero([])
     expect(await zotero.addNodesToZotero(papers)).toEqual(report)
     expect(showToast).toHaveBeenCalledWith('Added 2 item(s) to Zotero', 'success')
@@ -124,10 +125,10 @@ describe('the one function behind the menu action and both tools', () => {
 
   it('is what the menu action calls', async () => {
     addNodesToLibrary.mockClear()
-    addNodesToLibrary.mockResolvedValueOnce({ added: 1, duplicates: 0, skipped: 0, errors: [], cancelled: false })
+    addNodesToLibrary.mockResolvedValueOnce({ added: 1, duplicates: 0, skipped: 0, errors: [], cancelled: false, linked: [] })
     const { zotero, showToast } = canvasZotero(['p2'])
     await zotero.handleAddToZotero()
-    expect(addNodesToLibrary).toHaveBeenCalledWith([papers[1]])
+    expect(addNodesToLibrary).toHaveBeenCalledWith(expect.anything(), [papers[1]])
     expect(showToast).toHaveBeenCalledWith('Added 1 item(s) to Zotero', 'success')
   })
 
@@ -143,9 +144,9 @@ describe('the one function behind the menu action and both tools', () => {
   it('reaches the canvas when an MCP request arrives, and says so when the canvas is not open', async () => {
     const addNodesToZotero = vi.fn(async () => report)
     const canvas = ref<McpCanvas | null>(null)
-    const { zotero } = canvasMcpAccess(canvas, {} as ZoteroLibraryReader)
+    const { zotero } = canvasMcpAccess(canvas, {} as ZoteroLibraryClient)
     await expect(zotero.addNodes(papers)).rejects.toThrow(/canvas is not open/)
-    canvas.value = { addNodesToZotero, focusNode: () => {}, getViewport: () => ({ x: 0, y: 0, zoom: 1 }) }
+    canvas.value = { addNodesToZotero, createZoteroItem: vi.fn(), focusNode: () => {}, getViewport: () => ({ x: 0, y: 0, zoom: 1 }) }
     expect(await zotero.addNodes(papers)).toEqual(report)
     expect(addNodesToZotero).toHaveBeenCalledWith(papers)
   })

@@ -31,6 +31,7 @@ export interface AgentToolContextDeps {
   getEditingNodeId: () => string | null
   addNodesToZotero?: ToolContext['addNodesToZotero']
   zoteroLibrary?: ToolContext['zoteroLibrary']
+  createZoteroItem?: ToolContext['createZoteroItem']
 }
 
 export function buildAgentToolContext(deps: AgentToolContextDeps): ToolContext {
@@ -67,6 +68,7 @@ export function buildAgentToolContext(deps: AgentToolContextDeps): ToolContext {
     applyForceLayout,
     addNodesToZotero: deps.addNodesToZotero,
     zoteroLibrary: deps.zoteroLibrary,
+    createZoteroItem: deps.createZoteroItem,
     selectedNodeIds: deps.getRunSelection() ?? store.selectedNodeIds,
     editingNodeId: deps.getEditingNodeId(),
   }

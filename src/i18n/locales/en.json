@@ -577,7 +577,14 @@
         "imported": "Imported {created} item(s)",
         "importedWithPresent": "Imported {created} item(s), {present} already in the workspace",
         "allPresent": "All {present} item(s) are already in the workspace",
-        "nothingToImport": "No items to import"
+        "nothingToImport": "No items to import",
+        "newItem": "New item",
+        "newTitle": "Title",
+        "newCreators": "Creators, one per line: Last, First",
+        "newDate": "Date",
+        "create": "Create",
+        "created": "Created \"{title}\" in Zotero",
+        "duplicate": "Not created: the DOI is already in Zotero as {key}"
       },
       "citationGraph": {
         "title": "Citation Graph",
