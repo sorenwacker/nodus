@@ -54,6 +54,7 @@ import { useContentRenderer, useViewportCulling, useGraphMetrics } from './compo
 import { useLayout, useNeighborhoodMode, useLivePhysics, createWorkerEngine, graphKey } from './composables/layout'
 import { agentToolStoreAdapter } from './composables/agent/agentToolStoreAdapter'
 import { buildAgentToolContext } from './composables/agent/agentToolContext'
+import { zoteroApi } from '../lib/zoteroApi'
 import { useAgentPrompt } from './composables/agent/useAgentPrompt'
 import { usePdfGraphImport } from './composables/util/usePdfGraphImport'
 import {
@@ -804,10 +805,8 @@ const {
 } = citationFetch
 
 // Zotero integration composable
-const { zotero, addNodesToZotero, citationNodeCount, handleAddToZotero, zoteroLibrary } = useCanvasZotero({
-  store: {
-    getNode: store.getNode,
-  },
+const { zotero, addNodesToZotero, createZoteroItem, citationNodeCount, handleAddToZotero, zoteroLibrary } = useCanvasZotero({
+  store: { getNode: store.getNode, updateNodeContent: store.updateNodeContent }, library: zoteroApi,
   getAffectedNodeIds: () => contextMenu.affectedNodeIds.value,
   showToast,
 })
@@ -1132,7 +1131,7 @@ async function executeAgentTool(name: string, args: Record<string, unknown>): Pr
     service: nodeService ?? undefined,
     getRunSelection: () => runSelection.value,
     getEditingNodeId: () => editingNodeId.value,
-    addNodesToZotero, zoteroLibrary,
+    addNodesToZotero, zoteroLibrary, createZoteroItem,
   })
 
   // Try extracted executor (handles simple tools)
@@ -1694,7 +1693,7 @@ function getViewport() {
 defineExpose({
   focusNode,
   getViewport,
-  addNodesToZotero,
+  addNodesToZotero, createZoteroItem,
 })
 </script>
 

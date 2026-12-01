@@ -1,7 +1,7 @@
 /**
  * A service that cannot answer is not a service that answered "no".
  *
- * `getAllDOIs` returned an empty Set on any failure, which is what a library
+ * `getAllDOIs` (now `getLibraryIndex`) returned an empty Set on any failure, which is what a library
  * with no DOIs also returns - so an outage reported "no duplicates" and the
  * caller created them. The Semantic Scholar lookups returned `null` or `[]` on
  * any failure, so "no such paper" and "the network is down" were the same
@@ -35,7 +35,7 @@ describe('Zotero library DOIs', () => {
 
     // Empty means "checked, and there are none". An outage must not say that,
     // because the caller uses it to decide whether an item is a duplicate.
-    await expect(zotero.getAllDOIs()).rejects.toThrow()
+    await expect(zotero.getLibraryIndex()).rejects.toThrow()
   })
 
   it('returns an empty set for a library that genuinely has no DOIs', async () => {
@@ -49,7 +49,7 @@ describe('Zotero library DOIs', () => {
 
     const zotero = await api()
 
-    await expect(zotero.getAllDOIs()).resolves.toEqual(new Set())
+    await expect(zotero.getLibraryIndex()).resolves.toEqual({ dois: new Map(), keys: new Set() })
   })
 })
 

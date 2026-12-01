@@ -2,7 +2,7 @@
  * Zotero tool registrations
  *
  * Handles: add_to_zotero, zotero_list_collections, zotero_search_items,
- * zotero_get_item, import_zotero_items
+ * zotero_get_item, import_zotero_items, zotero_create_item
  * (PRODUCT_DESIGN.md > Zotero Integration > Zotero library tools)
  */
 
@@ -11,12 +11,13 @@ import {
   getZoteroItem,
   importFromZotero,
   listZoteroCollections,
+  parseCreateInput,
   parseImportSource,
   parseItemKey,
   parsePlacement,
   parseSearchInput,
   searchZoteroItems,
-  type ZoteroLibraryReader,
+  type ZoteroLibraryClient,
 } from '../../lib/zoteroLibrary'
 
 const KEY_HINT = 'A Zotero key: eight characters, A-Z and 0-9.'
@@ -27,7 +28,7 @@ const KEY_HINT = 'A Zotero key: eight characters, A-Z and 0-9.'
  */
 async function withLibrary(
   ctx: ToolContext,
-  run: (library: ZoteroLibraryReader) => Promise<unknown>
+  run: (library: ZoteroLibraryClient) => Promise<unknown>
 ): Promise<string> {
   if (!ctx.zoteroLibrary) return 'The Zotero library is not available here'
   try {
@@ -134,6 +135,29 @@ export function registerZoteroTools(): void {
           parsePlacement(args)
         )
       ),
+    { category: 'zotero' }
+  )
+
+  defineTool<Record<string, unknown>>(
+    'zotero_create_item',
+    "Create a new item in the user's Zotero library, e.g. a Zenodo dataset (item_type 'dataset') or software ('computerProgram'). fields uses Zotero field names: title, creators ([{creatorType, firstName, lastName}]), date, DOI, url, publisher, repository. Refused when the DOI is already in the library; then duplicate_of names that item. Import the new key with import_zotero_items to get a citation node.",
+    {
+      type: 'object',
+      properties: {
+        item_type: { type: 'string', description: "A Zotero item type, e.g. 'dataset', 'computerProgram', 'journalArticle'" },
+        fields: { type: 'object', description: 'Zotero fields of the item' },
+      },
+      required: ['item_type', 'fields'],
+    },
+    async (args, ctx) => {
+      if (!ctx.createZoteroItem) return 'Creating Zotero items is not available here'
+      try {
+        const { itemType, fields } = parseCreateInput(args)
+        return JSON.stringify(await ctx.createZoteroItem(itemType, fields))
+      } catch (e) {
+        return `Zotero: ${e instanceof Error ? e.message : String(e)}`
+      }
+    },
     { category: 'zotero' }
   )
 }

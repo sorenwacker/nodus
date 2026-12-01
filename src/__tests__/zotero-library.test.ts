@@ -20,7 +20,7 @@ import {
   listZoteroCollections,
   importZoteroItems,
   importFromZotero,
-  type ZoteroLibraryReader,
+  type ZoteroLibraryClient,
 } from '../lib/zoteroLibrary'
 import type { CreateNodeInput, Node } from '../types'
 
@@ -51,7 +51,7 @@ function linkedNode(id: string, key: string): Node {
   } as unknown as Node
 }
 
-function reader(overrides: Partial<ZoteroLibraryReader> = {}): ZoteroLibraryReader {
+function reader(overrides: Partial<ZoteroLibraryClient> = {}): ZoteroLibraryClient {
   return {
     getCollections: vi.fn(async () => []),
     searchItems: vi.fn(async () => ({ items: [], nextStart: null })),
@@ -60,6 +60,9 @@ function reader(overrides: Partial<ZoteroLibraryReader> = {}): ZoteroLibraryRead
     getItemsByKey: vi.fn(async (keys: string[]) => keys.map(k => apiItem(k))),
     getCollectionItems: vi.fn(async () => []),
     getItems: vi.fn(async () => []),
+    getLibraryIndex: vi.fn(async () => ({ dois: new Map<string, string>(), keys: new Set<string>() })),
+    getItemTemplate: vi.fn(),
+    createItem: vi.fn(),
     ...overrides,
   }
 }

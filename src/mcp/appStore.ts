@@ -13,13 +13,14 @@ import type { Ref } from 'vue'
 import type { McpStoreInterface, McpViewportInterface, McpZoteroInterface } from './messageHandler'
 import type { Edge } from '../types'
 import { repairTagNodes } from '../composables/tagNodeRepair'
-import type { ZoteroLibraryReader } from '../lib/zoteroLibrary'
+import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
 
 /** What the canvas component exposes for MCP requests */
 export interface McpCanvas {
   focusNode: (id: string) => void
   getViewport: () => { x: number; y: number; zoom: number }
   addNodesToZotero: McpZoteroInterface['addNodes']
+  createZoteroItem: NonNullable<McpZoteroInterface['createItem']>
 }
 
 /**
@@ -29,7 +30,7 @@ export interface McpCanvas {
  */
 export function canvasMcpAccess(
   canvas: Ref<McpCanvas | null>,
-  zoteroLibrary: ZoteroLibraryReader
+  zoteroLibrary: ZoteroLibraryClient
 ): { viewport: McpViewportInterface; zotero: McpZoteroInterface } {
   return {
     viewport: {
@@ -39,6 +40,8 @@ export function canvasMcpAccess(
     zotero: {
       addNodes: nodes => canvas.value?.addNodesToZotero(nodes) ?? Promise.reject(new Error('The canvas is not open')),
       library: zoteroLibrary,
+      createItem: (itemType, fields) =>
+        canvas.value?.createZoteroItem(itemType, fields) ?? Promise.reject(new Error('The canvas is not open')),
     },
   }
 }

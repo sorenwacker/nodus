@@ -7,9 +7,11 @@ All notable changes to Nodus are documented in this file.
 ### Added
 - Settings > Zotero > Library searches the library, a collection or the trash, and imports chosen items as citation nodes; items already in the workspace are marked
 - MCP clients and the in-app agent can read the Zotero library and import from it: `zotero_list_collections`, `zotero_search_items`, `zotero_get_item`, `import_zotero_items`
+- Zotero items can be created directly: `zotero_create_item` for MCP clients and the in-app agent, and "New item" in Settings > Zotero > Library. Any Zotero item type works, so a Zenodo dataset or software release can be recorded as such; a DOI already in the library is refused and the existing item named
 
 ### Changed
 - Importing from Zotero skips items that already have a node in the workspace; importing the same items twice created every node twice
+- "Add to Zotero" creates each item with the node's item type (frontmatter `type`, e.g. `dataset`) instead of always a journal article, sends only the fields that type has, and writes the new item's key to the node as `zotero_key`; a node whose `zotero_key` is already in the library counts as a duplicate
 - The radial layout with no node, or several, selected shows a hint asking for one node to centre on; it did nothing without a word
 
 ## [1.7.0-rc.3] - 2026-11-27

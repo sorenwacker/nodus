@@ -151,6 +151,7 @@ const executeMode: AgentModeConfig = {
     'zotero_search_items',
     'zotero_get_item',
     'import_zotero_items',
+    'zotero_create_item',
   ],
   systemPromptAddition: `
 MODE: EXECUTE (Approved)

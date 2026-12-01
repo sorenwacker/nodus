@@ -6,7 +6,7 @@
 
 import type { Node, Edge, Storyline } from '../types'
 import { cleanWorkspaceName } from '../lib/workspaceName'
-import type { ZoteroLibraryReader } from '../lib/zoteroLibrary'
+import type { ZoteroCreateResult, ZoteroLibraryClient } from '../lib/zoteroLibrary'
 import { handleZoteroLibraryRequest, type ZoteroLibraryMethod } from './handlers/zoteroHandlers'
 import type {
   JsonRpcRequest,
@@ -180,7 +180,9 @@ export interface McpZoteroInterface {
     nodes: Array<Pick<Node, 'title' | 'markdown_content' | 'node_type'>>
   ) => Promise<{ added: number; duplicates: number; skipped: number; errors: string[] }>
   /** Reading the library (PRODUCT_DESIGN.md > Zotero library tools) */
-  library?: ZoteroLibraryReader
+  library?: ZoteroLibraryClient
+  /** Creating one item, with the toast the application shows for it */
+  createItem?: (itemType: string, fields: Record<string, unknown>) => Promise<ZoteroCreateResult>
 }
 
 /**
@@ -601,7 +603,8 @@ export function createMcpMessageHandler(
       case 'zotero_search_items':
       case 'zotero_get_item':
       case 'import_zotero_items':
-        return handleZoteroLibraryRequest(request.method as ZoteroLibraryMethod, params as Record<string, unknown>, store, zotero?.library)
+      case 'zotero_create_item':
+        return handleZoteroLibraryRequest(request.method as ZoteroLibraryMethod, params as Record<string, unknown>, store, zotero)
 
       // Canvas operations
       case 'get_viewport':

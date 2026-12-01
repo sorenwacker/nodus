@@ -24,8 +24,14 @@ const api = vi.hoisted(() => ({
   getItemsByKey: vi.fn(),
   getCollectionItems: vi.fn(),
   getItems: vi.fn(),
+  getLibraryIndex: vi.fn(),
+  getItemTemplate: vi.fn(),
+  createItem: vi.fn(),
 }))
-vi.mock('../lib/zoteroApi', () => ({ zoteroApi: api }))
+vi.mock('../lib/zoteroApi', async importOriginal => ({
+  ...(await importOriginal<typeof import('../lib/zoteroApi')>()),
+  zoteroApi: api,
+}))
 
 const store = vi.hoisted(() => ({
   graphNodes: [] as Node[],
@@ -56,6 +62,16 @@ beforeEach(() => {
     { key: 'COLL0001', version: 1, data: { key: 'COLL0001', name: 'Soil papers', parentCollection: false } },
   ])
   api.searchItems.mockResolvedValue({ items: [item(KEY_A, 'Linked paper'), item(KEY_B, 'New paper')], nextStart: null })
+  api.getLibraryIndex.mockResolvedValue({ dois: new Map([['10.5281/zenodo.1', 'OLDKEY01']]), keys: new Set() })
+  api.getItemTemplate.mockImplementation(async (type: string) => ({
+    itemType: type,
+    title: '',
+    creators: [{ creatorType: type === 'computerProgram' ? 'programmer' : 'author', firstName: '', lastName: '' }],
+    date: '',
+    DOI: '',
+    url: '',
+  }))
+  api.createItem.mockResolvedValue('NEWKEY01')
   api.getItemsByKey.mockImplementation(async (keys: string[]) => keys.map(k => item(k, k)))
   store.graphNodes = [
     { id: 'n1', title: 'Linked paper', node_type: 'citation', markdown_content: `---\nzotero_key: ${KEY_A}\n---\n` } as unknown as Node,
@@ -132,6 +148,46 @@ describe('the Zotero library browser', () => {
     expect(api.searchItems).toHaveBeenLastCalledWith(expect.objectContaining({ start: 25 }))
     expect(wrapper.findAll('[data-test="zotero-item"]')).toHaveLength(2)
     expect(wrapper.find('[data-test="zotero-more"]').exists()).toBe(false)
+  })
+})
+
+describe('creating an item in the browser', () => {
+  async function fillForm(wrapper: ReturnType<typeof mountBrowser>['wrapper'], doi: string) {
+    await wrapper.find('[data-test="zotero-new"]').trigger('click')
+    await wrapper.find('[data-test="zotero-new-type"]').setValue('computerProgram')
+    await wrapper.find('[data-test="zotero-new-title"]').setValue('Soil model')
+    await wrapper.find('[data-test="zotero-new-creators"]').setValue('Example, Ada\nSample, Bo')
+    await wrapper.find('[data-test="zotero-new-date"]').setValue('2024')
+    await wrapper.find('[data-test="zotero-new-doi"]').setValue(doi)
+    await wrapper.find('[data-test="zotero-new-create"]').trigger('click')
+    await flushPromises()
+  }
+
+  it('creates the item with the type\'s creator role and says so', async () => {
+    const { wrapper, showToast } = mountBrowser()
+    await flushPromises()
+    await fillForm(wrapper, '10.5281/zenodo.2')
+    expect(api.createItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        itemType: 'computerProgram',
+        title: 'Soil model',
+        date: '2024',
+        DOI: '10.5281/zenodo.2',
+        creators: [
+          { creatorType: 'programmer', lastName: 'Example', firstName: 'Ada' },
+          { creatorType: 'programmer', lastName: 'Sample', firstName: 'Bo' },
+        ],
+      })
+    )
+    expect(showToast).toHaveBeenCalledWith('Created "Soil model" in Zotero', 'success')
+  })
+
+  it('names the existing item when the DOI is already in the library', async () => {
+    const { wrapper, showToast } = mountBrowser()
+    await flushPromises()
+    await fillForm(wrapper, '10.5281/zenodo.1')
+    expect(api.createItem).not.toHaveBeenCalled()
+    expect(showToast).toHaveBeenCalledWith('Not created: the DOI is already in Zotero as OLDKEY01', 'info')
   })
 })
 

@@ -17,6 +17,7 @@ import {
   type ZoteroItemSummary,
 } from '../../lib/zoteroLibrary'
 import { importToasts } from './zoteroImportReport'
+import ZoteroNewItemForm from './ZoteroNewItemForm.vue'
 
 const ITEM_TYPES = [
   'journalArticle',
@@ -49,6 +50,7 @@ const searched = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
 const selected = ref<Set<string>>(new Set())
+const creating = ref(false)
 
 onMounted(async () => {
   try {
@@ -167,7 +169,12 @@ async function importSelected() {
       </li>
     </ul>
 
+    <ZoteroNewItemForm v-if="creating" @done="creating = false" />
+
     <div class="actions">
+      <button data-test="zotero-new" @click="creating = !creating">
+        {{ t('settings.zotero.library.newItem') }}
+      </button>
       <button v-if="nextStart !== null" data-test="zotero-more" :disabled="busy" @click="search(nextStart)">
         {{ t('settings.zotero.library.more') }}
       </button>
