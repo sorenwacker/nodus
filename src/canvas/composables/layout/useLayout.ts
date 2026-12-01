@@ -80,10 +80,15 @@ export interface UseLayoutOptions {
   pushUndo: () => void
   /** The active overlay, if a mode is showing one. */
   getOverlay?: () => LayoutOverlay | null
+  /**
+   * Told when a radial run has no single centre node and so moves nothing,
+   * so the user learns why (PRODUCT_DESIGN.md > Layout of a selection).
+   */
+  onRadialNeedsCentre?: () => void
 }
 
 export function useLayout(options: UseLayoutOptions) {
-  const { store, viewState, pushUndo, getOverlay } = options
+  const { store, viewState, pushUndo, getOverlay, onRadialNeedsCentre } = options
 
   // Animation state
   const animationState = createLayoutAnimator()
@@ -122,7 +127,10 @@ export function useLayout(options: UseLayoutOptions) {
       getFilteredEdges: store.getFilteredEdges,
     })
 
-    if (!result) return
+    if (!result) {
+      onRadialNeedsCentre?.()
+      return
+    }
 
     pushUndo()
     animationState.settle()
@@ -179,6 +187,7 @@ export function useLayout(options: UseLayoutOptions) {
         getFilteredEdges: () => edges,
       })
       if (result) overlay.apply(result.targets)
+      else onRadialNeedsCentre?.()
       return
     }
 

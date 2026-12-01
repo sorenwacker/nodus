@@ -9,6 +9,7 @@
   },
   "canvas": {
     "printFailed": "Impossible d'imprimer le canevas : {error}",
+    "radialNeedsCentre": "Sélectionnez un nœud comme centre de la disposition radiale",
     "agent": {
       "placeholder": "Poser une question sur le graphe...",
       "placeholderSelected": "Question sur les nœuds sélectionnés...",

@@ -878,6 +878,7 @@ const layout = useLayout({
     canvasRect: () => canvasRef.value?.getBoundingClientRect() || null,
   },
   pushUndo, getOverlay: () => neighborhood.getLayoutOverlay(),
+  onRadialNeedsCentre: () => showToast?.(t('canvas.radialNeedsCentre'), 'info'),
 })
 const isLayouting = ref(false)
 

@@ -9,6 +9,7 @@
   },
   "canvas": {
     "printFailed": "Could not print the canvas: {error}",
+    "radialNeedsCentre": "Select one node to centre the radial layout on",
     "agent": {
       "placeholder": "Ask about the graph...",
       "placeholderSelected": "Ask about selected nodes...",
