@@ -30,6 +30,7 @@ export interface AgentToolContextDeps {
   getRunSelection: () => string[] | null
   getEditingNodeId: () => string | null
   addNodesToZotero?: ToolContext['addNodesToZotero']
+  zoteroLibrary?: ToolContext['zoteroLibrary']
 }
 
 export function buildAgentToolContext(deps: AgentToolContextDeps): ToolContext {
@@ -65,6 +66,7 @@ export function buildAgentToolContext(deps: AgentToolContextDeps): ToolContext {
     // The canvas owns its layout and supplies it; the tool does not reach for it
     applyForceLayout,
     addNodesToZotero: deps.addNodesToZotero,
+    zoteroLibrary: deps.zoteroLibrary,
     selectedNodeIds: deps.getRunSelection() ?? store.selectedNodeIds,
     editingNodeId: deps.getEditingNodeId(),
   }

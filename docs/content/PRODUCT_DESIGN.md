@@ -1248,7 +1248,6 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | `create_nodes_batch(nodes)` | Create or update multiple nodes. Handles any size array by processing in chunks |
 | `update_node(title, new_content, date, date_end, tags)` | Update ONE node: content, date or tags. For multiple nodes use batch_update |
 | `update_edge(from_title, to_title, label, color)` | Update an edge label or color by specifying the connected node titles |
-| `add_to_zotero(node_ids)` | Add nodes to the user's Zotero library as new items; a DOI already in the library is not added again |
 | `update_title(title)` | Change the note title |
 | `update_content(content)` | Update the note content with new text. THIS SAVES YOUR WORK |
 | `append_content(text)` | Append text to the end of the note |
@@ -1260,6 +1259,16 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | `generate_sequence(count, title_pattern, content_pattern, layout, connect)` | Generate N nodes with a pattern. Use for large batches (100+). Pattern uses {n} for number |
 | `format_math()` | Reformat the math in the note to Typst syntax using the model. Use this when the note contains LaTeX (like \frac{a}{b} or \alpha) or other non-Typst math that should render correctly |
 | `node_done(summary)` | Signal that the node editing task is complete. You MUST call update_content first |
+
+*Zotero* (rules: Zotero Integration > Zotero library tools)
+
+| Tool | Description |
+|------|-------------|
+| `add_to_zotero(node_ids)` | Add nodes to the user's Zotero library as new items; a DOI already in the library is not added again |
+| `zotero_list_collections()` | List the collections of the library |
+| `zotero_search_items(query, collection_key, tag, item_type, trashed, limit, start)` | Search the library; each result names the node linked to it |
+| `zotero_get_item(key)` | Read one item with all its fields and child notes |
+| `import_zotero_items(keys, collection_key, x, y)` | Create citation nodes for named items or a collection, skipping items already present |
 
 *Tag groups and storylines*
 

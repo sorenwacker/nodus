@@ -560,6 +560,24 @@
         "refresh": "Actualizar",
         "importAll": "Importar todos los elementos"
       },
+      "library": {
+        "title": "Biblioteca",
+        "hint": "Busque en la biblioteca, una colección o la papelera e importe los elementos elegidos como nodos de cita. Los elementos que ya están en el espacio de trabajo se marcan y no se vuelven a importar",
+        "queryPlaceholder": "Título, autores o año",
+        "allCollections": "Todas las colecciones",
+        "tagPlaceholder": "Etiqueta",
+        "allTypes": "Todos los tipos",
+        "trash": "Papelera",
+        "search": "Buscar",
+        "noResults": "Ningún elemento coincide",
+        "linked": "En el espacio de trabajo",
+        "more": "Cargar más",
+        "importSelected": "Importar ({count})",
+        "imported": "{created} elemento(s) importado(s)",
+        "importedWithPresent": "{created} elemento(s) importado(s), {present} ya en el espacio de trabajo",
+        "allPresent": "Los {present} elementos ya están en el espacio de trabajo",
+        "nothingToImport": "No hay elementos que importar"
+      },
       "citationGraph": {
         "title": "Grafo de citas",
         "build": "Construir grafo de citas",

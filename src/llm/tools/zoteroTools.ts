@@ -1,10 +1,41 @@
 /**
  * Zotero tool registrations
  *
- * Handles: add_to_zotero
+ * Handles: add_to_zotero, zotero_list_collections, zotero_search_items,
+ * zotero_get_item, import_zotero_items
+ * (PRODUCT_DESIGN.md > Zotero Integration > Zotero library tools)
  */
 
-import { defineTool } from '../registry'
+import { defineTool, type ToolContext } from '../registry'
+import {
+  getZoteroItem,
+  importFromZotero,
+  listZoteroCollections,
+  parseImportSource,
+  parseItemKey,
+  parsePlacement,
+  parseSearchInput,
+  searchZoteroItems,
+  type ZoteroLibraryReader,
+} from '../../lib/zoteroLibrary'
+
+const KEY_HINT = 'A Zotero key: eight characters, A-Z and 0-9.'
+
+/**
+ * Run a library tool and report its result as JSON, or say why it could not
+ * run. An unreachable library is reported, never answered as empty.
+ */
+async function withLibrary(
+  ctx: ToolContext,
+  run: (library: ZoteroLibraryReader) => Promise<unknown>
+): Promise<string> {
+  if (!ctx.zoteroLibrary) return 'The Zotero library is not available here'
+  try {
+    return JSON.stringify(await run(ctx.zoteroLibrary))
+  } catch (e) {
+    return `Zotero: ${e instanceof Error ? e.message : String(e)}`
+  }
+}
 
 export function registerZoteroTools(): void {
   defineTool<{ node_ids: string[] }>(
@@ -38,6 +69,71 @@ export function registerZoteroTools(): void {
       if (errors.length > 0) parts.push(`errors: ${errors.join('; ')}`)
       return parts.join(', ')
     },
+    { category: 'zotero' }
+  )
+
+  defineTool<Record<string, never>>(
+    'zotero_list_collections',
+    "List the collections of the user's Zotero library: key, name and parent key.",
+    { type: 'object', properties: {} },
+    async (_args, ctx) => withLibrary(ctx, listZoteroCollections),
+    { category: 'zotero' }
+  )
+
+  defineTool<Record<string, unknown>>(
+    'zotero_search_items',
+    "Search the user's Zotero library. Each result has key, item_type, title, creators, date, doi, url, collections, tags, version and node_id (the node on this canvas linked to the item, or null). next_start pages on.",
+    {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Matched against title, creators and year' },
+        collection_key: { type: 'string', description: `Only items in this collection. ${KEY_HINT}` },
+        tag: { type: 'string', description: 'Only items with this tag' },
+        item_type: { type: 'string', description: "Only this Zotero item type, e.g. 'journalArticle', 'dataset'" },
+        trashed: { type: 'boolean', description: 'Search the trash instead' },
+        limit: { type: 'integer', description: 'Items per page, default 25, at most 100' },
+        start: { type: 'integer', description: 'Index of the first item' },
+      },
+    },
+    async (args, ctx) =>
+      withLibrary(ctx, library => searchZoteroItems(library, parseSearchInput(args), ctx.store.filteredNodes)),
+    { category: 'zotero' }
+  )
+
+  defineTool<Record<string, unknown>>(
+    'zotero_get_item',
+    'Read one Zotero item with all its fields and child notes, and the node linked to it.',
+    {
+      type: 'object',
+      properties: { key: { type: 'string', description: `The item key. ${KEY_HINT}` } },
+      required: ['key'],
+    },
+    async (args, ctx) =>
+      withLibrary(ctx, library => getZoteroItem(library, parseItemKey(args), ctx.store.filteredNodes)),
+    { category: 'zotero' }
+  )
+
+  defineTool<Record<string, unknown>>(
+    'import_zotero_items',
+    'Create a citation node for each named Zotero item, or each item of a collection. Give keys or collection_key. Items that already have a node here are not created again.',
+    {
+      type: 'object',
+      properties: {
+        keys: { type: 'array', items: { type: 'string' }, description: `Item keys. ${KEY_HINT}` },
+        collection_key: { type: 'string', description: `A collection to import. ${KEY_HINT}` },
+        x: { type: 'number', description: 'X of the grid origin' },
+        y: { type: 'number', description: 'Y of the grid origin' },
+      },
+    },
+    async (args, ctx) =>
+      withLibrary(ctx, library =>
+        importFromZotero(
+          library,
+          parseImportSource(args),
+          { nodes: ctx.store.filteredNodes, createNode: data => ctx.store.createNode(data) },
+          parsePlacement(args)
+        )
+      ),
     { category: 'zotero' }
   )
 }

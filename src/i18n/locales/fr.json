@@ -560,6 +560,24 @@
         "refresh": "Actualiser",
         "importAll": "Importer tous les éléments"
       },
+      "library": {
+        "title": "Bibliothèque",
+        "hint": "Rechercher dans la bibliothèque, une collection ou la corbeille, et importer les documents choisis comme nœuds de citation. Les documents déjà présents dans l'espace de travail sont signalés et ne sont pas réimportés",
+        "queryPlaceholder": "Titre, auteurs ou année",
+        "allCollections": "Toutes les collections",
+        "tagPlaceholder": "Marqueur",
+        "allTypes": "Tous les types",
+        "trash": "Corbeille",
+        "search": "Rechercher",
+        "noResults": "Aucun document ne correspond",
+        "linked": "Dans l'espace de travail",
+        "more": "Charger plus",
+        "importSelected": "Importer ({count})",
+        "imported": "{created} document(s) importé(s)",
+        "importedWithPresent": "{created} document(s) importé(s), {present} déjà dans l'espace de travail",
+        "allPresent": "Les {present} documents sont déjà dans l'espace de travail",
+        "nothingToImport": "Aucun document à importer"
+      },
       "citationGraph": {
         "title": "Graphe de citations",
         "build": "Construire le graphe de citations",

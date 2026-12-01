@@ -561,6 +561,24 @@
         "refresh": "Refresh",
         "importAll": "Import All Items"
       },
+      "library": {
+        "title": "Library",
+        "hint": "Search the library, a collection or the trash, and import chosen items as citation nodes. Items already in the workspace are marked and not imported again",
+        "queryPlaceholder": "Title, creators or year",
+        "allCollections": "All collections",
+        "tagPlaceholder": "Tag",
+        "allTypes": "All item types",
+        "trash": "Trash",
+        "search": "Search",
+        "noResults": "No items match",
+        "linked": "In workspace",
+        "more": "Load more",
+        "importSelected": "Import ({count})",
+        "imported": "Imported {created} item(s)",
+        "importedWithPresent": "Imported {created} item(s), {present} already in the workspace",
+        "allPresent": "All {present} item(s) are already in the workspace",
+        "nothingToImport": "No items to import"
+      },
       "citationGraph": {
         "title": "Citation Graph",
         "build": "Build Citation Graph",
