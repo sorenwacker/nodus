@@ -560,6 +560,24 @@
         "refresh": "Aktualisieren",
         "importAll": "Alle Einträge importieren"
       },
+      "library": {
+        "title": "Bibliothek",
+        "hint": "Bibliothek, eine Sammlung oder den Papierkorb durchsuchen und ausgewählte Einträge als Zitationsknoten importieren. Einträge, die schon im Arbeitsbereich sind, werden markiert und nicht erneut importiert",
+        "queryPlaceholder": "Titel, Autoren oder Jahr",
+        "allCollections": "Alle Sammlungen",
+        "tagPlaceholder": "Tag",
+        "allTypes": "Alle Eintragstypen",
+        "trash": "Papierkorb",
+        "search": "Suchen",
+        "noResults": "Keine passenden Einträge",
+        "linked": "Im Arbeitsbereich",
+        "more": "Mehr laden",
+        "importSelected": "Importieren ({count})",
+        "imported": "{created} Eintrag/Einträge importiert",
+        "importedWithPresent": "{created} Eintrag/Einträge importiert, {present} schon im Arbeitsbereich",
+        "allPresent": "Alle {present} Einträge sind schon im Arbeitsbereich",
+        "nothingToImport": "Keine Einträge zu importieren"
+      },
       "citationGraph": {
         "title": "Zitationsgraph",
         "build": "Zitationsgraph erstellen",

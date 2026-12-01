@@ -1,16 +1,14 @@
 /**
  * Zotero library integration composable
  *
- * Provides access to Zotero Cloud library via Web API for importing
- * and exporting citations.
+ * Lists the collections of the Zotero library and adds nodes to it as items.
+ * Importing items as nodes is in lib/zoteroLibrary.ts.
  */
 import { ref, computed } from 'vue'
-import { zoteroApi, type ZoteroApiItem } from '../lib/zoteroApi'
+import { zoteroApi } from '../lib/zoteroApi'
 import { zoteroStorage } from '../lib/storage'
-import { formatCitationAsMarkdown } from '../lib/citationFormat'
 import { extractCitationMetadata } from '../lib/extraction'
 import { retryWithBackoff } from '../lib/retry'
-import type { CreateNodeInput } from '../types'
 
 /**
  * Zotero collection (from Web API)
@@ -22,77 +20,10 @@ export interface ZoteroCollection {
   item_count: number
 }
 
-/**
- * Zotero creator (author, editor, etc.)
- */
-export interface ZoteroCreator {
-  first_name: string | null
-  last_name: string | null
-  creator_type: string
-}
-
-/**
- * Zotero library item (internal format)
- */
-export interface ZoteroItem {
-  key: string
-  item_type: string
-  title: string | null
-  creators: ZoteroCreator[]
-  date: string | null
-  publication_title: string | null
-  publisher: string | null
-  volume: string | null
-  issue: string | null
-  pages: string | null
-  doi: string | null
-  url: string | null
-  abstract_note: string | null
-  collections: string[]
-}
-
-export interface ImportProgress {
-  current: number
-  total: number
-  currentItem: string
-}
-
-export interface ImportResult {
-  nodesCreated: number
-  nodeIds: string[]
-}
-
 // Singleton state - shared across all useZotero() calls
 const collections = ref<ZoteroCollection[]>([])
 const isLoading = ref(false)
 const error = ref<string | null>(null)
-const importProgress = ref<ImportProgress | null>(null)
-
-/**
- * Convert Web API item to internal ZoteroItem format
- */
-function convertApiItem(apiItem: ZoteroApiItem): ZoteroItem {
-  return {
-    key: apiItem.key || '',
-    item_type: apiItem.itemType,
-    title: apiItem.title || null,
-    creators: (apiItem.creators || []).map(c => ({
-      first_name: c.firstName || null,
-      last_name: c.lastName || c.name || null,
-      creator_type: c.creatorType,
-    })),
-    date: apiItem.date || null,
-    publication_title: apiItem.publicationTitle || null,
-    publisher: apiItem.publisher || null,
-    volume: apiItem.volume || null,
-    issue: apiItem.issue || null,
-    pages: apiItem.pages || null,
-    doi: apiItem.DOI || null,
-    url: apiItem.url || null,
-    abstract_note: apiItem.abstractNote || null,
-    collections: apiItem.collections || [],
-  }
-}
 
 export function useZotero() {
   // State is defined at module level (singleton)
@@ -130,189 +61,10 @@ export function useZotero() {
   }
 
   /**
-   * Get items in a collection via Web API
-   */
-  async function getCollectionItems(collectionKey: string): Promise<ZoteroItem[]> {
-    if (!zoteroApi.isConfigured) return []
-
-    isLoading.value = true
-    error.value = null
-
-    try {
-      const apiItems = await zoteroApi.getCollectionItems(collectionKey)
-      return apiItems.map(convertApiItem)
-    } catch (e) {
-      error.value = String(e)
-      return []
-    } finally {
-      isLoading.value = false
-    }
-  }
-
-  /**
-   * Get ALL items from library via Web API
-   */
-  async function getAllItems(): Promise<ZoteroItem[]> {
-    if (!zoteroApi.isConfigured) return []
-
-    isLoading.value = true
-    error.value = null
-
-    try {
-      const apiItems = await zoteroApi.getItems()
-      return apiItems.map(convertApiItem)
-    } catch (e) {
-      error.value = String(e)
-      return []
-    } finally {
-      isLoading.value = false
-    }
-  }
-
-  /**
    * Get child collections of a parent
    */
   function getChildCollections(parentKey: string): ZoteroCollection[] {
     return collections.value.filter(c => c.parent_key === parentKey)
-  }
-
-  /**
-   * Format creator name for display
-   */
-  function formatCreator(creator: ZoteroCreator): string {
-    const parts: string[] = []
-    if (creator.first_name) parts.push(creator.first_name)
-    if (creator.last_name) parts.push(creator.last_name)
-    return parts.join(' ') || 'Unknown'
-  }
-
-  /**
-   * Format creators list for display
-   */
-  function formatCreators(creators: ZoteroCreator[]): string {
-    const authors = creators.filter(c => c.creator_type === 'author')
-    if (authors.length === 0) return ''
-    if (authors.length === 1) return formatCreator(authors[0])
-    if (authors.length === 2) return `${formatCreator(authors[0])} & ${formatCreator(authors[1])}`
-    return `${formatCreator(authors[0])} et al.`
-  }
-
-  /**
-   * Format Zotero item as markdown content with frontmatter
-   * Uses shared citation formatting utility
-   */
-  function formatItemAsMarkdown(item: ZoteroItem): string {
-    return formatCitationAsMarkdown({
-      title: item.title || 'Untitled',
-      doi: item.doi || undefined,
-      zoteroKey: item.key,
-      itemType: item.item_type,
-      date: item.date || undefined,
-      journal: item.publication_title || undefined,
-      volume: item.volume || undefined,
-      issue: item.issue || undefined,
-      pages: item.pages || undefined,
-      authors: item.creators
-        ?.filter(c => c.creator_type === 'author')
-        .map(c => ({
-          firstName: c.first_name || undefined,
-          lastName: c.last_name || undefined,
-        })),
-      abstract: item.abstract_note || undefined,
-    })
-  }
-
-  /**
-   * Import Zotero items to canvas as nodes (shared implementation)
-   */
-  async function importItemsToCanvas(
-    items: ZoteroItem[],
-    createNode: (data: CreateNodeInput) => Promise<{ id: string }>,
-    options?: {
-      workspaceId?: string
-      startX?: number
-      startY?: number
-    }
-  ): Promise<ImportResult> {
-    if (items.length === 0) {
-      return { nodesCreated: 0, nodeIds: [] }
-    }
-
-    const nodeIds: string[] = []
-    const startX = options?.startX ?? 100
-    const startY = options?.startY ?? 100
-    const nodeWidth = 300
-    const nodeHeight = 200
-    const cols = Math.ceil(Math.sqrt(items.length))
-    const padding = 40
-
-    importProgress.value = { current: 0, total: items.length, currentItem: '' }
-
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]
-      importProgress.value = {
-        current: i + 1,
-        total: items.length,
-        currentItem: item.title || 'Untitled',
-      }
-
-      const col = i % cols
-      const row = Math.floor(i / cols)
-      const x = startX + col * (nodeWidth + padding)
-      const y = startY + row * (nodeHeight + padding)
-
-      const markdown = formatItemAsMarkdown(item)
-
-      try {
-        const node = await createNode({
-          title: item.title || 'Untitled',
-          markdown_content: markdown,
-          node_type: 'citation',
-          canvas_x: x,
-          canvas_y: y,
-          width: nodeWidth,
-          height: nodeHeight,
-          workspace_id: options?.workspaceId,
-        })
-        nodeIds.push(node.id)
-      } catch (e) {
-        console.error(`Failed to create node for ${item.title}:`, e)
-      }
-    }
-
-    importProgress.value = null
-    return { nodesCreated: nodeIds.length, nodeIds }
-  }
-
-  /**
-   * Import a Zotero collection to canvas as nodes
-   */
-  async function importCollectionToCanvas(
-    collectionKey: string,
-    createNode: (data: CreateNodeInput) => Promise<{ id: string }>,
-    options?: {
-      workspaceId?: string
-      startX?: number
-      startY?: number
-    }
-  ): Promise<ImportResult> {
-    const items = await getCollectionItems(collectionKey)
-    return importItemsToCanvas(items, createNode, options)
-  }
-
-  /**
-   * Import ALL items from Zotero library to canvas
-   */
-  async function importAllToCanvas(
-    createNode: (data: CreateNodeInput) => Promise<{ id: string }>,
-    options?: {
-      workspaceId?: string
-      startX?: number
-      startY?: number
-    }
-  ): Promise<ImportResult> {
-    const items = await getAllItems()
-    return importItemsToCanvas(items, createNode, options)
   }
 
   /**
@@ -517,21 +269,13 @@ export function useZotero() {
     collections,
     isLoading,
     error,
-    importProgress,
     // Computed
     isConnected,
     topLevelCollections,
     isApiConfigured,
     // Actions
     loadCollections,
-    getCollectionItems,
     getChildCollections,
-    formatCreator,
-    formatCreators,
-    formatItemAsMarkdown,
-    importCollectionToCanvas,
-    getAllItems,
-    importAllToCanvas,
     addToZotero,
     addNodesToZotero,
     addToZoteroProgress,

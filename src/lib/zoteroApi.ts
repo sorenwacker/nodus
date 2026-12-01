@@ -1,8 +1,8 @@
 /**
  * Zotero Web API client
  *
- * Provides bidirectional sync with Zotero Cloud library.
- * Allows exporting citations created in Nodus to Zotero.
+ * Reads the personal library on zotero.org and adds items to it. Nothing is
+ * synchronised (PRODUCT_DESIGN.md > Zotero Integration).
  */
 import { zoteroStorage } from './storage'
 import { httpFetch } from '../llm/providers/http'
@@ -41,6 +41,54 @@ export interface ZoteroApiItem {
   collections?: string[]
   tags?: Array<{ tag: string }>
 }
+
+/** A child note of an item; `note` is the HTML Zotero stores */
+export interface ZoteroApiNote {
+  key: string
+  note: string
+}
+
+/** Filters for a search of the library (PRODUCT_DESIGN.md > Zotero library tools) */
+export interface ZoteroSearchFilters {
+  /** Matched against title, creators and year */
+  query?: string
+  collectionKey?: string
+  tag?: string
+  itemType?: string
+  /** List the trash instead of the library */
+  trashed?: boolean
+  limit?: number
+  start?: number
+}
+
+export interface ZoteroSearchPage {
+  items: ZoteroApiItem[]
+  /** Where the next page starts, or null when this page was the last */
+  nextStart: number | null
+}
+
+/** Zotero object keys are eight characters from this alphabet */
+const KEY_PATTERN = /^[A-Z0-9]{8}$/
+
+/** Whether a value has the form of a Zotero item or collection key */
+export function isZoteroKey(value: unknown): value is string {
+  return typeof value === 'string' && KEY_PATTERN.test(value)
+}
+
+/**
+ * Refuse a key that is not a Zotero key before it is put into a URL path.
+ */
+function checkKey(key: string): string {
+  if (!isZoteroKey(key)) {
+    throw new Error(`Not a Zotero key: ${String(key)}`)
+  }
+  return key
+}
+
+/** Largest page the Zotero Web API returns */
+const MAX_PAGE = 100
+/** Most keys one itemKey request accepts */
+const MAX_KEYS_PER_REQUEST = 50
 
 export interface ZoteroApiError {
   error: string
@@ -177,7 +225,7 @@ export class ZoteroWebApi {
    */
   async getCollectionItems(collectionKey: string): Promise<ZoteroApiItem[]> {
     const response = await this.requestAllPages<{ key: string; data: ZoteroApiItem }>(
-      `/collections/${collectionKey}/items?itemType=-attachment&format=json`
+      `/collections/${checkKey(collectionKey)}/items?itemType=-attachment&format=json`
     )
     return transformApiItems(response)
   }
@@ -211,6 +259,74 @@ export class ZoteroWebApi {
       }
     }
     return dois
+  }
+
+  /**
+   * Search the top-level items of the library, a collection, or the trash.
+   *
+   * Standalone notes are left out: they are not references. Throws when the
+   * library cannot be read (PRODUCT_DESIGN.md > Lookups that cannot be made).
+   */
+  async searchItems(filters: ZoteroSearchFilters): Promise<ZoteroSearchPage> {
+    const limit = Math.min(Math.max(1, filters.limit ?? 25), MAX_PAGE)
+    const start = Math.max(0, filters.start ?? 0)
+    const path = filters.trashed
+      ? '/items/trash'
+      : filters.collectionKey
+        ? `/collections/${checkKey(filters.collectionKey)}/items/top`
+        : '/items/top'
+    const params = new URLSearchParams({ format: 'json', limit: String(limit), start: String(start) })
+    params.set('itemType', filters.itemType || '-attachment')
+    if (filters.query) {
+      params.set('q', filters.query)
+      params.set('qmode', 'titleCreatorYear')
+    }
+    if (filters.tag) params.set('tag', filters.tag)
+
+    const page = await this.request<Array<{ key: string; data: ZoteroApiItem }>>('GET', `${path}?${params}`)
+    return {
+      items: transformApiItems(page).filter(item => item.itemType !== 'note'),
+      nextStart: page.length === limit ? start + limit : null,
+    }
+  }
+
+  /**
+   * Read one item with its version.
+   */
+  async getItem(key: string): Promise<ZoteroApiItem> {
+    const response = await this.request<{ key: string; version: number; data: ZoteroApiItem }>(
+      'GET',
+      `/items/${checkKey(key)}?format=json`
+    )
+    return { ...response.data, key: response.key, version: response.version }
+  }
+
+  /**
+   * Read the child notes of an item.
+   */
+  async getChildNotes(key: string): Promise<ZoteroApiNote[]> {
+    const children = await this.request<Array<{ key: string; data: { itemType: string; note?: string } }>>(
+      'GET',
+      `/items/${checkKey(key)}/children?format=json`
+    )
+    return children.filter(c => c.data.itemType === 'note').map(c => ({ key: c.key, note: c.data.note ?? '' }))
+  }
+
+  /**
+   * Read items by key, in requests of at most 50 keys.
+   */
+  async getItemsByKey(keys: string[]): Promise<ZoteroApiItem[]> {
+    keys.forEach(checkKey)
+    const items: ZoteroApiItem[] = []
+    for (let i = 0; i < keys.length; i += MAX_KEYS_PER_REQUEST) {
+      const chunk = keys.slice(i, i + MAX_KEYS_PER_REQUEST)
+      const page = await this.request<Array<{ key: string; data: ZoteroApiItem }>>(
+        'GET',
+        `/items?format=json&itemKey=${chunk.join(',')}&limit=${MAX_KEYS_PER_REQUEST}`
+      )
+      items.push(...transformApiItems(page))
+    }
+    return items
   }
 
   /**

@@ -218,6 +218,7 @@ import { invoke, surveyOkfBackfill, applyOkfBackfill, getWorkspace, setWorkspace
 // MCP Server
 import { useMcpServer } from './composables/useMcpServer'
 import { appMcpStore, canvasMcpAccess, type McpCanvas } from './mcp/appStore'
+import { zoteroApi } from './lib/zoteroApi'
 import { useEdgesStore } from './stores/edges'
 import { useStorylinesStore } from './stores/storylines'
 
@@ -317,7 +318,7 @@ provide('storylineService', storylineService)
 const edgesStore = useEdgesStore()
 const mcpServer = useMcpServer({
   store: appMcpStore({ store, edgesStore, storylinesStore, invoke }),
-  ...canvasMcpAccess(graphCanvasRef),
+  ...canvasMcpAccess(graphCanvasRef, zoteroApi),
   undo: {
     pushPositionUndo,
     pushDeletionUndo,

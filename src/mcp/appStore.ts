@@ -13,6 +13,7 @@ import type { Ref } from 'vue'
 import type { McpStoreInterface, McpViewportInterface, McpZoteroInterface } from './messageHandler'
 import type { Edge } from '../types'
 import { repairTagNodes } from '../composables/tagNodeRepair'
+import type { ZoteroLibraryReader } from '../lib/zoteroLibrary'
 
 /** What the canvas component exposes for MCP requests */
 export interface McpCanvas {
@@ -22,11 +23,14 @@ export interface McpCanvas {
 }
 
 /**
- * The canvas's part of the MCP interfaces. The canvas mounts after the server
- * is set up and can be absent, so each request reads the reference when it
- * arrives.
+ * The canvas's part of the MCP interfaces, and the Zotero library beside the
+ * canvas's "Add to Zotero". The canvas mounts after the server is set up and
+ * can be absent, so each request reads the reference when it arrives.
  */
-export function canvasMcpAccess(canvas: Ref<McpCanvas | null>): { viewport: McpViewportInterface; zotero: McpZoteroInterface } {
+export function canvasMcpAccess(
+  canvas: Ref<McpCanvas | null>,
+  zoteroLibrary: ZoteroLibraryReader
+): { viewport: McpViewportInterface; zotero: McpZoteroInterface } {
   return {
     viewport: {
       getViewport: () => canvas.value?.getViewport() ?? { x: 0, y: 0, zoom: 1 },
@@ -34,6 +38,7 @@ export function canvasMcpAccess(canvas: Ref<McpCanvas | null>): { viewport: McpV
     },
     zotero: {
       addNodes: nodes => canvas.value?.addNodesToZotero(nodes) ?? Promise.reject(new Error('The canvas is not open')),
+      library: zoteroLibrary,
     },
   }
 }

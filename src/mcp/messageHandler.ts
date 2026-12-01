@@ -6,6 +6,8 @@
 
 import type { Node, Edge, Storyline } from '../types'
 import { cleanWorkspaceName } from '../lib/workspaceName'
+import type { ZoteroLibraryReader } from '../lib/zoteroLibrary'
+import { handleZoteroLibraryRequest, type ZoteroLibraryMethod } from './handlers/zoteroHandlers'
 import type {
   JsonRpcRequest,
   JsonRpcResponse,
@@ -177,6 +179,8 @@ export interface McpZoteroInterface {
   addNodes: (
     nodes: Array<Pick<Node, 'title' | 'markdown_content' | 'node_type'>>
   ) => Promise<{ added: number; duplicates: number; skipped: number; errors: string[] }>
+  /** Reading the library (PRODUCT_DESIGN.md > Zotero library tools) */
+  library?: ZoteroLibraryReader
 }
 
 /**
@@ -592,6 +596,12 @@ export function createMcpMessageHandler(
       // Zotero
       case 'add_to_zotero':
         return localHandleAddToZotero(store, params as { node_ids?: unknown })
+
+      case 'zotero_list_collections':
+      case 'zotero_search_items':
+      case 'zotero_get_item':
+      case 'import_zotero_items':
+        return handleZoteroLibraryRequest(request.method as ZoteroLibraryMethod, params as Record<string, unknown>, store, zotero?.library)
 
       // Canvas operations
       case 'get_viewport':

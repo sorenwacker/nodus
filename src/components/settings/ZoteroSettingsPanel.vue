@@ -3,19 +3,22 @@
  * Zotero Settings Panel
  * Configures local Zotero library and Zotero Cloud API integration
  */
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, inject } from 'vue'
 import { httpFetch } from '../../llm/providers/http'
 import { useI18n } from 'vue-i18n'
 import { useZotero } from '../../composables/useZotero'
 import { useCitationGraph } from '../../composables/useCitationGraph'
 import { useNodesStore } from '../../stores/nodes'
 import { zoteroStorage } from '../../lib/storage'
-import { zoteroApi, type ZoteroApiCollection, type ZoteroApiItem } from '../../lib/zoteroApi'
-import { formatCitationAsMarkdown } from '../../lib/citationFormat'
+import { zoteroApi, type ZoteroApiCollection } from '../../lib/zoteroApi'
+import { importFromZotero, type ZoteroImportSource } from '../../lib/zoteroLibrary'
+import { importToasts } from './zoteroImportReport'
+import ZoteroLibraryBrowser from './ZoteroLibraryBrowser.vue'
 
 const { t } = useI18n()
 const store = useNodesStore()
 const zotero = useZotero()
+const showToast = inject<(message: string, type: 'error' | 'success' | 'info' | 'warning') => void>('showToast')
 
 // Citation graph composable
 const citationGraph = useCitationGraph({
@@ -35,7 +38,12 @@ const cloudStatus = ref<'idle' | 'testing' | 'valid' | 'invalid'>('idle')
 const cloudCollections = ref<ZoteroApiCollection[]>([])
 const cloudLoading = ref(false)
 const cloudError = ref<string | null>(null)
-const cloudImportProgress = ref<{ current: number; total: number; item: string } | null>(null)
+const importProgress = ref<{ current: number; total: number; item: string } | null>(null)
+// The panel lists the collections twice; ids starting with 'local:' are the
+// upper list's, so each list shows only its own progress and error
+const importError = ref<string | null>(null)
+const isLocalImport = computed(() => importingCollection.value?.startsWith('local:') ?? false)
+const importErrorIsLocal = ref(false)
 
 // Citation graph options
 const createStubs = ref(true)
@@ -106,159 +114,35 @@ async function fetchCloudCollections() {
   }
 }
 
-// Format cloud item as markdown with frontmatter
-function formatCloudItemAsMarkdown(item: ZoteroApiItem): string {
-  return formatCitationAsMarkdown({
-    title: item.title,
-    doi: item.DOI,
-    zoteroKey: item.key,
-    itemType: item.itemType,
-    date: item.date,
-    journal: item.publicationTitle,
-    volume: item.volume,
-    issue: item.issue,
-    pages: item.pages,
-    authors: item.creators
-      ?.filter(c => c.creatorType === 'author')
-      .map(c => ({
-        name: c.name,
-        firstName: c.firstName,
-        lastName: c.lastName,
-      })),
-    abstract: item.abstractNote,
-  })
-}
-
-// Shared helper to import Zotero items as nodes
-async function importZoteroItems(
-  items: ZoteroApiItem[],
-  emptyMessage: string
-): Promise<void> {
-  if (items.length === 0) {
-    cloudError.value = emptyMessage
-    return
-  }
-
-  const nodeIds: string[] = []
-  const startX = 100
-  const startY = 100
-  const nodeWidth = 300
-  const nodeHeight = 200
-  const cols = Math.ceil(Math.sqrt(items.length))
-  const padding = 40
-
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i]
-    cloudImportProgress.value = {
-      current: i + 1,
-      total: items.length,
-      item: item.title || 'Untitled',
-    }
-
-    const col = i % cols
-    const row = Math.floor(i / cols)
-    const x = startX + col * (nodeWidth + padding)
-    const y = startY + row * (nodeHeight + padding)
-
-    const markdown = formatCloudItemAsMarkdown(item)
-
-    try {
-      const node = await store.createNode({
-        title: item.title || 'Untitled',
-        markdown_content: markdown,
-        node_type: 'citation',
-        canvas_x: x,
-        canvas_y: y,
-        width: nodeWidth,
-        height: nodeHeight,
-        workspace_id: store.currentWorkspaceId || undefined,
-      })
-      nodeIds.push(node.id)
-    } catch {
-      // Node creation failed - continue with remaining items
-    }
-  }
-
-  cloudImportProgress.value = null
-
-  if (nodeIds.length > 0) {
-    await store.layoutNodes(nodeIds)
-  }
-}
-
-// Import all items from Zotero Cloud library
-async function importAllCloudItems() {
+/**
+ * Import a collection or the whole library into the open workspace. Items
+ * already there are skipped (PRODUCT_DESIGN.md > Importing is idempotent).
+ */
+async function runImport(source: ZoteroImportSource, id: string) {
   if (importingCollection.value) return
 
-  importingCollection.value = 'all'
-  cloudError.value = null
+  importingCollection.value = id
+  importError.value = null
+  importErrorIsLocal.value = id.startsWith('local:')
   try {
-    const items = await zoteroApi.getItems()
-    await importZoteroItems(items, 'No items in library')
-  } catch (e) {
-    cloudError.value = String(e)
-  } finally {
-    importingCollection.value = null
-    cloudImportProgress.value = null
-  }
-}
-
-// Import collection from Zotero Cloud
-async function importCloudCollection(collectionKey: string) {
-  if (importingCollection.value) return
-
-  importingCollection.value = collectionKey
-  cloudError.value = null
-  try {
-    const items = await zoteroApi.getCollectionItems(collectionKey)
-    await importZoteroItems(items, 'No items in collection')
-  } catch (e) {
-    cloudError.value = String(e)
-  } finally {
-    importingCollection.value = null
-    cloudImportProgress.value = null
-  }
-}
-
-// Import collection to canvas
-async function importCollection(collectionKey: string) {
-  if (importingCollection.value) return
-
-  importingCollection.value = collectionKey
-  try {
-    const result = await zotero.importCollectionToCanvas(
-      collectionKey,
-      store.createNode,
-      { workspaceId: store.currentWorkspaceId || undefined }
+    const result = await importFromZotero(
+      zoteroApi,
+      source,
+      { nodes: store.graphNodes, createNode: store.createNode },
+      {
+        workspaceId: store.currentWorkspaceId || undefined,
+        onProgress: (current, total, item) => {
+          importProgress.value = { current, total, item }
+        },
+      }
     )
-    if (result.nodesCreated > 0) {
-      // Layout the new nodes
-      await store.layoutNodes(result.nodeIds)
-    }
+    if (result.node_ids.length > 0) await store.layoutNodes(result.node_ids)
+    for (const [message, type] of importToasts(result, t)) showToast?.(message, type)
   } catch (e) {
-    console.error('Failed to import collection:', e)
+    importError.value = String(e)
   } finally {
     importingCollection.value = null
-  }
-}
-
-// Import ALL items from local Zotero library
-async function importAllLocalItems() {
-  if (importingCollection.value) return
-
-  importingCollection.value = 'all-local'
-  try {
-    const result = await zotero.importAllToCanvas(
-      store.createNode,
-      { workspaceId: store.currentWorkspaceId || undefined }
-    )
-    if (result.nodesCreated > 0) {
-      await store.layoutNodes(result.nodeIds)
-    }
-  } catch (e) {
-    console.error('Failed to import all items:', e)
-  } finally {
-    importingCollection.value = null
+    importProgress.value = null
   }
 }
 
@@ -294,11 +178,11 @@ function stopGraph() {
       <!-- Import All Items button (always visible when connected) -->
       <button
         class="import-all-btn"
-        :disabled="importingCollection === 'all-local'"
-        @click="importAllLocalItems"
+        :disabled="importingCollection === 'local:all'"
+        @click="runImport({ all: true }, 'local:all')"
       >
-        <template v-if="importingCollection === 'all-local' && zotero.importProgress.value">
-          {{ zotero.importProgress.value.current }}/{{ zotero.importProgress.value.total }}
+        <template v-if="importingCollection === 'local:all' && importProgress">
+          {{ importProgress.current }}/{{ importProgress.total }}
         </template>
         <template v-else>
           {{ t('settings.zotero.importAll') }}
@@ -325,11 +209,11 @@ function stopGraph() {
           </div>
           <button
             class="import-btn"
-            :disabled="importingCollection === collection.key"
-            @click="importCollection(collection.key)"
+            :disabled="importingCollection === `local:${collection.key}`"
+            @click="runImport({ collection_key: collection.key }, `local:${collection.key}`)"
           >
-            <template v-if="importingCollection === collection.key && zotero.importProgress.value">
-              {{ zotero.importProgress.value.current }}/{{ zotero.importProgress.value.total }}
+            <template v-if="importingCollection === `local:${collection.key}` && importProgress">
+              {{ importProgress.current }}/{{ importProgress.total }}
             </template>
             <template v-else>
               {{ t('settings.zotero.import') }}
@@ -339,19 +223,30 @@ function stopGraph() {
       </div>
 
       <!-- Import Progress -->
-      <div v-if="zotero.importProgress.value" class="import-progress">
+      <div v-if="importError && importErrorIsLocal" class="error-message">
+        {{ importError }}
+      </div>
+
+      <div v-if="importProgress && isLocalImport" class="import-progress">
         <div class="progress-bar">
           <div
             class="progress-fill"
-            :style="{ width: `${(zotero.importProgress.value.current / zotero.importProgress.value.total) * 100}%` }"
+            :style="{ width: `${(importProgress.current / importProgress.total) * 100}%` }"
           />
         </div>
         <span class="progress-text">
-          {{ t('settings.zotero.importing') }} {{ zotero.importProgress.value.currentItem }}
+          {{ t('settings.zotero.importing') }} {{ importProgress.item }}
         </span>
       </div>
 
       <span class="hint">{{ t('settings.zotero.collectionsHint') }}</span>
+    </div>
+
+    <!-- Library browser (PRODUCT_DESIGN.md > Zotero Integration > Library browser) -->
+    <div v-if="zotero.isConnected.value" class="setting-group">
+      <label>{{ t('settings.zotero.library.title') }}</label>
+      <span class="hint section-hint">{{ t('settings.zotero.library.hint') }}</span>
+      <ZoteroLibraryBrowser />
     </div>
 
     <!-- Citation Graph Builder -->
@@ -467,10 +362,10 @@ function stopGraph() {
         <button
           class="import-all-btn"
           :disabled="importingCollection === 'all'"
-          @click="importAllCloudItems"
+          @click="runImport({ all: true }, 'all')"
         >
-          <template v-if="importingCollection === 'all' && cloudImportProgress">
-            {{ cloudImportProgress.current }}/{{ cloudImportProgress.total }}
+          <template v-if="importingCollection === 'all' && importProgress">
+            {{ importProgress.current }}/{{ importProgress.total }}
           </template>
           <template v-else>
             {{ t('settings.zotero.cloud.importAll') }}
@@ -500,10 +395,10 @@ function stopGraph() {
             <button
               class="import-btn"
               :disabled="importingCollection === collection.key"
-              @click="importCloudCollection(collection.key)"
+              @click="runImport({ collection_key: collection.key }, collection.key)"
             >
-              <template v-if="importingCollection === collection.key && cloudImportProgress">
-                {{ cloudImportProgress.current }}/{{ cloudImportProgress.total }}
+              <template v-if="importingCollection === collection.key && importProgress">
+                {{ importProgress.current }}/{{ importProgress.total }}
               </template>
               <template v-else>
                 {{ t('settings.zotero.import') }}
@@ -513,16 +408,20 @@ function stopGraph() {
         </div>
 
         <!-- Cloud Import Progress -->
-        <div v-if="cloudImportProgress" class="import-progress">
+        <div v-if="importProgress && !isLocalImport" class="import-progress">
           <div class="progress-bar">
             <div
               class="progress-fill"
-              :style="{ width: `${(cloudImportProgress.current / cloudImportProgress.total) * 100}%` }"
+              :style="{ width: `${(importProgress.current / importProgress.total) * 100}%` }"
             />
           </div>
           <span class="progress-text">
-            {{ t('settings.zotero.importing') }} {{ cloudImportProgress.item }}
+            {{ t('settings.zotero.importing') }} {{ importProgress.item }}
           </span>
+        </div>
+
+        <div v-if="importError && !importErrorIsLocal" class="error-message">
+          {{ importError }}
         </div>
 
         <div v-if="cloudError" class="error-message">

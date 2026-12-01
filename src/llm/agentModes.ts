@@ -35,6 +35,10 @@ const planMode: AgentModeConfig = {
     'read_node',
     'get_connected_components',
     'query_nodes',
+    // Reading the Zotero library (PRODUCT_DESIGN.md > Zotero library tools)
+    'zotero_list_collections',
+    'zotero_search_items',
+    'zotero_get_item',
     // Research (read-only)
     'web_search',
     'research',
@@ -142,6 +146,11 @@ const executeMode: AgentModeConfig = {
     'update_edge',
     // Writes to the user's Zotero library, so only once a plan is approved
     'add_to_zotero',
+    // Reading the Zotero library, and importing from it into the graph
+    'zotero_list_collections',
+    'zotero_search_items',
+    'zotero_get_item',
+    'import_zotero_items',
   ],
   systemPromptAddition: `
 MODE: EXECUTE (Approved)

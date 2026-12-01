@@ -6,6 +6,8 @@
  */
 import { computed, type ComputedRef } from 'vue'
 import { useZotero } from '../../../composables/useZotero'
+import { zoteroApi } from '../../../lib/zoteroApi'
+import type { ZoteroLibraryReader } from '../../../lib/zoteroLibrary'
 import { isCitationNode } from '../../../lib/citationNodes'
 import type { Node } from '../../../types'
 
@@ -52,6 +54,8 @@ export interface UseCanvasZoteroReturn {
   citationNodeCount: ComputedRef<number>
   /** Handle adding selected nodes to Zotero */
   handleAddToZotero: () => Promise<void>
+  /** The library the agent's Zotero tools read (PRODUCT_DESIGN.md > Zotero library tools) */
+  zoteroLibrary: ZoteroLibraryReader
 }
 
 /**
@@ -123,5 +127,6 @@ export function useCanvasZotero(ctx: UseCanvasZoteroContext): UseCanvasZoteroRet
     addNodesToZotero,
     citationNodeCount,
     handleAddToZotero,
+    zoteroLibrary: zoteroApi,
   }
 }

@@ -68,6 +68,10 @@ Add to `~/.config/claude/claude_desktop_config.json` (Linux/macOS) or `%APPDATA%
 ### Zotero
 
 - **add_to_zotero** - Add nodes to the Zotero library as new items; DOIs already in the library are skipped
+- **zotero_list_collections** - List the collections of the library
+- **zotero_search_items** - Search the library, a collection or the trash; each result names the workspace node linked to it
+- **zotero_get_item** - Read one item with all its fields and child notes
+- **import_zotero_items** - Create citation nodes for named items or a collection; items already in the workspace are skipped
 
 ### Workspaces
 

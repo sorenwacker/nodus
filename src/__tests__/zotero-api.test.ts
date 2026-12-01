@@ -52,7 +52,7 @@ describe('ZoteroWebApi pagination', () => {
   it('getCollectionItems fetches every page', async () => {
     mockPages(101)
     const api = new ZoteroWebApi()
-    const items = await api.getCollectionItems('COLL')
+    const items = await api.getCollectionItems('COLL0001')
     expect(items).toHaveLength(101)
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2)
   })
