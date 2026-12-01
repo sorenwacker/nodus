@@ -2345,6 +2345,7 @@ The web view of the packaged application connects only to the hosts its content 
 
 - With a selection, exactly the selected nodes are laid out.
 - Without a selection, the whole graph is laid out.
+- The radial layout is the exception: its selection names the centre, not the nodes to arrange, so it needs exactly one selected node. With none or several selected it moves nothing and shows a hint toast asking for one node to centre on. It used to do nothing without a word, which read as a broken control. In neighbourhood mode the focus node is the centre and no selection is needed.
 
 ### Pinned cards
 

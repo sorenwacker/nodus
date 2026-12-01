@@ -9,6 +9,7 @@
   },
   "canvas": {
     "printFailed": "No se pudo imprimir el lienzo: {error}",
+    "radialNeedsCentre": "Seleccione un nodo como centro de la disposición radial",
     "agent": {
       "placeholder": "Preguntar sobre el grafo...",
       "placeholderSelected": "Preguntar sobre nodos seleccionados...",

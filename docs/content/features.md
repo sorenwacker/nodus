@@ -476,6 +476,7 @@ Automatic arrangement of nodes:
 | Force-directed | General graphs, organic layout |
 | Grid | Structured content |
 | Hierarchical | Trees and DAGs |
+| Radial | The neighbourhood of one node, in rings by distance. Select exactly one node first; otherwise a hint asks for one |
 
 ---
 

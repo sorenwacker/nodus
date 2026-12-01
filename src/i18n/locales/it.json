@@ -9,6 +9,7 @@
   },
   "canvas": {
     "printFailed": "Impossibile stampare la tela: {error}",
+    "radialNeedsCentre": "Seleziona un nodo come centro del layout radiale",
     "agent": {
       "placeholder": "Chiedi informazioni sul grafo...",
       "placeholderSelected": "Chiedi sui nodi selezionati...",

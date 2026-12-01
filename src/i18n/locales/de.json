@@ -9,6 +9,7 @@
   },
   "canvas": {
     "printFailed": "Die Leinwand konnte nicht gedruckt werden: {error}",
+    "radialNeedsCentre": "Wählen Sie einen Knoten als Mittelpunkt des radialen Layouts aus",
     "agent": {
       "placeholder": "Frage zum Graph stellen...",
       "placeholderSelected": "Frage zu ausgewählten Knoten stellen...",
