@@ -346,7 +346,7 @@ The workspace switcher in the toolbar lists workspaces by last use, by name or b
 ## Citation Management
 
 ### Zotero Integration
-Nodus exchanges references with a Zotero library through the Zotero Web API. Each direction is a single action you start; nothing is synchronised afterwards, so a later change on one side does not reach the other.
+Nodus exchanges references with a Zotero library through the Zotero Web API, and can search and manage that library. Each exchange is a single action you start; nothing is synchronised afterwards, so a later change on one side does not reach the other.
 
 Nodus reads the library as it is stored on zotero.org, not the local Zotero database: items and collections that the Zotero desktop application has not yet synced are not visible. It reaches your personal library only, not group libraries, and the same account serves every workspace.
 
@@ -354,7 +354,7 @@ Nodus reads the library as it is stored on zotero.org, not the local Zotero data
 
 **Prerequisite:** a Zotero account whose library is synced to zotero.org.
 
-1. Open `zotero.org/settings/keys` and create a private API key. Allow library access; allow write access only if you want to add references from Nodus.
+1. Open `zotero.org/settings/keys` and create a private API key. Allow library access; allow write access only if you want to add references or manage the library from Nodus.
 2. Note the numeric user ID shown on the same page.
 3. In Nodus, open Settings > Zotero.
 4. Enter the user ID and the API key under "Zotero Cloud".
@@ -362,15 +362,30 @@ Nodus reads the library as it is stored on zotero.org, not the local Zotero data
 
 **Result:** the status shows "Connected" and the collections of the library are listed. A library without collections lists none; its items can still be imported.
 
-A key without write access is enough for importing and makes "Add to Zotero" fail without changing the library.
+A key without write access is enough for searching and importing; every action that changes the library fails without changing it.
 
 #### Import references
 
 1. Open the workspace that should receive the references.
 2. Open Settings > Zotero.
-3. Select "Import" beside a collection, or "Import All Items" for the whole library.
+3. Select "Import" beside a collection, or "Import All Items" for the whole library. To import chosen items, use the Library section (below).
 
-**Result:** each top-level item becomes a citation node in the open workspace, with its title, authors, date, journal, DOI and abstract, and the Zotero item key in its frontmatter (`zotero_key`). Attachments and notes are not imported. The nodes are laid out in a grid and are not connected; see Citation Graph below for connecting them. Importing the same items again creates the nodes again.
+**Result:** each top-level item becomes a citation node in the open workspace, with its title, authors, date, journal, DOI and abstract, and the Zotero item key and item type in its frontmatter (`zotero_key`, `type`). Attachments and notes are not imported. The nodes are laid out in a grid and are not connected; see Citation Graph below for connecting them. An item that already has a node in the workspace is skipped and reported as already present, so importing again adds only new items.
+
+#### Browse and manage the library
+
+**Prerequisite:** Zotero is connected. Actions other than searching and importing need write access.
+
+1. Open Settings > Zotero > Library.
+2. Narrow the list: type in the search box (title, creators or year), select a collection, or choose a tag or item type. Select "Trash" to list trashed items instead.
+3. Select one or more items.
+4. Choose an action: Import, Add to collection, Remove from collection, Add tag, Remove tag, or Move to trash ("Restore" while the trash is listed).
+
+**Result:** a toast states how many items the action changed, and names any that conflicted or failed. Items already linked to a node of the open workspace are marked in the list.
+
+To edit one item, open it from the list, change its fields or add a note, and select "Save". If the item was changed elsewhere since it was opened, the save is refused with a conflict message; reopen the item and edit again. To manage collections, use New, Rename, Move and Delete on the collection tree; deleting a collection keeps its items in the library.
+
+Items are never deleted permanently from Nodus. Empty the trash in Zotero itself.
 
 #### Add references to Zotero
 
@@ -381,11 +396,15 @@ A key without write access is enough for importing and makes "Add to Zotero" fai
 
 The action is offered when the selection holds a citation node or a citation stub, and adds only those: notes in the same selection are left out.
 
-**Result:** each selected node becomes a new item at the top level of the library. A node whose DOI already exists in the library is skipped and counted as a duplicate; a node without content is skipped. An existing Zotero item is never changed or deleted. If the library cannot be read, nothing is added, because duplicates could not be checked.
+**Result:** each selected node becomes a new item at the top level of the library, of the item type in the node's frontmatter `type` (an article when the node names none), and the node gains the new item's `zotero_key`. A node whose DOI or `zotero_key` already exists in the library is skipped and counted as a duplicate; a node without content is skipped. An existing Zotero item is not changed. If the library cannot be read, nothing is added, because duplicates could not be checked.
 
 Dropping a PDF offers the same step for its extracted references ("Add references to Zotero").
 
-An agent can take the same step: the `add_to_zotero` tool, available to MCP clients and to the in-app agent, takes the ids of the nodes to add and follows the same rules.
+#### Zotero from an agent
+
+MCP clients and the in-app agent can take every step above through the Zotero tools: search and read the library, import items as citation nodes, create items, add nodes as items, and manage fields, tags, collections, notes and the trash. The tools and their rules are listed in PRODUCT_DESIGN.md > Zotero Integration. The in-app agent changes the library only in execute mode, after the plan is approved; every change made by an agent shows a toast.
+
+To add a reference that is not a paper, such as a Zenodo dataset, an agent creates the item with `zotero_create_item` and the item type `dataset` or `computerProgram`, then imports it with `import_zotero_items` to get a linked citation node.
 
 ### Semantic Scholar Integration
 Fetch citations for papers with DOIs:

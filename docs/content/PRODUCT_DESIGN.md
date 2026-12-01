@@ -681,14 +681,48 @@ Two methods for bringing citations in from Zotero:
 1. Settings → Zotero → enter the Zotero user ID and an API key, then test the connection
 2. Import one collection, or all items, into the open workspace as citation nodes
 3. Selected citation nodes can be added to the library as new items ("Add to Zotero"); an item whose DOI is already there is skipped
+4. The library browser (Settings > Zotero > Library) searches the library, imports chosen items, and manages collections, tags, item fields and the trash
 
-Both directions are single actions: nothing is synchronised, an existing Zotero item is never changed, and only the personal library is reached. The steps are in `features.md` > Zotero Integration.
+Every exchange is a single action: nothing is synchronised, so a change on one side does not reach the other. An existing Zotero item is changed only by an explicit edit, tag, collection or trash action, never as a side effect of importing or adding. Only the personal library is reached. The steps are in `features.md` > Zotero Integration.
 
 **Zotero takes citation nodes (required behavior):** "Add to Zotero" accepts citation nodes and citation stubs, and nothing else: a note that mentions a DOI is a note, not a reference. The menu offers the action when the selection holds at least one such node and adds those; the tool names every other node it was given as not a citation node and adds the rest. The rule sits in the one function behind the menu action and both tools.
 
 Until this rule the action took any node carrying a DOI, because the papers that "Fetch Citations" and "Fetch References" bring in from Semantic Scholar were created without a type and stored as notes. In the database the rule was measured on, 2080 nodes were such notes against 202 nodes of type citation, so restricting the action first would have refused nine in ten of the nodes it existed for. Fetched papers are therefore created as citation nodes, and a migration converts the existing ones: a note whose frontmatter carries `semantic_scholar_id`, a field only the Semantic Scholar import writes, becomes a citation node. Nothing else about the node changes, and none of the 2080 had a file, so no file is touched. The migration finds nothing to do on a later start.
 
 **Adding to Zotero from an agent (required behavior):** The `add_to_zotero` tool takes node ids and adds each named node to the library as a new top-level item. It is the context-menu action under another name: both call one function, so their rules cannot differ. A node whose DOI is already in the library is skipped and counted as a duplicate, a node without content is skipped, nothing is added when the library cannot be read, and no existing item is changed or deleted. An id that names no node is reported in the result and affects nothing else. The tool returns the counts of added, duplicate and skipped nodes with any errors, and the app shows the toast the menu action shows, so an addition made by an agent is visible to the user. It needs an API key with write access. The tool exists on both agent surfaces: the MCP server, where a connection scoped to a workspace names nodes of that workspace, and the in-app agent in execute mode.
+
+**Item type and link (required behavior):** A node added to Zotero becomes an item of the type named by its frontmatter `type` when that is a Zotero item type (`journalArticle`, `dataset`, `computerProgram`, `preprint`, `book`, and the rest of the Zotero schema); any other value, or none, gives `journalArticle`. A Zenodo dataset therefore arrives as a dataset, not an article. After the item is created, its key is written to the node's frontmatter as `zotero_key`, so the node is linked to the item exactly as an imported node is. A node that already carries a `zotero_key` naming an item in the library is counted as a duplicate, like a matching DOI. Until this rule every node became a `journalArticle` and the node kept no record of the item made from it.
+
+**Importing is idempotent (required behavior):** Importing a collection, the whole library or chosen items creates a citation node only for an item whose key is on no node of the target workspace (`zotero_key`). An item already present is counted as already present and its node is left unchanged. The rule sits in the one import function behind the Settings buttons, the library browser and the `import_zotero_items` tool. Until this rule importing the same items twice created every node twice.
+
+**Zotero library tools (required behavior):** The agent can read and manage the library, not only add to it. The tools exist on both agent surfaces, MCP server and in-app agent, and each calls the same function as the matching library browser action, so their rules cannot differ.
+
+| Tool | Effect | Needs write access |
+|------|--------|--------------------|
+| `zotero_list_collections()` | Every collection: key, name, parent key | No |
+| `zotero_search_items(query?, collection_key?, tag?, item_type?, trashed?, limit?, start?)` | Top-level items matching all given filters. `query` matches title, creators and year. Each result carries key, type, title, creators, date, DOI, URL, collections, tags, version, and `node_id`: the workspace node linked by `zotero_key`, or null. `limit` defaults to 25, at most 100; `start` pages | No |
+| `zotero_get_item(key)` | All fields of one item, its tags, collections, version, and its child notes | No |
+| `import_zotero_items(keys? \| collection_key?, x?, y?)` | Citation nodes for the named items, or for a collection, in the connection's workspace; items already present are skipped (see above) | No |
+| `zotero_create_item(item_type, fields)` | A new top-level item; `fields` uses Zotero field names (`title`, `creators`, `date`, `DOI`, `url`, `publisher`, ...). Refused as a duplicate when its DOI is already in the library | Yes |
+| `add_to_zotero(node_ids)` | Items made from citation nodes (see above) | Yes |
+| `zotero_update_item(key, fields)` | Sets the given fields of an item; fields not named are unchanged | Yes |
+| `zotero_add_tags(item_keys, tags)` / `zotero_remove_tags(item_keys, tags)` | Adds or removes tags, keeping the item's other tags | Yes |
+| `zotero_create_collection(name, parent_key?)` | A new collection | Yes |
+| `zotero_rename_collection(key, name?, parent_key?)` | Renames or moves a collection | Yes |
+| `zotero_delete_collection(key)` | Deletes a collection and its subcollections; the items in it stay in the library | Yes |
+| `zotero_add_to_collection(item_keys, collection_key)` / `zotero_remove_from_collection(item_keys, collection_key)` | Files items in a collection or takes them out; the items stay in the library | Yes |
+| `zotero_add_note(item_key, text)` | A child note under an item | Yes |
+| `zotero_trash_items(item_keys)` / `zotero_restore_items(item_keys)` | Moves items to the Zotero trash, or back out of it | Yes |
+
+- **Reads follow Lookups that cannot be made.** A library that cannot be reached is an error naming the cause, never an empty result: an empty list means the library answered and holds no match.
+- **A write never overwrites a concurrent change.** Every change to an existing item or collection is sent with the version it was read at (`If-Unmodified-Since-Version`). When Zotero reports that the item changed since, the write is refused for that item and reported as a conflict; the client reads it again and retries. A batch reports per item what was changed, what conflicted and what failed.
+- **Nothing is deleted permanently.** Items go to the trash, from which Zotero and `zotero_restore_items` recover them. Emptying the trash, deleting an item outright, and deleting attachments are not offered. Deleting a collection removes the grouping only.
+- **Changes to the library do not reach nodes.** Editing an item does not rewrite the node linked to it, and editing a node does not change the item; both are single actions, as above.
+- **Writes are visible to the user.** Every write made by an agent shows a toast naming the action and the number of items it changed, as `add_to_zotero` does.
+- **In the in-app agent**, the read tools are offered in plan and execute mode, the write tools in execute mode only, because they change the user's library.
+- **Not supported:** group libraries, attachments and file upload, saved searches, and full-text content. These need either a second library configuration or binary transfer, and are outside this feature.
+
+**Library browser (required behavior):** Settings > Zotero has a Library section that offers every tool above as a UI action, so no capability is reachable only by an agent. It shows the collection tree beside a list of items. The list is filtered by a search box (title, creators, year), the selected collection, a tag and an item type, and can show the trash instead of the library. Each row shows title, creators, year and type, and marks items already linked to a node of the open workspace. Selecting rows enables: Import, Add to collection, Remove from collection, Add tag, Remove tag, Move to trash (Restore while the trash is shown). Opening one item shows its fields for editing, its child notes, and a field to add a note. The collection tree offers New, Rename, Move and Delete. Each action reports its result in a toast, including conflicts and failures.
 
 **Supported Formats:**
 - CSL-JSON (Zotero native, Better BibTeX extended)
