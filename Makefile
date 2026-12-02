@@ -1,7 +1,7 @@
 # Nodus Makefile
 # Development workflow automation
 
-.PHONY: help rc install dev build test clean docker-dev docker-build lint fmt audit kill docs docs-build docs-rust build-mac install-mac
+.PHONY: help rc install dev build test clean docker-dev docker-build lint fmt audit kill docs docs-build docs-rust build-mac install-mac build-inspect
 
 # Default target
 help:
@@ -20,6 +20,7 @@ help:
 	@echo ""
 	@echo "Build:"
 	@echo "  make build        Production build"
+	@echo "  make build-inspect Production build with the web inspector (measurement only)"
 	@echo "  make install-mac  Build and install to /Applications (macOS)"
 	@echo "  make clean        Clean build artifacts"
 	@echo ""
@@ -121,6 +122,11 @@ build:
 
 build-debug:
 	npm run tauri build -- --debug
+
+# A release build with the web inspector, for performance measurement only
+# (development.md > Measuring canvas performance)
+build-inspect:
+	npm run tauri build -- --features inspector
 
 # =============================================================================
 # Install (macOS)

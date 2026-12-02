@@ -102,7 +102,7 @@ storeLogger.error('Error occurred', error)    // Always shown
 
 ## Measuring canvas performance
 
-Canvas cost on a large workspace is dominated by graphics memory, not by the JS heap, so the browser devtools memory panel does not show it. The build carries the `devtools` feature: press Ctrl+Shift+I, open **Performance**, record about five seconds of panning, and compare Paint against Style/Layout and against JS.
+Canvas cost on a large workspace is dominated by graphics memory, not by the JS heap, so the browser devtools memory panel does not show it. Build with the inspector (`make build-inspect`, which enables the `inspector` Cargo feature), then press Ctrl+Shift+I, open **Performance**, record about five seconds of panning, and compare Paint against Style/Layout and against JS. Released builds do not carry the inspector: in a user's copy it would let anyone at the machine, or a pasted console snippet, call every backend command and read the page's storage. Debug builds always have it.
 
 On Linux, watch shared memory rather than resident size. A runaway canvas shows as `shmem` growth in `journalctl -k` after an out-of-memory kill, attributed to no process's RSS, because the surfaces belong to the i915 GEM allocator. The WebProcess's very large `total-vm` is not evidence of a leak: JSC's gigacage reserves that address space on every page.
 
