@@ -146,6 +146,28 @@ jobs:
           fi
           cargo audit --no-fetch
 
+      # The npm packages the app and the MCP server use at run time; build and
+      # test tools never run on a user's machine. A failure without an audit
+      # report means the advisory service was not reached: "not checked".
+      - name: Audit app npm dependencies
+        run: |
+          if npm audit --omit=dev --json > "$RUNNER_TEMP/audit.json"; then exit 0; fi
+          if ! node -e 'process.exit(require(process.argv[1]).metadata ? 0 : 1)' "$RUNNER_TEMP/audit.json"; then
+            echo "::warning::npm advisory service unreachable - app npm dependencies not checked"
+            exit 0
+          fi
+          npm audit --omit=dev
+
+      - name: Audit MCP server npm dependencies
+        working-directory: packages/nodus-mcp-server
+        run: |
+          if npm audit --omit=dev --json > "$RUNNER_TEMP/audit.json"; then exit 0; fi
+          if ! node -e 'process.exit(require(process.argv[1]).metadata ? 0 : 1)' "$RUNNER_TEMP/audit.json"; then
+            echo "::warning::npm advisory service unreachable - MCP server npm dependencies not checked"
+            exit 0
+          fi
+          npm audit --omit=dev
+
       - name: Run Clippy
         # --all-targets so test code is linted too: without it a clippy error
         # in a test file passes every gate and reaches main

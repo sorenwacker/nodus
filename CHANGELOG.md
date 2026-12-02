@@ -18,6 +18,7 @@ All notable changes to Nodus are documented in this file.
 - The development container publishes its ports on 127.0.0.1 only; they were reachable from the network
 - The release workflow installs rclone from Ubuntu's package archive instead of running a downloaded install script, pins third-party actions to commit SHAs and the documentation generator to an exact version, and gives credentials only to the steps that use them. Each release publishes `SHA256SUMS.txt` beside its installers
 - Dependabot updates merge without review only when they raise a development dependency by a patch version
+- The MCP server's dependencies are updated past two advisories: `cross-spawn` 7.1.2 (command injection on Windows when spawning batch files, critical) and `ip-address` (quadratic-time parsing of a long IPv6 zone identifier, moderate). Releases now fail on any advisory against an npm package the app or the MCP server uses at run time
 
 ## [1.7.0-rc.4] - 2026-12-02
 
