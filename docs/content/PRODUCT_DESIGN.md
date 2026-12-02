@@ -2181,6 +2181,10 @@ Everything else fails the gate: a command with a caller-supplied path parameter 
 
 **Required behavior:** the webview holds only the plugin permissions the interface uses. Each permission in `src-tauri/capabilities/default.json` is a door into the backend for any script that runs in the page, so an unused one is reach without purpose. The file-system plugin was registered and its permissions granted although the interface reads and writes files only through the backend's commands, which check every path; the permissions let page code read the app's own data folder, the database included, past those checks. It is removed, as are the dialog permissions, now that every dialog is opened by the backend. A gate test fails when a capability names a plugin the interface never imports.
 
+### Inline styles in notes
+
+**Required behavior:** a note's inline styles format its text and cannot place anything over the window. Notes arrive from imported vaults, MCP clients, agents and Zotero, so their HTML is untrusted, and the sanitiser keeps the `style` attribute for colours and emphasis. A style is reduced to text properties - `color`, `background-color`, `font-weight`, `font-style`, `font-size`, `text-decoration`, `text-align`, `vertical-align` - and every other property is dropped. Until this rule a note could carry `position: fixed` with a large `z-index`, cover the whole window with an invisible link so that any click opened a site of its choosing, or draw an imitation of an app dialog over the real one.
+
 ### Dependency advisories
 
 Dependencies are checked against the RustSec advisory database as a release gate. The dependency bounds already cover day-to-day drift, so a per-push check would spend CI minutes on a constraint that is already enforced statically.
