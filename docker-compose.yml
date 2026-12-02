@@ -22,7 +22,7 @@ services:
     # On Linux: export DISPLAY and mount /tmp/.X11-unix
     # On macOS: use XQuartz
     ports:
-      - "1420:1420"  # Vite dev server
+      - "127.0.0.1:1420:1420"  # Vite dev server, this machine only
     stdin_open: true
     tty: true
 
@@ -32,7 +32,7 @@ services:
     volumes:
       - ./data:/data:ro
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"  # No authentication: this machine only
     command: sqlite_web -H 0.0.0.0 /data/nodus.db
     profiles:
       - debug
