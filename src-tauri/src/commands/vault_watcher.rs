@@ -23,6 +23,8 @@ pub async fn watch_vault(
     app_handle: AppHandle,
     watcher_state: State<'_, WatcherState>,
 ) -> Result<(), String> {
+    let pool = database::get_pool().map_err(|e| e.to_string())?;
+    super::validate_vault_folder(pool, std::path::Path::new(&path)).await?;
     let path_clone = path.clone();
     let path = PathBuf::from(path);
 
@@ -71,6 +73,7 @@ pub async fn sync_missing_files(
     vault_path: String,
 ) -> Result<Vec<Node>, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
+    super::validate_vault_folder(pool, std::path::Path::new(&vault_path)).await?;
     sync_missing_files_impl(pool, &workspace_id, &vault_path).await
 }
 
@@ -217,6 +220,7 @@ pub(crate) async fn sync_missing_files_impl(
 #[tauri::command]
 pub async fn link_nodes_to_files(workspace_id: String, vault_path: String) -> Result<i32, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
+    super::validate_vault_folder(pool, std::path::Path::new(&vault_path)).await?;
     link_nodes_to_files_impl(pool, &workspace_id, &vault_path).await
 }
 
@@ -343,6 +347,10 @@ pub async fn import_vault(
     delete_originals: Option<bool>,
 ) -> Result<ImportResult, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
+    // Importing walks the folder and may delete its files afterwards, so the
+    // folder must be one the user chose (PRODUCT_DESIGN.md > Validating
+    // caller-supplied paths)
+    super::validate_vault_folder(pool, std::path::Path::new(&path)).await?;
     import_vault_impl(pool, &path, workspace_id, delete_originals.unwrap_or(false)).await
 }
 

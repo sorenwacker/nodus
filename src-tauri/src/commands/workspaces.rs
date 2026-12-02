@@ -54,6 +54,12 @@ pub async fn set_workspace_vault_path(
     vault_path: Option<String>,
 ) -> Result<(), String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
+    // The vault list is what every other path check compares against, so a
+    // vault must be a folder the user chose (PRODUCT_DESIGN.md > Validating
+    // caller-supplied paths). Clearing the vault stores nothing to check.
+    if let Some(folder) = &vault_path {
+        super::validate_vault_folder(pool, std::path::Path::new(folder)).await?;
+    }
     database::workspaces::update_vault_path(pool, &id, vault_path.as_deref())
         .await
         .map_err(|e| e.to_string())
