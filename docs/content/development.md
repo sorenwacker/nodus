@@ -129,6 +129,7 @@ to `glib` 0.20.
 - **Releases:** pushing a `v*` tag runs `release.yml`. Its test job runs every check `ci.yml` runs, so a tag cut from a commit that never passed a pull request is checked the same way; a gate test fails when the two drift apart. The tag must equal the version in `package.json` and `Cargo.toml`.
 - **Release candidates:** `make rc` reads the current version, increments the `-rc.N` suffix, updates both manifests and lockfiles, and refuses to continue unless `CHANGELOG.md` has a section for the new version, since that section becomes the release notes. It then commits, tags and pushes. The project allows at most one full release a month; everything else is a release candidate. RPM does not accept a `-` in a version, so a release candidate is bundled for Linux as AppImage and deb only; full releases also ship an RPM.
 - **Branches:** a merged pull request's branch is deleted automatically.
+- **Dependency updates:** Dependabot's pull requests merge on their own only when they raise a development-only dependency by a patch version; `dependabot-auto-merge.yml` reads the update's type and dependency type and enables auto-merge for that case alone. Every other update, including every update of a dependency that ships in the app, waits for a review. `main` requires passing checks but no review, so auto-merge without that condition would put any upstream release into the next build unread. A gate test (`src/__tests__/dependabot-merge-policy.test.ts`) fails when the condition is missing.
 
 ## Release signing
 

@@ -4,6 +4,9 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Security
+- Dependabot pull requests merge on their own only for patch updates of development-only dependencies; every update of a dependency that ships in the app waits for a review
+
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
