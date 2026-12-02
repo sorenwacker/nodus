@@ -4,6 +4,8 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+## [1.7.0-rc.4] - 2026-12-02
+
 ### Added
 - Settings > Zotero > Library searches the library, a collection or the trash, and imports chosen items as citation nodes; items already in the workspace are marked
 - MCP clients and the in-app agent can read the Zotero library and import from it: `zotero_list_collections`, `zotero_search_items`, `zotero_get_item`, `import_zotero_items`
