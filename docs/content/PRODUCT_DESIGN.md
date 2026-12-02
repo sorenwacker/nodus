@@ -2199,11 +2199,12 @@ A gate test fails when the interface writes a key to `localStorage`.
 
 ### Dependency advisories
 
-Dependencies are checked against the RustSec advisory database as a release gate. The dependency bounds already cover day-to-day drift, so a per-push check would spend CI minutes on a constraint that is already enforced statically.
+Dependencies are checked against advisory databases as a release gate: the Rust crates against RustSec with `cargo audit`, and the npm packages the app and the MCP server use at run time against the npm registry's advisories with `npm audit --omit=dev`. The dependency bounds already cover day-to-day drift, so a per-push check would spend CI minutes on a constraint that is already enforced statically.
 
-- The gate fails on any advisory that is not listed in `src-tauri/.cargo/audit.toml`.
+- The Rust gate fails on any advisory that is not listed in `src-tauri/.cargo/audit.toml`.
+- The npm gate fails on any advisory against a run-time package, in the root lockfile or in `packages/nodus-mcp-server`. Development-only packages (the build and test tools) are left out: they never run on a user's machine. Without this gate a critical advisory in the MCP server's `cross-spawn` reached `main` and was found only by Dependabot.
 - Each accepted advisory records why it cannot be fixed here. An entry kept after its dependency is upgraded hides a real advisory behind a stale exception, so the list is reviewed on upgrade.
-- The advisory database is fetched from an outside service. When the fetch fails the gate reports "not checked" and passes: someone else's downtime is not a finding about this code.
+- The advisory databases are fetched from outside services. When a fetch fails the gate reports "not checked" and passes: someone else's downtime is not a finding about this code.
 
 ### A created plan is presented
 
