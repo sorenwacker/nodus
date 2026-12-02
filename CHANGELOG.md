@@ -4,9 +4,6 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
-### Security
-- The MCP client now sends its trust token only to the Nodus that issued it. Nodus writes its port and a fresh secret to `~/.nodus/mcp-server.json`, readable only by the user, and the client connects to that port and checks that the server knows the secret before sending anything else. Before, the client sent its token to whatever program listened on port 9742. Trust tokens unused for 90 days expire. The MCP server package and Nodus must be updated together
-
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
