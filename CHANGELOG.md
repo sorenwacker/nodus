@@ -4,6 +4,21 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The update notice opens the new release's download page instead of offering to install it. Nodus asks GitHub's list of this repository's releases for a version above the installed one, and offers release candidates only to someone running a release candidate. The built-in updater it replaces had no signing key configured, so it could never install an update
+
+### Security
+- A vault folder is accepted only when it was chosen in Nodus's own folder dialog or is already a vault of a workspace; the file-system root and the home folder are refused. The webview could name any folder for watching, importing or syncing
+- A node's file must lie inside a vault of its workspace when the node is created. Deleting a node whose stored file lies outside every vault leaves that file untouched instead of moving it to the trash
+- The webview has no file-system, dialog, updater or process permissions any more; the file-system, updater and process plugins are removed, and folders are chosen through a dialog the backend opens
+- The MCP server sends its trust token only to a Nodus that proves it holds the secret in `~/.nodus/mcp-server.json`, a file readable only by its owner, and takes the port from the same file; another program listening on the port no longer receives the token. A trust token unused for 90 days expires
+- The note agent fetches only URLs that appear in the note, its connected notes or its own search results, so text in a note cannot have it send content to an address of the text's choosing
+- Inline styles in a rendered note keep only text formatting (colour, background colour, font weight, style and size, text decoration, alignment); a note can no longer lay an element over the app's interface
+- Release builds do not include the web inspector; `make build-inspect` builds one that does, for measurement
+- The development container publishes its ports on 127.0.0.1 only; they were reachable from the network
+- The release workflow installs rclone from Ubuntu's package archive instead of running a downloaded install script, pins third-party actions to commit SHAs and the documentation generator to an exact version, and gives credentials only to the steps that use them. Each release publishes `SHA256SUMS.txt` beside its installers
+- Dependabot updates merge without review only when they raise a development dependency by a patch version
+
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
