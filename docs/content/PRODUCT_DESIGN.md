@@ -755,6 +755,7 @@ Until this rule the action took any node carrying a DOI, because the papers that
 
 - A `<select>` takes the intrinsic width of its widest option. A workspace named "Lorenz workshop - Beyond Models: Sustainable AI Infrastructure as a Scientific Instrument" stretched the selector across the toolbar and pushed the search box and the icons past the right edge of the window.
 - The name is data, so no care in the markup prevents it: the control carries a maximum width. It still opens at full width when clicked, so long names stay readable where it matters.
+- A menu opened from the toolbar lies above every panel on the canvas. The toolbar formed one layer at stacking level 100, so the workspace menu could rise no higher, and the node preview panel (level 2000) covered it where they overlapped. While a toolbar menu is open the toolbar is raised above the canvas panels and below the dialogs; it is not raised otherwise, because the full-window layers of the canvas, such as the context menu's click-catcher and the link picker, must keep covering it.
 - The search box is centred in the window. The toolbar is a three-column grid whose two side columns share the remaining width equally; centred in the space between the left and right groups, as before, it sat off-centre by half the difference of their widths. Where the left group is wider than its share, its column grows and the search box moves right rather than overlapping it.
 
 ### Context Menu
