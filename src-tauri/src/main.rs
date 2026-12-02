@@ -6,6 +6,7 @@ mod database;
 mod dropped_paths;
 mod import_helpers;
 mod layout_config;
+mod mcp_server_file;
 mod mcp_websocket;
 mod ontology;
 mod pdf;

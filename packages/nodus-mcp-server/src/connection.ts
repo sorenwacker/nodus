@@ -8,6 +8,8 @@
  * refusal that no longer matched the expected wording went unnoticed.
  */
 
+import { createHash, timingSafeEqual } from 'node:crypto'
+
 export interface IncomingMessage {
   id?: string | number | null
   result?: unknown
@@ -120,5 +122,67 @@ export class ConnectionLifecycle {
   /** Count an attempt against the budget. */
   countAttempt(): number {
     return ++this.attempts
+  }
+}
+
+// Finding Nodus (PRODUCT_DESIGN.md > Finding Nodus). Nodus writes its port and
+// a fresh secret to ~/.nodus/mcp-server.json, readable only by the user. The
+// client connects to that port and sends its token only after the server has
+// proven it knows the secret, so a program holding a port never receives it.
+
+
+/** Where Nodus listens, and the secret it proves it knows */
+export interface ServerFile {
+  port: number
+  secret: string
+}
+
+/** The port and secret in the server file, or null when it cannot be used */
+export function parseServerFile(text: string): ServerFile | null {
+  try {
+    const content = JSON.parse(text) as Record<string, unknown>
+    const { port, secret } = content
+    if (typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65535) return null
+    if (typeof secret !== 'string' || secret.length === 0) return null
+    return { port, secret }
+  } catch {
+    return null
+  }
+}
+
+/** The proof Nodus answers a nonce with: SHA-256 of `<secret>:<nonce>`, hex */
+export function serverProof(secret: string, nonce: string): string {
+  return createHash('sha256').update(`${secret}:${nonce}`).digest('hex')
+}
+
+/**
+ * The client's side of the proof. Nothing but the proof request may be sent
+ * until `verified`: the token goes only to a server that knows the secret.
+ */
+export class ClientHandshake {
+  private isVerified = false
+
+  constructor(
+    private readonly secret: string,
+    private readonly nonce: string
+  ) {}
+
+  get verified(): boolean {
+    return this.isVerified
+  }
+
+  proveRequest(): { jsonrpc: '2.0'; id: 'prove_server'; method: 'prove_server'; params: { nonce: string } } {
+    return { jsonrpc: '2.0', id: 'prove_server', method: 'prove_server', params: { nonce: this.nonce } }
+  }
+
+  /** Judge the server's answer to the proof request */
+  onProof(message: IncomingMessage): 'verified' | 'refused' {
+    const result = message.result as Record<string, unknown> | undefined
+    const proof = result && typeof result.proof === 'string' ? result.proof : null
+    if (message.error || !proof) return 'refused'
+    const expected = Buffer.from(serverProof(this.secret, this.nonce), 'utf8')
+    const given = Buffer.from(proof, 'utf8')
+    this.isVerified = given.length === expected.length && timingSafeEqual(given, expected)
+    return this.isVerified ? 'verified' : 'refused'
   }
 }

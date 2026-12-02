@@ -46,6 +46,9 @@ pub struct McpServerState {
     pub connections: RwLock<HashMap<String, McpConnection>>,
     pub running: RwLock<bool>,
     pub port: RwLock<Option<u16>>,
+    /// Fresh for each start; a client checks the server knows it before
+    /// sending its token (PRODUCT_DESIGN.md > Finding Nodus)
+    secret: RwLock<Option<String>>,
     shutdown_tx: Mutex<Option<mpsc::Sender<()>>>,
 }
 
@@ -55,6 +58,7 @@ impl McpServerState {
             connections: RwLock::new(HashMap::new()),
             running: RwLock::new(false),
             port: RwLock::new(None),
+            secret: RwLock::new(None),
             shutdown_tx: Mutex::new(None),
         }
     }
@@ -175,6 +179,16 @@ pub async fn start_server(
     let listener = find_available_port(DEFAULT_PORT).await?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
 
+    // Publish the port and a fresh secret where only the user's account can
+    // read them, so clients find this server and can check it is this one
+    // (PRODUCT_DESIGN.md > Finding Nodus)
+    let secret = generate_trust_token();
+    let dir = crate::mcp_server_file::default_dir()
+        .ok_or("No home folder to publish the MCP server's port in")?;
+    crate::mcp_server_file::write(&dir, port, &secret)
+        .map_err(|e| format!("Could not publish the MCP server's port: {}", e))?;
+    *state.secret.write().await = Some(secret);
+
     // Create shutdown channel
     let (shutdown_tx, mut shutdown_rx) = mpsc::channel::<()>(1);
     *state.shutdown_tx.lock().await = Some(shutdown_tx);
@@ -254,6 +268,11 @@ pub async fn stop_server(state: Arc<McpServerState>) -> Result<(), String> {
     // port, which `find_available_port` already scans for.
     *state.running.write().await = false;
     *state.port.write().await = None;
+    if let Some(secret) = state.secret.write().await.take() {
+        if let Some(dir) = crate::mcp_server_file::default_dir() {
+            crate::mcp_server_file::remove_if_ours(&dir, &secret);
+        }
+    }
 
     if let Some(tx) = state.shutdown_tx.lock().await.take() {
         let _ = tx.send(()).await;
@@ -381,6 +400,31 @@ pub async fn get_pending_connections(state: Arc<McpServerState>) -> Vec<String> 
         .filter(|(_, c)| c.state == ConnectionState::PendingApproval)
         .map(|(id, _)| id.clone())
         .collect()
+}
+
+/// Answer a client's `prove_server` nonce with the proof of the secret.
+/// Allowed before approval: it reveals nothing about the secret
+/// (PRODUCT_DESIGN.md > Finding Nodus).
+fn prove_response(
+    id: Option<serde_json::Value>,
+    secret: Option<&str>,
+    params: &serde_json::Value,
+) -> JsonRpcResponse {
+    let nonce = params.get("nonce").and_then(|n| n.as_str()).unwrap_or("");
+    if nonce.len() < 16 || nonce.len() > 256 {
+        return JsonRpcResponse::error(
+            id,
+            INVALID_PARAMS,
+            "nonce of 16 to 256 characters required",
+        );
+    }
+    match secret {
+        Some(secret) => JsonRpcResponse::success(
+            id,
+            serde_json::json!({ "proof": crate::mcp_server_file::proof(secret, nonce) }),
+        ),
+        None => JsonRpcResponse::error(id, INTERNAL_ERROR, "Server secret not set"),
+    }
 }
 
 /// Find an available port starting from the default
@@ -550,6 +594,13 @@ async fn handle_connection(
                                         serde_json::json!({"status": "pending_approval"}),
                                     )
                                 }
+                            } else if request.method == "prove_server" {
+                                let secret = state.secret.read().await.clone();
+                                prove_response(
+                                    request.id.clone(),
+                                    secret.as_deref(),
+                                    &request.params,
+                                )
                             } else if request.method == "get_status" {
                                 JsonRpcResponse::success(
                                     request.id.clone(),
@@ -676,6 +727,26 @@ mod tests {
         stop_server(Arc::clone(&state)).await.unwrap();
 
         assert!(stop_server(Arc::clone(&state)).await.is_err());
+    }
+
+    #[test]
+    fn proves_the_secret_for_a_nonce() {
+        let nonce = "n".repeat(32);
+        let response = prove_response(
+            Some(serde_json::json!("prove_server")),
+            Some("abc"),
+            &serde_json::json!({ "nonce": nonce }),
+        );
+        assert_eq!(
+            response.result.unwrap()["proof"],
+            crate::mcp_server_file::proof("abc", &nonce)
+        );
+    }
+
+    #[test]
+    fn refuses_a_nonce_too_short_to_matter() {
+        let response = prove_response(None, Some("abc"), &serde_json::json!({ "nonce": "x" }));
+        assert!(response.error.is_some());
     }
 
     #[test]

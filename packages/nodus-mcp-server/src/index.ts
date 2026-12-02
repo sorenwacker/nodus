@@ -29,7 +29,9 @@ import {
 import { NodusWebSocketClient } from './websocket-client.js'
 import { NODUS_TOOLS } from './tools/index.js'
 
-const PORT = parseInt(process.env.NODUS_MCP_PORT || '9742', 10)
+// Normally the port comes from ~/.nodus/mcp-server.json, which Nodus writes;
+// NODUS_MCP_PORT overrides it (PRODUCT_DESIGN.md > Finding Nodus)
+const PORT = process.env.NODUS_MCP_PORT ? parseInt(process.env.NODUS_MCP_PORT, 10) : undefined
 
 class NodusMcpServer {
   private server: Server
