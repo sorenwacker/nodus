@@ -164,10 +164,10 @@ clean-build:
 # =============================================================================
 
 docs:
-	cd docs && uvx --from zensical zensical serve
+	cd docs && uvx --from zensical==0.1.4 zensical serve
 
 docs-build:
-	cd docs && uvx --from zensical zensical build
+	cd docs && uvx --from zensical==0.1.4 zensical build
 
 docs-rust:
 	cd src-tauri && cargo doc --open
