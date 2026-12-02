@@ -20,15 +20,22 @@ pub async fn trust(pool: &DbPool, token_hash: &str, label: &str) -> Result<(), D
     Ok(())
 }
 
-/// Check a presented token hash; a match refreshes last_used_at
+/// A token unused this long no longer verifies
+/// (PRODUCT_DESIGN.md > MCP connection trust)
+const UNUSED_EXPIRY_SECONDS: i64 = 90 * 24 * 60 * 60;
+
+/// Check a presented token hash; a match refreshes last_used_at. A token
+/// unused for 90 days does not match.
 pub async fn verify(pool: &DbPool, token_hash: &str) -> Result<bool, DatabaseError> {
     let now = chrono::Utc::now().timestamp();
-    let result =
-        sqlx::query("UPDATE mcp_trusted_clients SET last_used_at = ? WHERE token_hash = ?")
-            .bind(now)
-            .bind(token_hash)
-            .execute(pool)
-            .await?;
+    let result = sqlx::query(
+        "UPDATE mcp_trusted_clients SET last_used_at = ? WHERE token_hash = ? AND last_used_at >= ?",
+    )
+    .bind(now)
+    .bind(token_hash)
+    .bind(now - UNUSED_EXPIRY_SECONDS)
+    .execute(pool)
+    .await?;
     Ok(result.rows_affected() > 0)
 }
 
@@ -73,6 +80,22 @@ mod tests {
         assert!(verify(&pool, "hash-a").await.unwrap());
         assert!(!verify(&pool, "hash-b").await.unwrap());
         assert_eq!(count(&pool).await.unwrap(), 1);
+    }
+
+    /// A token unused for 90 days no longer verifies
+    /// (PRODUCT_DESIGN.md > MCP connection trust)
+    #[tokio::test]
+    async fn a_token_unused_for_90_days_expires() {
+        let pool = memory_pool().await;
+        trust(&pool, "old", "claude").await.unwrap();
+        let long_ago = chrono::Utc::now().timestamp() - 91 * 24 * 60 * 60;
+        sqlx::query("UPDATE mcp_trusted_clients SET last_used_at = ? WHERE token_hash = 'old'")
+            .bind(long_ago)
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        assert!(!verify(&pool, "old").await.unwrap());
     }
 
     #[tokio::test]
