@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod checksum;
+mod chosen_folders;
 mod commands;
 mod database;
 mod dropped_paths;
@@ -413,6 +414,7 @@ fn main() {
             commands::import_ontology,
             render_typst_math,
             compile_typst_pdf,
+            commands::pick_folder,
             start_mcp_server,
             stop_mcp_server,
             approve_mcp_connection,

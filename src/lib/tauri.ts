@@ -147,6 +147,15 @@ export async function setWorkspaceSync(id: string, syncEnabled: boolean): Promis
   return invoke<void>('set_workspace_sync', { id, syncEnabled })
 }
 
+/**
+ * Ask the backend to show its folder dialog. Only a folder chosen there may
+ * become a vault (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+ * Returns null when the user cancels.
+ */
+export async function pickFolder(title: string): Promise<string | null> {
+  return invoke<string | null>('pick_folder', { title })
+}
+
 export async function setWorkspaceVaultPath(id: string, vaultPath: string | null): Promise<void> {
   return invoke<void>('set_workspace_vault_path', { id, vaultPath })
 }

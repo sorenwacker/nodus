@@ -39,6 +39,7 @@ const PATH_STORING_OPS: &[&str] = &[
 const VALIDATORS: &[&str] = &[
     "validate_path_in_workspace",
     "validate_path_in_vaults_of",
+    "validate_vault_folder",
     "validate_target_dir_in_workspace",
     "path_is_within_vaults",
     "future_dir_is_within_vaults",
@@ -50,30 +51,11 @@ const VALIDATORS: &[&str] = &[
 /// Structs whose fields carry a path supplied by the caller.
 const PATH_CARRYING_STRUCTS: &[&str] = &["Node", "ImportOntologyInput", "CreateNodeInput"];
 
-/// Commands exempt from the rule, each with the reason.
-///
-/// The vault path is the thing being chosen here: validating it against the
-/// vault list it is about to define is circular.
-const EXEMPT: &[(&str, &str)] = &[
-    ("watch_vault", "registers the vault folder the user picked"),
-    (
-        "set_workspace_vault_path",
-        "records the vault folder the user chose for a workspace, which defines the vault list itself",
-    ),
-    ("import_vault", "imports the vault folder the user picked"),
-    (
-        "sync_missing_files",
-        "walks the vault of a workspace already registered",
-    ),
-    (
-        "link_nodes_to_files",
-        "walks the vault of a workspace already registered",
-    ),
-    (
-        "refresh_workspace",
-        "walks the vault of a workspace already registered",
-    ),
-];
+/// Commands exempt from the rule, each with the reason. There are none: a
+/// vault folder is checked by `validate_vault_folder`, which accepts only a
+/// folder the user chose in the backend's dialog or an existing vault
+/// (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+const EXEMPT: &[(&str, &str)] = &[];
 
 struct Command {
     name: String,

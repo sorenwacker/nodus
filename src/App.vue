@@ -213,7 +213,7 @@ const newWorkspaceName = ref('')
 const editingWorkspace = ref<{ id: string | null; name: string; vault_path: string | null; sync_enabled: boolean } | null>(null)
 
 // Tauri workspace functions
-import { invoke, surveyOkfBackfill, applyOkfBackfill, getWorkspace, setWorkspaceSync, setWorkspaceVaultPath, syncMissingFiles, syncAllWikilinks, linkNodesToFiles, exportNodesToFiles, exportOkfBundle } from './lib/tauri'
+import { invoke, pickFolder, surveyOkfBackfill, applyOkfBackfill, getWorkspace, setWorkspaceSync, setWorkspaceVaultPath, syncMissingFiles, syncAllWikilinks, linkNodesToFiles, exportNodesToFiles, exportOkfBundle } from './lib/tauri'
 
 // MCP Server
 import { useMcpServer } from './composables/useMcpServer'
@@ -432,13 +432,10 @@ async function saveWorkspaceChanges() {
 async function selectVaultFolder() {
   if (!editingWorkspace.value) return
   try {
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    const selected = await open({
-      directory: true,
-      multiple: false,
-      title: t('settings.selectVaultFolder'),
-    })
-    if (selected && typeof selected === 'string') {
+    // The backend owns the dialog: only a folder chosen there may become a
+    // vault (PRODUCT_DESIGN.md > Validating caller-supplied paths)
+    const selected = await pickFolder(t('settings.selectVaultFolder'))
+    if (selected) {
       editingWorkspace.value.vault_path = selected
     }
   } catch (e) {
@@ -741,14 +738,11 @@ async function onOnboardingComplete() {
 
 async function openFolderDialog() {
   try {
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    const selected = await open({
-      directory: true,
-      multiple: false,
-      title: 'Select Obsidian Vault',
-    })
+    // The backend owns the dialog: only a folder chosen there may be imported
+    // (PRODUCT_DESIGN.md > Validating caller-supplied paths)
+    const selected = await pickFolder('Select Obsidian Vault')
     if (selected) {
-      vaultPath.value = selected as string
+      vaultPath.value = selected
     }
   } catch (e) {
     console.error('Dialog error:', e)
@@ -934,11 +928,15 @@ async function openFolderDialog() {
           <label>
             Vault Path:
             <div class="path-input-row">
+              <!-- Read-only: the backend accepts only a folder chosen in its
+                   dialog (PRODUCT_DESIGN.md > Validating caller-supplied paths) -->
               <input
-                v-model="vaultPath"
+                :value="vaultPath"
                 type="text"
+                readonly
                 :placeholder="t('workspace.pathPlaceholder')"
                 class="path-input"
+                @click="openFolderDialog"
               />
               <button class="browse-btn" @click="openFolderDialog">{{ t('import.browse') }}</button>
             </div>

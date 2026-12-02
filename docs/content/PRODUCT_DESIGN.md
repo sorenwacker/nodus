@@ -2169,12 +2169,11 @@ Creating a node with a file path is such a command: `create_node` checks the pat
 
 A command that moves or removes the file at a stored path checks that path again at that moment, against the vaults alone: a stored value is only as trustworthy as the check made when it was stored, and the grant for a dropped file covers reading it, not moving or deleting it. Deleting a node whose file lies outside every vault deletes the node and leaves the file where it is; no watcher reads outside the vaults, so the node cannot return from it. Deleting a workspace with its files removes only files inside a vault and lists the others among the files left on disk. Until this rule both moved or removed whatever file the stored path named.
 
-Three cases are exempt, because the vault path is the thing being chosen:
+**Choosing a vault (required behavior).** The vault list is what every other check compares against, so a vault folder cannot be validated against it; it must come from the user instead. The backend owns the folder dialog (`pick_folder`) and records each folder chosen there for the session. A command that defines or walks a vault - setting a workspace's vault, importing a folder, watching it, linking or syncing its files - accepts a folder only when it was chosen in that dialog during this session or is already a workspace's vault, which covers restarting the watcher at launch. The filesystem root and the home folder itself are refused as a vault, whatever chose them: a vault there would put every file of the account inside the boundary. `validate_vault_folder` holds this rule.
 
-- Registering, importing or refreshing a vault takes the folder the user picked. Validating it against the vault list it is about to define is circular.
-- These commands are reachable only from a folder dialog.
+Until this rule the interface picked the folder with its own dialog and passed the path to these commands, which stored and walked any folder they were given. Code running in the webview could therefore name the home folder as a vault and, with it, read any file the account can read.
 
-The exemptions are listed with their reasons in the gate, so a new command cannot join them silently. Everything else fails the gate: a command with a caller-supplied path parameter that performs a filesystem operation must call a validator.
+Everything else fails the gate: a command with a caller-supplied path parameter that performs a filesystem operation must call a validator, and the gate has no exemptions.
 
 ### Dependency advisories
 
