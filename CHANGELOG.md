@@ -4,9 +4,6 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
-### Security
-- Inline styles in a note keep only text formatting (colour, weight, size, decoration, alignment). A note from an imported vault, an MCP client or an agent could otherwise place an invisible link over the whole window, or draw an imitation of an app dialog
-
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
