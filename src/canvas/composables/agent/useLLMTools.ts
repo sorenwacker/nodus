@@ -9,6 +9,7 @@ import type { Ref } from 'vue'
 import { asOneUndoStep } from '../../../stores/nodes/undoRecorder'
 import { invoke } from '@tauri-apps/api/core'
 import type { Node } from '../../../types'
+import { llmStorage } from '../../../lib/storage'
 import type { AgentTask, AgentPlan } from '../../../llm/types'
 import {
   batchClassifyForMove,
@@ -333,7 +334,7 @@ export function useLLMTools(ctx: LLMToolsContext) {
         const query = (args.query as string) || ''
         log(`> Web search: "${query}"`)
         try {
-          const apiKey = localStorage.getItem('nodus_search_api_key')
+          const apiKey = llmStorage.getSearchApiKey()
 
           if (!apiKey) {
             log('> Web search: No API key')

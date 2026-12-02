@@ -329,6 +329,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::check_for_newer_release,
+            commands::get_api_keys,
+            commands::set_api_key,
             commands::get_nodes,
             commands::get_node,
             commands::create_node,

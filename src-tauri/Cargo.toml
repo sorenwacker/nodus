@@ -48,6 +48,8 @@ thiserror = "1.0"
 walkdir = "2.4"
 hex = "0.4"
 regex = "1.10"
+# API keys in the OS credential store (PRODUCT_DESIGN.md > API keys)
+keyring = { version = "3.6", features = ["apple-native", "windows-native", "async-secret-service", "async-io", "crypto-rust"] }
 html-escape = "0.2"
 
 # Typst for math rendering

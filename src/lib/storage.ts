@@ -4,6 +4,7 @@
  */
 import type { Workspace } from '../types'
 import type { SessionMemory, StackTask } from '../llm/types'
+import { getApiKey, setApiKey, llmProvidersWithKeys } from './apiKeys'
 
 // Storage key definitions with types
 const KEYS = {
@@ -42,11 +43,9 @@ const KEYS = {
   canvasHideStorylineEdges: 'nodus_canvas_hide_storyline_edges',
   canvasZoomMode: 'nodus_canvas_zoom_mode',
   chainContextLimit: 'nodus_chain_context_limit',
-  searchApiKey: 'nodus_search_api_key',
   showTagNodes: 'nodus_show_tag_nodes',
   showPerfOverlay: 'nodus_show_perf_overlay',
   zoteroUserId: 'nodus_zotero_user_id',
-  zoteroApiKey: 'nodus_zotero_api_key',
   spellcheckEnabled: 'nodus_spellcheck_enabled',
   hoverTooltipEnabled: 'nodus_hover_tooltip_enabled',
 } as const
@@ -244,14 +243,26 @@ export const llmStorage = {
   setProvider(value: string): void {
     localStorage.setItem(KEYS.llmProvider, value)
   },
+  /** Provider settings, with each provider's key joined in from the credential store */
   getProviderConfigs(): Record<string, Record<string, unknown>> {
-    return parseJson<Record<string, Record<string, unknown>>>(
+    const configs = parseJson<Record<string, Record<string, unknown>>>(
       localStorage.getItem(KEYS.llmProviderConfigs),
       {}
     )
+    for (const provider of llmProvidersWithKeys()) {
+      configs[provider] = { ...configs[provider], apiKey: getApiKey(`llm-${provider}`) }
+    }
+    return configs
   },
+  /** Keys go to the credential store, everything else to localStorage (PRODUCT_DESIGN.md > API keys) */
   setProviderConfigs(value: Record<string, Record<string, unknown>>): void {
-    localStorage.setItem(KEYS.llmProviderConfigs, JSON.stringify(value))
+    const withoutKeys: Record<string, Record<string, unknown>> = {}
+    for (const [provider, config] of Object.entries(value)) {
+      const { apiKey, ...rest } = config ?? {}
+      setApiKey(`llm-${provider}`, typeof apiKey === 'string' ? apiKey : '')
+      withoutKeys[provider] = rest
+    }
+    localStorage.setItem(KEYS.llmProviderConfigs, JSON.stringify(withoutKeys))
   },
   getProviderConfig(providerId: string): Record<string, unknown> {
     const configs = this.getProviderConfigs()
@@ -269,10 +280,10 @@ export const llmStorage = {
     localStorage.setItem(KEYS.chainContextLimit, String(value))
   },
   getSearchApiKey(): string {
-    return localStorage.getItem(KEYS.searchApiKey) || ''
+    return getApiKey('web-search')
   },
   setSearchApiKey(value: string): void {
-    localStorage.setItem(KEYS.searchApiKey, value)
+    setApiKey('web-search', value)
   },
   getLLMEnabled(): boolean {
     return localStorage.getItem(KEYS.llmEnabled) !== 'false'
@@ -487,17 +498,17 @@ export const zoteroStorage = {
     localStorage.setItem(KEYS.zoteroUserId, value)
   },
   getApiKey(): string {
-    return localStorage.getItem(KEYS.zoteroApiKey) || ''
+    return getApiKey('zotero')
   },
   setApiKey(value: string): void {
-    localStorage.setItem(KEYS.zoteroApiKey, value)
+    setApiKey('zotero', value)
   },
   isConfigured(): boolean {
     return Boolean(this.getUserId() && this.getApiKey())
   },
   clear(): void {
     localStorage.removeItem(KEYS.zoteroUserId)
-    localStorage.removeItem(KEYS.zoteroApiKey)
+    setApiKey('zotero', '')
   },
 }
 

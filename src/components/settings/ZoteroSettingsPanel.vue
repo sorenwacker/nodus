@@ -10,6 +10,7 @@ import { useZotero } from '../../composables/useZotero'
 import { useCitationGraph } from '../../composables/useCitationGraph'
 import { useNodesStore } from '../../stores/nodes'
 import { zoteroStorage } from '../../lib/storage'
+import { keyStoreAvailable } from '../../lib/apiKeys'
 import { zoteroApi, type ZoteroApiCollection } from '../../lib/zoteroApi'
 import { importFromZotero, type ZoteroImportSource } from '../../lib/zoteroLibrary'
 import { importToasts } from './zoteroImportReport'
@@ -344,6 +345,7 @@ function stopGraph() {
               :title="cloudStatus === 'valid' ? t('settings.zotero.cloud.valid') : cloudStatus === 'invalid' ? t('settings.zotero.cloud.invalid') : t('settings.zotero.cloud.testing')"
             />
           </div>
+          <span v-if="!keyStoreAvailable" class="hint key-store-warning">{{ t('llm.apiKey.storeUnavailable') }}</span>
         </div>
       </div>
 
@@ -433,6 +435,10 @@ function stopGraph() {
 </template>
 
 <style scoped>
+.key-store-warning {
+  color: var(--warning-color);
+}
+
 .settings-section {
   display: flex;
   flex-direction: column;

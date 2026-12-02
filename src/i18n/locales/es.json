@@ -147,7 +147,8 @@
       "validate": "Validar clave API",
       "valid": "Válida",
       "invalid": "Inválida",
-      "validating": "Validando..."
+      "validating": "Validando...",
+      "storeUnavailable": "No se pudo acceder al llavero del sistema: esta clave se usa hasta que se cierre Nodus, pero no se guarda."
     },
     "hints": {
       "openai": "Obtenga su clave en platform.openai.com",

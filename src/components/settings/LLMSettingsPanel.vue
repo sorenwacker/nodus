@@ -6,6 +6,7 @@
 import { ref, watch, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { llmStorage } from '../../lib/storage'
+import { keyStoreAvailable } from '../../lib/apiKeys'
 import { providerRegistry } from '../../llm/providers'
 import type { ProviderModel } from '../../llm/providers'
 import { DEFAULT_SYSTEM_PROMPT, DEFAULT_AGENT_PROMPT } from '../../llm/prompts'
@@ -394,6 +395,7 @@ onMounted(() => {
           :title="apiKeyStatus === 'valid' ? t('llm.apiKey.valid') : apiKeyStatus === 'invalid' ? t('llm.apiKey.invalid') : t('llm.apiKey.validating')"
         />
       </div>
+      <span v-if="!keyStoreAvailable" class="hint key-store-warning">{{ t('llm.apiKey.storeUnavailable') }}</span>
       <span class="hint">
         {{ selectedProvider === 'openai' ? t('llm.hints.openai') : selectedProvider === 'openai-compatible' ? t('llm.hints.compatible') : t('llm.hints.anthropic') }}
       </span>
@@ -562,6 +564,7 @@ onMounted(() => {
           :title="searchKeyStatus === 'valid' ? t('llm.apiKey.valid') : searchKeyStatus === 'invalid' ? t('llm.apiKey.invalid') : t('llm.searchApi.testing')"
         />
       </div>
+      <span v-if="!keyStoreAvailable" class="hint key-store-warning">{{ t('llm.apiKey.storeUnavailable') }}</span>
       <span class="hint">
         {{ t('llm.searchApi.hint') }}
         <a href="https://tavily.com/" target="_blank" rel="noopener">tavily.com</a>
@@ -597,6 +600,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.key-store-warning {
+  color: var(--warning-color);
+}
+
 .test-message-row {
   display: flex;
   align-items: center;
