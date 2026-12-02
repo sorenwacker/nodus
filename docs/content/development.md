@@ -129,6 +129,9 @@ to `glib` 0.20.
 - **Releases:** pushing a `v*` tag runs `release.yml`. Its test job runs every check `ci.yml` runs, so a tag cut from a commit that never passed a pull request is checked the same way; a gate test fails when the two drift apart. The tag must equal the version in `package.json` and `Cargo.toml`.
 - **Release candidates:** `make rc` reads the current version, increments the `-rc.N` suffix, updates both manifests and lockfiles, and refuses to continue unless `CHANGELOG.md` has a section for the new version, since that section becomes the release notes. It then commits, tags and pushes. The project allows at most one full release a month; everything else is a release candidate. RPM does not accept a `-` in a version, so a release candidate is bundled for Linux as AppImage and deb only; full releases also ship an RPM.
 - **Branches:** a merged pull request's branch is deleted automatically.
+- **What the workflows run:** the release jobs hold the credentials for the download bucket and the release, so they run only code whose identity is fixed in the repository. No workflow pipes a downloaded script into a shell. Tools come from the runner image or the distribution's signed package archive. Actions from outside the `actions/` organisation are pinned to a commit SHA, with the tag in a comment; a tag can be moved, a commit cannot. The documentation generator is pinned to an exact version. Credentials enter only the steps that use them, after any installation. A gate test (`src/__tests__/workflow-supply-chain.test.ts`) fails on each of these.
+- **Checksums:** every release publishes `SHA256SUMS.txt` beside its installers, so a download can be checked against the release whatever mirror served it (Getting Started > Installation).
+- **Built documentation is not committed:** `docs.yml` builds the site from `docs/content/` on each run. Committed copies of a built site only drift from the source.
 
 ## Release signing
 
