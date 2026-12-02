@@ -4,6 +4,9 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Security
+- Creating a node checks its file path against the workspace vaults, as changing a node's path already did. Deleting a node, or a workspace with its files, now moves or removes only files inside a vault; a file outside every vault is left where it is and reported
+
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added

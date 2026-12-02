@@ -101,7 +101,8 @@ pub async fn delete_workspace(
         let paths = database::nodes::file_paths_in_workspace(pool, &id)
             .await
             .map_err(|e| e.to_string())?;
-        failed = remove_node_files(&paths);
+        let vaults = super::vaults_in(pool).await?;
+        failed = remove_node_files(&paths, &vaults);
     }
 
     database::workspaces::delete(pool, &id)
@@ -112,12 +113,18 @@ pub async fn delete_workspace(
 
 /// Remove each file, returning the paths that exist but could not be removed.
 /// A path with no file behind it is not a failure: it is already gone.
-fn remove_node_files(paths: &[String]) -> Vec<String> {
+///
+/// Only a file inside a vault is removed. A stored path outside every vault is
+/// left on disk and returned with the failures, so the user is told the file
+/// remains (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+fn remove_node_files(paths: &[String], vaults: &[std::path::PathBuf]) -> Vec<String> {
     paths
         .iter()
         .filter(|path| {
             let path = std::path::Path::new(path);
-            path.exists() && std::fs::remove_file(path).is_err()
+            path.exists()
+                && (!super::stored_path_in_vaults(path, vaults)
+                    || std::fs::remove_file(path).is_err())
         })
         .cloned()
         .collect()
@@ -204,10 +211,35 @@ mod tests {
             .iter()
             .map(|p| p.to_string_lossy().to_string())
             .collect();
-        let failed = remove_node_files(&paths);
+        let vaults = vec![dir.path().canonicalize().unwrap()];
+        let failed = remove_node_files(&paths, &vaults);
 
         std::fs::set_permissions(&locked_dir, std::fs::Permissions::from_mode(0o755)).unwrap();
         assert!(!removable.exists());
         assert_eq!(failed, vec![stuck.to_string_lossy().to_string()]);
+    }
+
+    /// Only files inside a vault are removed; a stored path outside every
+    /// vault is left on disk and reported (PRODUCT_DESIGN.md > Validating
+    /// caller-supplied paths).
+    #[test]
+    fn leaves_files_outside_every_vault_and_reports_them() {
+        let vault = tempfile::tempdir().unwrap();
+        let inside = vault.path().join("note.md");
+        std::fs::write(&inside, "a").unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let outside = elsewhere.path().join("private.txt");
+        std::fs::write(&outside, "b").unwrap();
+
+        let paths: Vec<String> = [&inside, &outside]
+            .iter()
+            .map(|p| p.to_string_lossy().to_string())
+            .collect();
+        let vaults = vec![vault.path().canonicalize().unwrap()];
+        let failed = remove_node_files(&paths, &vaults);
+
+        assert!(!inside.exists());
+        assert!(outside.exists());
+        assert_eq!(failed, vec![outside.to_string_lossy().to_string()]);
     }
 }

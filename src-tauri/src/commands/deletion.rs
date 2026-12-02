@@ -25,7 +25,13 @@ pub(crate) async fn delete_node_impl(pool: &database::DbPool, id: &str) -> Resul
         .await
         .map_err(|e| format!("Could not read node {id}: {e}"))?;
     if let Some(file_path) = node.as_ref().and_then(|n| n.file_path.as_deref()) {
-        super::trash::move_to_trash(std::path::Path::new(file_path))?;
+        // The stored path is checked again before its file moves; a file
+        // outside every vault is left where it is
+        // (PRODUCT_DESIGN.md > Validating caller-supplied paths)
+        let path = std::path::Path::new(file_path);
+        if super::stored_path_in_vaults(path, &super::vaults_in(pool).await?) {
+            super::trash::move_to_trash(path)?;
+        }
     }
 
     database::nodes::soft_delete(pool, id)
@@ -50,7 +56,8 @@ pub async fn delete_nodes(ids: Vec<String>) -> Result<Vec<String>, String> {
     // A node is deleted only once its file is in the trash. Deleting the row
     // while the file stays in the vault leaves the watcher to read it back and
     // the node returns (PRODUCT_DESIGN.md > Deleting nodes with files)
-    let (deletable, failures) = super::trash::partition_by_trash_move(&nodes);
+    let vaults = super::vaults_in(pool).await?;
+    let (deletable, failures) = super::trash::partition_by_trash_move(&nodes, &vaults);
 
     // Ids with no matching node row have no file to move
     let known: std::collections::HashSet<&str> = nodes.iter().map(|n| n.id.as_str()).collect();
@@ -173,6 +180,69 @@ mod tests {
 
         assert!(result.is_err(), "a node that cannot be read is not deleted");
         assert_eq!(deleted_at(&pool, "bad").await, None);
+    }
+
+    /// The stored path is checked again when its file would move: a node whose
+    /// file lies outside every vault is deleted and its file left alone
+    /// (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+    #[tokio::test]
+    async fn leaves_a_file_outside_every_vault_where_it_is() {
+        let pool = memory_pool().await;
+        let vault = tempfile::tempdir().unwrap();
+        sqlx::query(
+            "INSERT INTO workspaces (id, name, vault_path, sync_enabled, created_at, updated_at) \
+             VALUES ('w1', 'w1', ?, 1, 0, 0)",
+        )
+        .bind(vault.path().to_str().unwrap())
+        .execute(&pool)
+        .await
+        .expect("insert workspace");
+        let elsewhere = tempfile::tempdir().unwrap();
+        let outside = elsewhere.path().join("private.txt");
+        std::fs::write(&outside, "not a note").unwrap();
+        sqlx::query(
+            "INSERT INTO nodes (id, title, file_path, workspace_id, created_at, updated_at) \
+             VALUES ('stray', 'Stray', ?, 'w1', 0, 0)",
+        )
+        .bind(outside.to_str().unwrap())
+        .execute(&pool)
+        .await
+        .expect("insert node");
+
+        delete_node_impl(&pool, "stray").await.expect("deleted");
+
+        assert!(deleted_at(&pool, "stray").await.is_some());
+        assert!(outside.exists(), "the file stays where it was");
+        assert!(!elsewhere.path().join(".nodus-trash").exists());
+    }
+
+    #[tokio::test]
+    async fn moves_a_file_inside_a_vault_to_its_trash() {
+        let pool = memory_pool().await;
+        let vault = tempfile::tempdir().unwrap();
+        sqlx::query(
+            "INSERT INTO workspaces (id, name, vault_path, sync_enabled, created_at, updated_at) \
+             VALUES ('w1', 'w1', ?, 1, 0, 0)",
+        )
+        .bind(vault.path().to_str().unwrap())
+        .execute(&pool)
+        .await
+        .expect("insert workspace");
+        let inside = vault.path().join("note.md");
+        std::fs::write(&inside, "a note").unwrap();
+        sqlx::query(
+            "INSERT INTO nodes (id, title, file_path, workspace_id, created_at, updated_at) \
+             VALUES ('n', 'Note', ?, 'w1', 0, 0)",
+        )
+        .bind(inside.to_str().unwrap())
+        .execute(&pool)
+        .await
+        .expect("insert node");
+
+        delete_node_impl(&pool, "n").await.expect("deleted");
+
+        assert!(!inside.exists());
+        assert!(vault.path().join(".nodus-trash").join("note.md").exists());
     }
 
     #[tokio::test]
