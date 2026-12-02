@@ -1378,7 +1378,7 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | Tool | Description |
 |------|-------------|
 | `web_search(query)` | Search the web (optional) |
-| `fetch_url(url)` | Read full web page content |
+| `fetch_url(url)` | Read full web page content, for a URL already seen in this run (see 10. below) |
 | `wikipedia_search(query)` | Search Wikipedia |
 | `update_content(content)` | Replace note content (auto-converts LaTeX to Typst) |
 | `append_content(text)` | Add text to note |
@@ -1406,6 +1406,8 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 8. **Per-Workspace Memory:** `remember` tool saves information to localStorage, persists across sessions.
 
 9. **Content Enforcement:** Node agent must call `update_content()` before `done()` or request is rejected.
+
+10. **The node agent fetches only URLs it was given (required behavior):** `fetch_url` accepts a URL only when it appeared, exactly, in the note, its connected notes, or a search result returned earlier in the same run. The agent holds the user's notes and reads text from the web in the same conversation, so a page can instruct it, and a URL the model composes can carry the notes in its query string to any host. Refusing URLs nobody supplied closes that channel, while following a link from a search result or the note still works. A page can still steer which of the given URLs the agent opens, which leaks at most a choice among URLs already present, not the text of the notes. Until this rule `fetch_url` took any public URL the model chose.
 
 ### Internationalization (i18n)
 
