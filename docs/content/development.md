@@ -20,6 +20,10 @@ npm install
 make dev
 ```
 
+## Development container
+
+`make docker-dev` runs the app's dev server in Docker (`docker-compose.yml`); the `debug` profile adds `sqlite-web` to browse the notes database. Both publish their ports on `127.0.0.1` only: the database viewer has no authentication, and published on every interface it would show the notes to anyone on the same network. A gate test (`src/__tests__/compose-ports.test.ts`) fails on a published port without the loopback address.
+
 ## Commands
 
 | Command | Description |
