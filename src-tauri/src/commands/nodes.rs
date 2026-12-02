@@ -50,6 +50,16 @@ pub(crate) async fn create_node_impl(
     pool: &database::DbPool,
     input: CreateNodeInput,
 ) -> Result<Node, String> {
+    // Every later file operation on the node trusts the stored path, so it is
+    // checked as `update_node_file_path` checks it
+    // (PRODUCT_DESIGN.md > Validating caller-supplied paths)
+    let input = CreateNodeInput {
+        file_path: input.file_path.filter(|p| !p.is_empty()),
+        ..input
+    };
+    if let Some(path) = &input.file_path {
+        super::validate_path_in_vaults_of(pool, std::path::Path::new(path)).await?;
+    }
     let now = chrono::Utc::now().timestamp();
     let node = Node {
         id: uuid::Uuid::new_v4().to_string(),
@@ -522,6 +532,37 @@ mod tests {
             workspace_id: None,
             color_theme: None,
         }
+    }
+
+    /// A stored path is trusted by every later file operation on the node, so
+    /// creating a node checks it as `update_node_file_path` does
+    /// (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+    #[tokio::test]
+    async fn create_node_refuses_a_file_outside_every_vault() {
+        let pool = memory_pool().await;
+        let (vault, _inside) = vault_with_file("in the vault");
+        insert_workspace(&pool, "w1", vault.path().to_str().unwrap(), true).await;
+        let elsewhere = tempfile::tempdir().unwrap();
+        let outside = elsewhere.path().join("private.txt");
+        std::fs::write(&outside, "not a note").unwrap();
+
+        let mut input = create_input("stray", None);
+        input.file_path = Some(outside.to_string_lossy().to_string());
+
+        assert!(create_node_impl(&pool, input).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn create_node_keeps_a_file_inside_a_vault() {
+        let pool = memory_pool().await;
+        let (vault, inside) = vault_with_file("in the vault");
+        insert_workspace(&pool, "w1", vault.path().to_str().unwrap(), true).await;
+
+        let mut input = create_input("note", None);
+        input.file_path = Some(inside.clone());
+
+        let node = create_node_impl(&pool, input).await.expect("created");
+        assert_eq!(node.file_path, Some(inside));
     }
 
     #[tokio::test]

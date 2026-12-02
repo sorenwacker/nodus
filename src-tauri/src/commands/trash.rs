@@ -61,13 +61,23 @@ pub(crate) fn restore_from_trash(path: &Path) -> Result<(), String> {
 /// A node with no file has nothing to move and is deletable. Deleting a node
 /// whose file is still in the vault leaves the watcher to read the file back,
 /// so the node returns.
-pub(crate) fn partition_by_trash_move(nodes: &[Node]) -> (Vec<String>, Vec<String>) {
+///
+/// A file outside every vault is not moved: the stored path is checked again
+/// here, and the node is deletable because no watcher reads outside the vaults
+/// (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+pub(crate) fn partition_by_trash_move(
+    nodes: &[Node],
+    vaults: &[std::path::PathBuf],
+) -> (Vec<String>, Vec<String>) {
     let mut deletable = Vec::new();
     let mut failures = Vec::new();
 
     for node in nodes {
         match &node.file_path {
             None => deletable.push(node.id.clone()),
+            Some(path) if !super::stored_path_in_vaults(std::path::Path::new(path), vaults) => {
+                deletable.push(node.id.clone())
+            }
             Some(path) => match move_to_trash(std::path::Path::new(path)) {
                 Ok(()) => deletable.push(node.id.clone()),
                 Err(e) => failures.push(format!("{}: {}", node.title, e)),
@@ -117,8 +127,11 @@ mod tests {
         let file = dir.join("alpha.md");
         std::fs::write(&file, "content").unwrap();
 
-        let (deletable, failures) =
-            partition_by_trash_move(&[node_with_file("n1", "Alpha", Some(file.to_str().unwrap()))]);
+        let vaults = vec![dir.canonicalize().unwrap()];
+        let (deletable, failures) = partition_by_trash_move(
+            &[node_with_file("n1", "Alpha", Some(file.to_str().unwrap()))],
+            &vaults,
+        );
 
         assert_eq!(deletable, vec!["n1".to_string()]);
         assert!(failures.is_empty());
@@ -127,7 +140,8 @@ mod tests {
 
     #[test]
     fn a_node_with_no_file_is_deletable() {
-        let (deletable, failures) = partition_by_trash_move(&[node_with_file("n1", "Alpha", None)]);
+        let (deletable, failures) =
+            partition_by_trash_move(&[node_with_file("n1", "Alpha", None)], &[]);
 
         assert_eq!(deletable, vec!["n1".to_string()]);
         assert!(failures.is_empty());
@@ -144,10 +158,14 @@ mod tests {
         std::fs::write(&file, "content").unwrap();
         std::fs::write(dir.join(".nodus-trash"), "not a directory").unwrap();
 
-        let (deletable, failures) = partition_by_trash_move(&[
-            node_with_file("n1", "Alpha", Some(file.to_str().unwrap())),
-            node_with_file("n2", "Beta", None),
-        ]);
+        let vaults = vec![dir.canonicalize().unwrap()];
+        let (deletable, failures) = partition_by_trash_move(
+            &[
+                node_with_file("n1", "Alpha", Some(file.to_str().unwrap())),
+                node_with_file("n2", "Beta", None),
+            ],
+            &vaults,
+        );
 
         // Only the node with nothing to move is deletable
         assert_eq!(deletable, vec!["n2".to_string()]);

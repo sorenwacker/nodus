@@ -94,13 +94,14 @@ Add to `~/.config/claude/claude_desktop_config.json` (Linux/macOS) or `%APPDATA%
 
 ## Environment Variables
 
-- `NODUS_MCP_PORT` - WebSocket port (default: 9742)
+- `NODUS_MCP_PORT` - WebSocket port. Normally unset: the port is read from `~/.nodus/mcp-server.json`, which Nodus writes while its MCP server runs
 
 ## Security
 
-- All connections require explicit user approval in Nodus
+- All connections require explicit user approval in Nodus; an approved client keeps a token in `~/.nodus/mcp-token`, which stops working after 90 days without use
 - The WebSocket server only listens on localhost (127.0.0.1)
 - No remote connections are allowed
+- Before sending its token or anything else, the client makes the server prove it knows the secret Nodus wrote to `~/.nodus/mcp-server.json` (readable only by your account). A program that holds the port, or the port of a stale file, cannot prove it and gets nothing
 
 ## License
 

@@ -3,12 +3,12 @@
  */
 
 import WebSocket from 'ws'
-import { ConnectionLifecycle, interpretMessage } from './connection.js'
+import { ClientHandshake, ConnectionLifecycle, interpretMessage, parseServerFile, type ServerFile } from './connection.js'
+import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const DEFAULT_PORT = 9742
 const RECONNECT_DELAY = 3000
 const MAX_RECONNECT_ATTEMPTS = 10
 
@@ -16,6 +16,18 @@ const MAX_RECONNECT_ATTEMPTS = 10
 // reconnect skips the in-app approval prompt
 const TOKEN_DIR = join(homedir(), '.nodus')
 const TOKEN_FILE = join(TOKEN_DIR, 'mcp-token')
+
+// Nodus publishes its port and a fresh secret here while its MCP server runs,
+// readable only by the user (PRODUCT_DESIGN.md > Finding Nodus)
+const SERVER_FILE = join(TOKEN_DIR, 'mcp-server.json')
+
+function readServerFile(): ServerFile | null {
+  try {
+    return parseServerFile(readFileSync(SERVER_FILE, 'utf8'))
+  } catch {
+    return null
+  }
+}
 
 function loadTrustToken(): string | null {
   try {
@@ -70,8 +82,11 @@ type PendingRequest = {
 
 export class NodusWebSocketClient {
   private ws: WebSocket | null = null
-  private port: number
+  /** A port given explicitly; otherwise the one Nodus published */
+  private port: number | undefined
   private host: string
+  /** The proof exchange of the current socket; nothing else is sent before it succeeds */
+  private handshake: ClientHandshake | null = null
   private pendingRequests = new Map<string | number, PendingRequest>()
 
   /**
@@ -97,7 +112,7 @@ export class NodusWebSocketClient {
   private options: WebSocketClientOptions
 
   constructor(options: WebSocketClientOptions = {}) {
-    this.port = options.port ?? DEFAULT_PORT
+    this.port = options.port
     this.host = options.host ?? '127.0.0.1'
     this.options = options
   }
@@ -112,7 +127,17 @@ export class NodusWebSocketClient {
     if (this.lifecycle.begin() === 'join' && this.connecting) return this.connecting
 
     this.connecting = new Promise<void>((resolve, reject) => {
-      const url = `ws://${this.host}:${this.port}`
+      // The port and secret come from the file Nodus writes; without it there
+      // is no Nodus to talk to, and nothing to check a server against
+      // (PRODUCT_DESIGN.md > Finding Nodus)
+      const server = readServerFile()
+      if (!server) {
+        this.lifecycle.failed()
+        reject(new Error(`Nodus is not running its MCP server (no ${SERVER_FILE})`))
+        return
+      }
+      this.handshake = new ClientHandshake(server.secret, randomBytes(32).toString('hex'))
+      const url = `ws://${this.host}:${this.port ?? server.port}`
       console.error(`[MCP Client] Connecting to ${url}...`)
 
       // A socket being replaced is closed and detached: handlers on superseded
@@ -131,7 +156,8 @@ export class NodusWebSocketClient {
       socket.on('open', () => {
         if (!isCurrent()) return
         console.error('[MCP Client] Connected')
-        this.authenticate()
+        // The server proves it knows the secret before the token is sent
+        socket.send(JSON.stringify(this.handshake!.proveRequest()))
         this.everConnected = true
         // A fresh budget after every successful connection: the counter never
         // reset, so ten drops over a long session ended reconnection for good
@@ -271,7 +297,7 @@ export class NodusWebSocketClient {
    * previously approved client skips the in-app approval prompt
    */
   private authenticate(): void {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.handshake?.verified) return
     const token = loadTrustToken()
     const request: JsonRpcRequest = {
       jsonrpc: '2.0',
@@ -288,6 +314,18 @@ export class NodusWebSocketClient {
   private handleMessage(data: string): void {
     try {
       const message = JSON.parse(data) as JsonRpcResponse
+
+      // Until the server has proven the secret, only its answer to the proof
+      // counts; anything else it says is ignored
+      if (!this.handshake?.verified) {
+        if (message.id === 'prove_server' && this.handshake?.onProof(message) === 'verified') {
+          this.authenticate()
+        } else if (message.id === 'prove_server') {
+          this.refuseServer()
+        }
+        return
+      }
+
       const outcome = interpretMessage(message)
 
       switch (outcome.kind) {
@@ -326,6 +364,23 @@ export class NodusWebSocketClient {
     } catch (error) {
       console.error('[MCP Client] Failed to parse message:', error)
     }
+  }
+
+  /**
+   * Leave a server that could not prove it is Nodus. Nothing was sent to it
+   * but the nonce, and no reconnection follows (PRODUCT_DESIGN.md > Finding Nodus).
+   */
+  private refuseServer(): void {
+    const reason = 'The server on the MCP port could not prove it is Nodus; nothing was sent to it'
+    console.error(`[MCP Client] ${reason}`)
+    this.lifecycle.closeRequested()
+    if (this.ws) {
+      this.ws.removeAllListeners()
+      this.ws.close()
+      this.ws = null
+    }
+    this.rejectAllPending(reason)
+    this.options.onError?.(new Error(reason))
   }
 
   /**

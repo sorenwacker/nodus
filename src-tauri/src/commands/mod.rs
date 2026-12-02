@@ -53,6 +53,11 @@ pub struct LocksState(pub Mutex<std::collections::HashMap<String, FileLock>>);
 /// Fetch the canonicalized vault paths of all workspaces
 async fn workspace_vaults() -> Result<Vec<std::path::PathBuf>, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
+    vaults_in(pool).await
+}
+
+/// The canonicalized vault paths of all workspaces in `pool`
+pub(crate) async fn vaults_in(pool: &database::DbPool) -> Result<Vec<std::path::PathBuf>, String> {
     let workspaces = database::workspaces::get_all(pool)
         .await
         .map_err(|e| e.to_string())?;
@@ -114,6 +119,85 @@ pub(crate) async fn validate_path_in_workspace(path: &std::path::Path) -> Result
     path_is_within_vaults(path, &workspace_vaults().await?)
 }
 
+/// `validate_path_in_workspace` against the vaults stored in `pool`
+pub(crate) async fn validate_path_in_vaults_of(
+    pool: &database::DbPool,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    if crate::dropped_paths::is_granted(path) {
+        return Ok(());
+    }
+    path_is_within_vaults(path, &vaults_in(pool).await?)
+}
+
+/// Whether a stored path may be moved or removed now: it lies inside a vault.
+/// The grant for a dropped file covers reading, not moving or deleting
+/// (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+pub(crate) fn stored_path_in_vaults(path: &std::path::Path, vaults: &[std::path::PathBuf]) -> bool {
+    path_is_within_vaults(path, vaults).is_ok()
+}
+
+/// Whether a folder may become or serve as a vault: the user chose it in the
+/// backend's folder dialog during this session, or it is already a workspace's
+/// vault. The filesystem root and the home folder itself are refused whatever
+/// chose them (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+pub(crate) async fn validate_vault_folder(
+    pool: &database::DbPool,
+    folder: &std::path::Path,
+) -> Result<(), String> {
+    let canonical = folder
+        .canonicalize()
+        .map_err(|e| format!("Invalid vault folder: {}", e))?;
+    if is_too_broad_for_a_vault(&canonical) {
+        return Err(
+            "Access denied: the filesystem root or the home folder cannot be a vault".to_string(),
+        );
+    }
+    if crate::chosen_folders::is_chosen(&canonical) || vaults_in(pool).await?.contains(&canonical) {
+        return Ok(());
+    }
+    Err("Access denied: choose the vault folder in the folder dialog".to_string())
+}
+
+/// The filesystem root, or the user's home folder itself: a vault there puts
+/// every file of the account inside the boundary
+fn is_too_broad_for_a_vault(canonical: &std::path::Path) -> bool {
+    if canonical.parent().is_none() {
+        return true;
+    }
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .and_then(|home| std::path::PathBuf::from(home).canonicalize().ok())
+        .is_some_and(|home| home == canonical)
+}
+
+/// Open the folder dialog and record the answer, so the folder may become a
+/// vault. The backend owns the dialog: a folder named by the interface is not
+/// one the user chose (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+#[tauri::command]
+pub async fn pick_folder(app: tauri::AppHandle, title: String) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_title(&title)
+        .pick_folder(move |chosen| {
+            let _ = tx.send(chosen);
+        });
+    let chosen = rx
+        .await
+        .map_err(|_| "The folder dialog closed unexpectedly".to_string())?;
+    let Some(folder) = chosen else {
+        return Ok(None);
+    };
+    let folder = folder
+        .into_path()
+        .map_err(|e| format!("Unusable folder: {}", e))?;
+    crate::chosen_folders::record(&folder);
+    Ok(Some(folder.to_string_lossy().into_owned()))
+}
+
 /// Validate that a target directory (which may not exist yet) is within a
 /// workspace vault. Must be called before any filesystem operation that
 /// creates, moves, or deletes files at a caller-supplied location.
@@ -129,6 +213,73 @@ pub(crate) fn default_true() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    async fn memory_pool_with_vault(vault: &std::path::Path) -> database::DbPool {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .expect("in-memory pool");
+        database::run_migrations(&pool).await.expect("migrations");
+        sqlx::query(
+            "INSERT INTO workspaces (id, name, vault_path, sync_enabled, created_at, updated_at) \
+             VALUES ('w1', 'w1', ?, 1, 0, 0)",
+        )
+        .bind(vault.to_str().unwrap())
+        .execute(&pool)
+        .await
+        .expect("insert workspace");
+        pool
+    }
+
+    /// A folder the interface names is not a folder the user chose: naming the
+    /// home folder would otherwise put every file inside the boundary
+    #[tokio::test]
+    async fn refuses_a_folder_neither_chosen_nor_a_vault() {
+        let vault = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir().unwrap();
+        let pool = memory_pool_with_vault(vault.path()).await;
+        assert!(validate_vault_folder(&pool, other.path()).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn accepts_a_folder_chosen_in_the_dialog() {
+        let vault = tempfile::tempdir().unwrap();
+        let chosen = tempfile::tempdir().unwrap();
+        let pool = memory_pool_with_vault(vault.path()).await;
+        crate::chosen_folders::record(chosen.path());
+        assert!(validate_vault_folder(&pool, chosen.path()).await.is_ok());
+    }
+
+    /// Restarting the watcher at launch names a vault already registered
+    #[tokio::test]
+    async fn accepts_an_existing_vault() {
+        let vault = tempfile::tempdir().unwrap();
+        let pool = memory_pool_with_vault(vault.path()).await;
+        assert!(validate_vault_folder(&pool, vault.path()).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn refuses_the_filesystem_root_even_when_chosen() {
+        let vault = tempfile::tempdir().unwrap();
+        let pool = memory_pool_with_vault(vault.path()).await;
+        let root = std::path::Path::new("/");
+        crate::chosen_folders::record(root);
+        assert!(validate_vault_folder(&pool, root).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn refuses_the_home_folder_even_when_chosen() {
+        let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))
+        else {
+            return;
+        };
+        let home = std::path::PathBuf::from(home);
+        let vault = tempfile::tempdir().unwrap();
+        let pool = memory_pool_with_vault(vault.path()).await;
+        crate::chosen_folders::record(&home);
+        assert!(validate_vault_folder(&pool, &home).await.is_err());
+    }
 
     #[test]
     fn path_inside_vault_is_allowed() {

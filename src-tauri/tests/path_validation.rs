@@ -33,10 +33,13 @@ const PATH_STORING_OPS: &[&str] = &[
     "::update_file_path_only(",
     "::update_vault_path(",
     "::update_folder_path(",
+    "nodes::create(",
 ];
 
 const VALIDATORS: &[&str] = &[
     "validate_path_in_workspace",
+    "validate_path_in_vaults_of",
+    "validate_vault_folder",
     "validate_target_dir_in_workspace",
     "path_is_within_vaults",
     "future_dir_is_within_vaults",
@@ -46,32 +49,13 @@ const VALIDATORS: &[&str] = &[
 ];
 
 /// Structs whose fields carry a path supplied by the caller.
-const PATH_CARRYING_STRUCTS: &[&str] = &["Node", "ImportOntologyInput"];
+const PATH_CARRYING_STRUCTS: &[&str] = &["Node", "ImportOntologyInput", "CreateNodeInput"];
 
-/// Commands exempt from the rule, each with the reason.
-///
-/// The vault path is the thing being chosen here: validating it against the
-/// vault list it is about to define is circular.
-const EXEMPT: &[(&str, &str)] = &[
-    ("watch_vault", "registers the vault folder the user picked"),
-    (
-        "set_workspace_vault_path",
-        "records the vault folder the user chose for a workspace, which defines the vault list itself",
-    ),
-    ("import_vault", "imports the vault folder the user picked"),
-    (
-        "sync_missing_files",
-        "walks the vault of a workspace already registered",
-    ),
-    (
-        "link_nodes_to_files",
-        "walks the vault of a workspace already registered",
-    ),
-    (
-        "refresh_workspace",
-        "walks the vault of a workspace already registered",
-    ),
-];
+/// Commands exempt from the rule, each with the reason. There are none: a
+/// vault folder is checked by `validate_vault_folder`, which accepts only a
+/// folder the user chose in the backend's dialog or an existing vault
+/// (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+const EXEMPT: &[(&str, &str)] = &[];
 
 struct Command {
     name: String,
@@ -144,6 +128,51 @@ fn commands_in(text: &str) -> Vec<Command> {
     }
 
     found
+}
+
+/// The body of `fn name` in `text`, from its signature to its closing brace
+fn function_body(text: &str, name: &str) -> Option<String> {
+    let start = text
+        .find(&format!("fn {}(", name))
+        .or_else(|| text.find(&format!("fn {}<", name)))?;
+    let mut depth: i32 = 0;
+    let mut opened = false;
+    for (offset, ch) in text[start..].char_indices() {
+        match ch {
+            '{' => {
+                depth += 1;
+                opened = true;
+            }
+            '}' => {
+                depth -= 1;
+                if opened && depth == 0 {
+                    return Some(text[start..start + offset + 1].to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// A command body with the bodies of the `*_impl` helpers it calls appended
+fn with_helper_bodies(text: &str, body: &str) -> String {
+    let mut combined = body.to_string();
+    let mut rest = body;
+    while let Some(at) = rest.find("_impl(") {
+        let before = &rest[..at];
+        let ident_start = before
+            .rfind(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .map(|i| i + 1)
+            .unwrap_or(0);
+        let name = format!("{}_impl", &before[ident_start..]);
+        if let Some(helper) = function_body(text, &name) {
+            combined.push('\n');
+            combined.push_str(&helper);
+        }
+        rest = &rest[at + "_impl(".len()..];
+    }
+    combined
 }
 
 /// True when a parameter carries a path the caller chose, either directly or
@@ -232,7 +261,11 @@ fn every_caller_supplied_path_is_validated_before_use() {
 
     for path in &sources {
         let text = fs::read_to_string(path).expect("readable source");
-        for command in commands_in(&text) {
+        for mut command in commands_in(&text) {
+            // A command that hands its work to a `*_impl` helper in the same
+            // file is judged by the helper's body too: `create_node` stored an
+            // unchecked path in `create_node_impl` while its own body was clean
+            command.body = with_helper_bodies(&text, &command.body);
             if !takes_caller_path(&command.signature) {
                 continue;
             }

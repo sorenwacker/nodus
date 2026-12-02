@@ -18,7 +18,7 @@ export function registerResearchTools(): void {
 
   defineTool<{ url: string }>(
     'fetch_url',
-    'Fetch and read the content of a web page. Use this after web_search to read full articles.',
+    'Fetch and read the content of a web page. Only a URL that appears in the note, its connected notes, or an earlier search result can be fetched; use it after web_search to read full articles.',
     {
       type: 'object',
       properties: {

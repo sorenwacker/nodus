@@ -1,11 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod checksum;
+mod chosen_folders;
 mod commands;
 mod database;
 mod dropped_paths;
 mod import_helpers;
 mod layout_config;
+mod mcp_server_file;
 mod mcp_websocket;
 mod ontology;
 mod pdf;
@@ -103,7 +105,6 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         // Desktop-only: the updater replaces the installed binary, and
@@ -412,6 +413,7 @@ fn main() {
             commands::import_ontology,
             render_typst_math,
             compile_typst_pdf,
+            commands::pick_folder,
             start_mcp_server,
             stop_mcp_server,
             approve_mcp_connection,

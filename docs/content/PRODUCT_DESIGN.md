@@ -1378,7 +1378,7 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | Tool | Description |
 |------|-------------|
 | `web_search(query)` | Search the web (optional) |
-| `fetch_url(url)` | Read full web page content |
+| `fetch_url(url)` | Read full web page content, for a URL already seen in this run (see 10. below) |
 | `wikipedia_search(query)` | Search Wikipedia |
 | `update_content(content)` | Replace note content (auto-converts LaTeX to Typst) |
 | `append_content(text)` | Add text to note |
@@ -1406,6 +1406,8 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 8. **Per-Workspace Memory:** `remember` tool saves information to localStorage, persists across sessions.
 
 9. **Content Enforcement:** Node agent must call `update_content()` before `done()` or request is rejected.
+
+10. **The node agent fetches only URLs it was given (required behavior):** `fetch_url` accepts a URL only when it appeared, exactly, in the note, its connected notes, or a search result returned earlier in the same run. The agent holds the user's notes and reads text from the web in the same conversation, so a page can instruct it, and a URL the model composes can carry the notes in its query string to any host. Refusing URLs nobody supplied closes that channel, while following a link from a search result or the note still works. A page can still steer which of the given URLs the agent opens, which leaks at most a choice among URLs already present, not the text of the notes. Until this rule `fetch_url` took any public URL the model chose.
 
 ### Internationalization (i18n)
 
@@ -2165,12 +2167,19 @@ A path the interface names is not a path the user chose. Commands that act on th
 
 The rule applies to the path a command *stores* as well as the path it reads: a command that records a node's file path without validation hands an unchecked path to every later command that trusts it.
 
-Three cases are exempt, because the vault path is the thing being chosen:
+Creating a node with a file path is such a command: `create_node` checks the path as `update_node_file_path` does. Until this rule it stored whatever path it was given.
 
-- Registering, importing or refreshing a vault takes the folder the user picked. Validating it against the vault list it is about to define is circular.
-- These commands are reachable only from a folder dialog.
+A command that moves or removes the file at a stored path checks that path again at that moment, against the vaults alone: a stored value is only as trustworthy as the check made when it was stored, and the grant for a dropped file covers reading it, not moving or deleting it. Deleting a node whose file lies outside every vault deletes the node and leaves the file where it is; no watcher reads outside the vaults, so the node cannot return from it. Deleting a workspace with its files removes only files inside a vault and lists the others among the files left on disk. Until this rule both moved or removed whatever file the stored path named.
 
-The exemptions are listed with their reasons in the gate, so a new command cannot join them silently. Everything else fails the gate: a command with a caller-supplied path parameter that performs a filesystem operation must call a validator.
+**Choosing a vault (required behavior).** The vault list is what every other check compares against, so a vault folder cannot be validated against it; it must come from the user instead. The backend owns the folder dialog (`pick_folder`) and records each folder chosen there for the session. A command that defines or walks a vault - setting a workspace's vault, importing a folder, watching it, linking or syncing its files - accepts a folder only when it was chosen in that dialog during this session or is already a workspace's vault, which covers restarting the watcher at launch. The filesystem root and the home folder itself are refused as a vault, whatever chose them: a vault there would put every file of the account inside the boundary. `validate_vault_folder` holds this rule.
+
+Until this rule the interface picked the folder with its own dialog and passed the path to these commands, which stored and walked any folder they were given. Code running in the webview could therefore name the home folder as a vault and, with it, read any file the account can read.
+
+Everything else fails the gate: a command with a caller-supplied path parameter that performs a filesystem operation must call a validator, and the gate has no exemptions.
+
+### Webview permissions
+
+**Required behavior:** the webview holds only the plugin permissions the interface uses. Each permission in `src-tauri/capabilities/default.json` is a door into the backend for any script that runs in the page, so an unused one is reach without purpose. The file-system plugin was registered and its permissions granted although the interface reads and writes files only through the backend's commands, which check every path; the permissions let page code read the app's own data folder, the database included, past those checks. It is removed, as are the dialog permissions, now that every dialog is opened by the backend. A gate test fails when a capability names a plugin the interface never imports.
 
 ### Dependency advisories
 
@@ -2507,7 +2516,9 @@ Workspace scoping: each connection can target its own workspace via `list_worksp
 
 Creating a workspace: `create_workspace` takes a `name` and returns the new workspace's `id` and `name`. The workspace is created as the New Workspace dialog creates it - empty, with no vault folder and sync off - and appears in the app's workspace list at once. It changes neither the workspace open in the app nor the scope of the calling connection; the client calls `set_workspace` to work in it. The name is sanitized as in the dialog. A name that is empty after sanitizing, or that matches an existing workspace or `Default` without regard to case, is rejected as invalid parameters: `set_workspace` resolves a name to the first match, so a second workspace with the same name could not be reached by name.
 
-Connection trust: a client's first connection requires user approval in the app. On approval the server issues a random token whose SHA-256 hash is stored in the `mcp_trusted_clients` table; the client persists the token (`~/.nodus/mcp-token`) and presents it via an `authenticate` request on later connections, which are then approved without a prompt. Clients that present no valid token get the approval prompt after a short grace period or on their first request. Settings > Integrations shows the number of trusted clients and can forget them all, which revokes every stored token.
+Connection trust: a client's first connection requires user approval in the app. On approval the server issues a random token whose SHA-256 hash is stored in the `mcp_trusted_clients` table; the client persists the token (`~/.nodus/mcp-token`) and presents it via an `authenticate` request on later connections, which are then approved without a prompt. Clients that present no valid token get the approval prompt after a short grace period or on their first request. Settings > Integrations shows the number of trusted clients and can forget them all, which revokes every stored token. A token unused for 90 days no longer verifies, and the client is asked for approval again.
+
+**Finding Nodus (required behavior):** the client sends its token only to the Nodus that issued it. When the server starts it writes its port and a fresh random secret to `~/.nodus/mcp-server.json`, readable only by the user's account, and removes the file when it stops. The client connects to the port in that file, sends a random nonce in a `prove_server` request, and continues only when the answer is the SHA-256 of `<secret>:<nonce>`; only then does it send `authenticate` with its token, or anything else. Without the file, or with a wrong answer, the client refuses to talk to the server. A program that took the default port 9742 before Nodus started - Nodus then moves to the next free port - is never contacted, and one that took the port of a stale file cannot answer the proof. Until this rule the client sent its token to whatever listened on 9742, which then had the user's trusted access, and could answer the user's assistant with text of its choosing.
 
 ```yaml
 resources:
