@@ -4,11 +4,6 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
-### Security
-- The app window no longer holds file-system or dialog permissions it never used; files are read and written only through the backend's checked commands
-- A vault folder must now be chosen in the folder dialog, which the app's backend opens itself, or already be a workspace's vault; the filesystem root and the home folder are refused. Before, the interface could name any folder as a vault, and every file inside it became readable through the app. The import dialog's path field is filled by the dialog and can no longer be typed into
-- Creating a node checks its file path against the workspace vaults, as changing a node's path already did. Deleting a node, or a workspace with its files, now moves or removes only files inside a vault; a file outside every vault is left where it is and reported
-
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
