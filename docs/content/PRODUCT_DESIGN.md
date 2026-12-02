@@ -1407,7 +1407,7 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 
 9. **Content Enforcement:** Node agent must call `update_content()` before `done()` or request is rejected.
 
-10. **The node agent fetches only URLs it was given (required behavior):** `fetch_url` accepts a URL only when it appeared, exactly, in the note, its connected notes, or a search result returned earlier in the same run. The agent holds the user's notes and reads text from the web in the same conversation, so a page can instruct it, and a URL the model composes can carry the notes in its query string to any host. Refusing URLs nobody supplied closes that channel, while following a link from a search result or the note still works. Until this rule `fetch_url` took any public URL the model chose.
+10. **The node agent fetches only URLs it was given (required behavior):** `fetch_url` accepts a URL only when it appeared, exactly, in the note, its connected notes, or a search result returned earlier in the same run. The agent holds the user's notes and reads text from the web in the same conversation, so a page can instruct it, and a URL the model composes can carry the notes in its query string to any host. Refusing URLs nobody supplied closes that channel, while following a link from a search result or the note still works. A page can still steer which of the given URLs the agent opens, which leaks at most a choice among URLs already present, not the text of the notes. Until this rule `fetch_url` took any public URL the model chose.
 
 ### Internationalization (i18n)
 
