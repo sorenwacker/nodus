@@ -9,7 +9,7 @@ edition = "2021"
 tauri-build = { version = "2.0", features = [] }
 
 [dependencies]
-tauri = { version = "2.11", features = ["devtools"] }
+tauri = { version = "2.11", features = [] }
 tauri-plugin-shell = "2.0"
 tauri-plugin-dialog = "2.0"
 tauri-plugin-clipboard-manager = "2.0"
@@ -66,6 +66,9 @@ tempfile = "3.10"
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+# The web inspector in a release build, for performance measurement only
+# (development.md > Measuring canvas performance); debug builds always have it
+inspector = ["tauri/devtools"]
 
 # Linux only: the touchpad pinch is consumed at the GTK widget before WebKit
 # receives it. WebKit's own pinch handling changes the viewport page-scale,
