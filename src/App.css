@@ -19,6 +19,14 @@
   z-index: 100;
 }
 
+/* While a toolbar menu is open the toolbar rises above the canvas panels
+   (preview panel 2000, its link picker 3000) and stays below the dialogs
+   (3200 and up); not otherwise, so full-window canvas layers keep covering it
+   (PRODUCT_DESIGN.md > Toolbar) */
+.toolbar:has(.switcher-panel) {
+  z-index: 3100;
+}
+
 .toolbar-left {
   display: flex;
   align-items: center;

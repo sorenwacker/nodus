@@ -17,6 +17,7 @@ All notable changes to Nodus are documented in this file.
 - The radial layout with no node, or several, selected shows a hint asking for one node to centre on; it did nothing without a word
 
 ### Fixed
+- The workspace menu opens above the node preview panel; it opened beneath it where the two overlapped
 - Linking two nodes that were already linked by the same link type, but whose link was not drawn, failed with "Could not create the link" and a database constraint error; the stored link is now returned and shown
 
 ## [1.7.0-rc.3] - 2026-11-27
