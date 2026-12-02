@@ -4,9 +4,6 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
-### Security
-- Released builds no longer include the web inspector, which gave anyone at the machine, or a pasted console snippet, access to every backend command and to the page's stored settings. `make build-inspect` builds a copy with it for performance measurement
-
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
