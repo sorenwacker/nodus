@@ -4,9 +4,6 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
-### Security
-- The development containers publish their ports on this machine only; the database viewer of the `debug` profile, which has no authentication, was reachable from the local network
-
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
