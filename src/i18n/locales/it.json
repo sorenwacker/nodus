@@ -721,11 +721,10 @@
   "updates": {
     "available": "Nodus {version} e disponibile",
     "installed": "Hai {version}",
-    "install": "Installa e riavvia",
-    "installing": "Installazione...",
+    "download": "Apri pagina di download",
     "later": "Piu tardi",
     "checkAutomatically": "Cerca aggiornamenti all avvio",
-    "checkHint": "Chiede una volta per avvio se esiste una versione piu recente. Nulla viene scaricato finche non accetti."
+    "checkHint": "Chiede a GitHub una volta per avvio se esiste una versione piu recente. Nulla viene scaricato; la pagina della versione si apre quando lo scegli."
   },
   "gestureCoach": {
     "skip": "Salta",

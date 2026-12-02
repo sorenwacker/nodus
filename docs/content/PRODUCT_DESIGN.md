@@ -2465,8 +2465,9 @@ The gaps were 150 px within a rank and 360 px between ranks, three times the hei
 **Required behavior:** An installed copy checks for a newer release on startup and tells the user, rather than leaving them frozen on whatever version they first downloaded. Without this, every fix reaches only people who happen to visit the download page again.
 
 - The check runs once per launch, in the background, and never blocks the canvas. A failure to reach the network is silence, not an error: being offline is the normal case for a local-first application, not a fault to report.
-- When a newer version exists the user is told what it is and chooses whether to install; nothing downloads or restarts on its own.
-- Update manifests and binaries are served from the same R2 bucket the download page uses, and every artifact is signed. An unsigned or mis-signed payload is refused by the updater, so a compromised bucket cannot push code to users.
+- When a newer version exists the user is told what it is, and can open its release page to download it; nothing downloads, installs or restarts on its own.
+- The backend asks the GitHub releases API of this repository, a fixed address, and offers a version only when it is newer than the installed one. A release candidate is offered only to someone running a release candidate. The release page link is checked to belong to this repository before it is shown.
+- There is no in-place installer. Installing an update in place needs the updater's signature check, and that needs a signing key, which does not exist yet (development.md > Release signing). The updater plugin was registered with an empty key while no signed manifest was ever published, so the check never found an update and the install path could only fail or, depending on how the updater treats an empty key, accept an unsigned payload. Until signing exists the notice links to the release page, where the checksums are published (Getting Started > Installation).
 - The setting is user-controllable and persisted: automatic checks can be turned off entirely in Settings > General, in which case the app never contacts the update endpoint.
 
 ### Settings

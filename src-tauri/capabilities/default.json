@@ -10,9 +10,7 @@
     "core:webview:allow-set-webview-zoom",
     "shell:allow-open",
     "clipboard-manager:allow-read-text",
-    "clipboard-manager:allow-write-text",
-    "updater:default",
-    "process:allow-restart"
+    "clipboard-manager:allow-write-text"
   ],
   "platforms": [
     "linux",

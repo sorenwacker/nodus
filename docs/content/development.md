@@ -159,7 +159,9 @@ Set both when you add the key:
 - `plugins.updater.pubkey` to the generated public key
 
 The release then publishes a signed `latest.json`; without them it publishes
-installers only, and the in-app update check stays silent.
+installers only. The app currently checks for updates through the GitHub
+releases API and links to the release page; with signing in place the updater
+plugin can be registered again to install in place (PRODUCT_DESIGN.md > Updates).
 
 ### Distribution signatures (removes the install warnings)
 
