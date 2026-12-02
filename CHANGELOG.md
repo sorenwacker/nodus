@@ -4,9 +4,6 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
-### Security
-- The note agent fetches a web page only when its URL appears in the note, its connected notes, or a search result it received in the same run. A page it read could otherwise have told it to send the notes to another site inside a URL it composed
-
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
