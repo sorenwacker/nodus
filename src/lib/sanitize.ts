@@ -2,12 +2,12 @@
  * HTML sanitization utilities using DOMPurify
  * Prevents XSS attacks from user-controlled content
  */
-import DOMPurify from 'dompurify'
+import DOMPurify, { type Config } from 'dompurify'
 
 // Configure DOMPurify for SVG content (allows SVG elements)
 // Mermaid uses foreignObject with HTML divs for text rendering
 // Must be permissive to support all Mermaid diagram types
-const svgConfig: DOMPurify.Config = {
+const svgConfig: Config = {
   ADD_TAGS: [
     // Core SVG elements
     'svg', 'g', 'defs', 'symbol', 'use', 'switch',
@@ -53,7 +53,7 @@ const svgConfig: DOMPurify.Config = {
 }
 
 // Configure DOMPurify for HTML content (markdown rendered)
-const htmlConfig: DOMPurify.Config = {
+const htmlConfig: Config = {
   USE_PROFILES: { html: true },
   ALLOWED_TAGS: [
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -79,8 +79,7 @@ const htmlConfig: DOMPurify.Config = {
  * Sanitize SVG content (from Typst, etc.)
  */
 export function sanitizeSvg(svg: string): string {
-  // Type cast needed due to DOMPurify types version mismatch
-  return DOMPurify.sanitize(svg, svgConfig as Parameters<typeof DOMPurify.sanitize>[1])
+  return DOMPurify.sanitize(svg, svgConfig)
 }
 
 /**
@@ -94,7 +93,7 @@ export function sanitizeSvg(svg: string): string {
  * dangerous protocols structurally.
  */
 export function sanitizeMermaidSvg(svg: string): string {
-  return DOMPurify.sanitize(svg, svgConfig as Parameters<typeof DOMPurify.sanitize>[1])
+  return DOMPurify.sanitize(svg, svgConfig)
 }
 
 /**
@@ -134,10 +133,7 @@ function keepTextStyles(root: DocumentFragment): void {
  * Sanitize HTML content (from markdown rendering)
  */
 export function sanitizeHtml(html: string): string {
-  const fragment = DOMPurify.sanitize(html, {
-    ...(htmlConfig as object),
-    RETURN_DOM_FRAGMENT: true,
-  } as Parameters<typeof DOMPurify.sanitize>[1]) as unknown as DocumentFragment
+  const fragment = DOMPurify.sanitize(html, { ...htmlConfig, RETURN_DOM_FRAGMENT: true })
   keepTextStyles(fragment)
   const container = document.createElement('div')
   container.appendChild(fragment)
