@@ -2165,6 +2165,10 @@ A path the interface names is not a path the user chose. Commands that act on th
 
 The rule applies to the path a command *stores* as well as the path it reads: a command that records a node's file path without validation hands an unchecked path to every later command that trusts it.
 
+Creating a node with a file path is such a command: `create_node` checks the path as `update_node_file_path` does. Until this rule it stored whatever path it was given.
+
+A command that moves or removes the file at a stored path checks that path again at that moment, against the vaults alone: a stored value is only as trustworthy as the check made when it was stored, and the grant for a dropped file covers reading it, not moving or deleting it. Deleting a node whose file lies outside every vault deletes the node and leaves the file where it is; no watcher reads outside the vaults, so the node cannot return from it. Deleting a workspace with its files removes only files inside a vault and lists the others among the files left on disk. Until this rule both moved or removed whatever file the stored path named.
+
 Three cases are exempt, because the vault path is the thing being chosen:
 
 - Registering, importing or refreshing a vault takes the folder the user picked. Validating it against the vault list it is about to define is circular.

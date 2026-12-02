@@ -51,6 +51,11 @@ pub struct LocksState(pub Mutex<std::collections::HashMap<String, FileLock>>);
 /// Fetch the canonicalized vault paths of all workspaces
 async fn workspace_vaults() -> Result<Vec<std::path::PathBuf>, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
+    vaults_in(pool).await
+}
+
+/// The canonicalized vault paths of all workspaces in `pool`
+pub(crate) async fn vaults_in(pool: &database::DbPool) -> Result<Vec<std::path::PathBuf>, String> {
     let workspaces = database::workspaces::get_all(pool)
         .await
         .map_err(|e| e.to_string())?;
@@ -110,6 +115,24 @@ pub(crate) async fn validate_path_in_workspace(path: &std::path::Path) -> Result
         return Ok(());
     }
     path_is_within_vaults(path, &workspace_vaults().await?)
+}
+
+/// `validate_path_in_workspace` against the vaults stored in `pool`
+pub(crate) async fn validate_path_in_vaults_of(
+    pool: &database::DbPool,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    if crate::dropped_paths::is_granted(path) {
+        return Ok(());
+    }
+    path_is_within_vaults(path, &vaults_in(pool).await?)
+}
+
+/// Whether a stored path may be moved or removed now: it lies inside a vault.
+/// The grant for a dropped file covers reading, not moving or deleting
+/// (PRODUCT_DESIGN.md > Validating caller-supplied paths).
+pub(crate) fn stored_path_in_vaults(path: &std::path::Path, vaults: &[std::path::PathBuf]) -> bool {
+    path_is_within_vaults(path, vaults).is_ok()
 }
 
 /// Validate that a target directory (which may not exist yet) is within a
