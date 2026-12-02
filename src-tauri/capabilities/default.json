@@ -19,9 +19,7 @@
     "fs:allow-mkdir",
     "fs:default",
     "clipboard-manager:allow-read-text",
-    "clipboard-manager:allow-write-text",
-    "updater:default",
-    "process:allow-restart"
+    "clipboard-manager:allow-write-text"
   ],
   "platforms": [
     "linux",

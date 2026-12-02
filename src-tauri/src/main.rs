@@ -108,8 +108,6 @@ fn main() {
         .plugin(tauri_plugin_clipboard_manager::init())
         // Desktop-only: the updater replaces the installed binary, and
         // process restarts it once the user accepts
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
         .manage(commands::WatcherState(Mutex::new(None)))
         .manage(commands::LocksState(Mutex::new(
             std::collections::HashMap::new(),
@@ -329,6 +327,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            commands::check_for_newer_release,
             commands::get_nodes,
             commands::get_node,
             commands::create_node,

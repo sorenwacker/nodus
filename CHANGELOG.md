@@ -4,6 +4,9 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The update notice links to the new version's release page instead of offering to install it. The in-place updater had no signing key and no signed manifest was ever published, so it never found an update; it is removed until release signing exists. The check now asks GitHub's release list, and offers a release candidate only to someone running one
+
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added

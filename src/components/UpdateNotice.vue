@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Tells the user a newer version exists and lets them install it.
+ * Tells the user a newer version exists and links to its release page.
  *
  * Deliberately unobtrusive: a strip at the bottom of the window that can be
  * dismissed, never a modal. An update is not urgent enough to interrupt what
@@ -11,12 +11,10 @@ import type { AvailableUpdate } from '../composables/useUpdateCheck'
 
 defineProps<{
   update: AvailableUpdate | null
-  installing: boolean
-  error: string | null
 }>()
 
 defineEmits<{
-  (e: 'install'): void
+  (e: 'download'): void
   (e: 'dismiss'): void
 }>()
 
@@ -29,12 +27,11 @@ const { t } = useI18n()
       <div class="update-text">
         <strong>{{ t('updates.available', { version: update.version }) }}</strong>
         <span class="update-current">{{ t('updates.installed', { version: update.currentVersion }) }}</span>
-        <span v-if="error" class="update-error">{{ error }}</span>
       </div>
       <div class="update-actions">
         <button class="update-later" @click="$emit('dismiss')">{{ t('updates.later') }}</button>
-        <button class="update-install" :disabled="installing" @click="$emit('install')">
-          {{ installing ? t('updates.installing') : t('updates.install') }}
+        <button class="update-install" @click="$emit('download')">
+          {{ t('updates.download') }}
         </button>
       </div>
     </div>
@@ -71,11 +68,6 @@ const { t } = useI18n()
 .update-current {
   font-size: 11px;
   color: var(--text-muted);
-}
-
-.update-error {
-  font-size: 11px;
-  color: var(--danger-color, #dc2626);
 }
 
 .update-actions {

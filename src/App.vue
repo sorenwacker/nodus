@@ -1181,9 +1181,7 @@ async function openFolderDialog() {
 
     <UpdateNotice
       :update="updateCheck.available.value"
-      :installing="updateCheck.installing.value"
-      :error="updateCheck.error.value"
-      @install="updateCheck.installUpdate()"
+      @download="updateCheck.openDownloadPage()"
       @dismiss="updateCheck.dismiss()"
     />
 
