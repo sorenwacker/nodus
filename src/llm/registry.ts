@@ -9,7 +9,8 @@
 
 import type { CreateNodeInput, Node, Edge } from '../types'
 import type { NodeService } from '../services/nodeService'
-import type { ZoteroCreateResult, ZoteroLibraryClient } from '../lib/zoteroLibrary'
+import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
+import type { ZoteroManager } from '../lib/zoteroManage'
 import { errorLog } from './agentLog'
 
 // Tool parameter schema (JSON Schema subset)
@@ -79,10 +80,10 @@ export interface ToolContext {
    */
   zoteroLibrary?: ZoteroLibraryClient
   /**
-   * Create one Zotero item, with the toast the application shows for it.
-   * Supplied by whoever composes the application.
+   * Changes to the Zotero library, each reported in a toast. Supplied by
+   * whoever composes the application.
    */
-  createZoteroItem?: (itemType: string, fields: Record<string, unknown>) => Promise<ZoteroCreateResult>
+  zoteroManager?: ZoteroManager
   // Selection state for selection-aware tools
   selectedNodeIds?: string[]
   editingNodeId?: string | null

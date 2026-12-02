@@ -184,7 +184,7 @@ describe('the Zotero library tools for the in-app agent', () => {
 describe('the library reaching both surfaces', () => {
   it('is supplied by the application composition', () => {
     const read = (path: string) => readFileSync(resolve(__dirname, '..', path), 'utf8')
-    expect(read('App.vue')).toMatch(/canvasMcpAccess\(graphCanvasRef, zoteroApi\)/)
+    expect(read('App.vue')).toMatch(/canvasMcpAccess\(graphCanvasRef, zoteroApi, showToast\)/)
     expect(read('canvas/GraphCanvas.vue')).toMatch(/buildAgentToolContext\(\{[^}]*zoteroLibrary/s)
   })
 })

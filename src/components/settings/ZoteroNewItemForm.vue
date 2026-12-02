@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /**
- * Form that creates one Zotero item, as the zotero_create_item tool does
- * (PRODUCT_DESIGN.md > Zotero Integration > Library browser).
+ * Form that creates one Zotero item through the manager, as the
+ * zotero_create_item tool does (PRODUCT_DESIGN.md > Zotero Integration > Library browser).
  */
-import { ref, inject } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { zoteroApi, ZOTERO_ITEM_TYPES } from '../../lib/zoteroApi'
-import { createZoteroItem } from '../../lib/zoteroLibrary'
+import { ZOTERO_ITEM_TYPES } from '../../lib/zoteroApi'
+import type { ZoteroManager } from '../../lib/zoteroManage'
+import { parseCreators } from './zoteroCreators'
 
+const props = defineProps<{ manager: ZoteroManager }>()
 const emit = defineEmits<{ (e: 'done'): void }>()
 
 const { t } = useI18n()
-const showToast = inject<(message: string, type: 'error' | 'success' | 'info' | 'warning') => void>('showToast')
 
 const itemType = ref('dataset')
 const title = ref('')
@@ -22,18 +23,6 @@ const url = ref('')
 const busy = ref(false)
 const error = ref<string | null>(null)
 
-/** One creator per line, written `Last, First` */
-function parseCreators(text: string) {
-  return text
-    .split('\n')
-    .map(line => line.trim())
-    .filter(Boolean)
-    .map(line => {
-      const [lastName, firstName] = line.split(',').map(part => part.trim())
-      return { creatorType: '', lastName, firstName: firstName ?? '' }
-    })
-}
-
 async function create() {
   if (!title.value.trim()) return
   busy.value = true
@@ -43,13 +32,8 @@ async function create() {
   if (doi.value.trim()) fields.DOI = doi.value.trim()
   if (url.value.trim()) fields.url = url.value.trim()
   try {
-    const result = await createZoteroItem(zoteroApi, itemType.value, fields)
-    if (result.created) {
-      showToast?.(t('settings.zotero.library.created', { title: fields.title }), 'success')
-      emit('done')
-    } else {
-      showToast?.(t('settings.zotero.library.duplicate', { key: result.duplicate_of }), 'info')
-    }
+    const result = await props.manager.createItem(itemType.value, fields)
+    if (result.created) emit('done')
   } catch (e) {
     error.value = String(e)
   } finally {

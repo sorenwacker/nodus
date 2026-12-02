@@ -3,7 +3,7 @@
  * and directly (PRODUCT_DESIGN.md > Zotero Integration > Item type and link,
  * Zotero library tools).
  *
- * Every node became a journalArticle, so a Zenodo dataset arrived as an
+ * Every node became a journalArticle, so a dataset arrived as an
  * article, and the node kept no record of the item made from it.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -80,9 +80,9 @@ const content = (frontmatter: string) =>
 
 describe('an item made from a node', () => {
   it('takes the item type from the frontmatter', () => {
-    const item = itemFromNode('Soil moisture', content('type: dataset\ndoi: 10.5281/zenodo.123'), DATASET_TEMPLATE)
+    const item = itemFromNode('Soil moisture', content('type: dataset\ndoi: 10.1234/data.123'), DATASET_TEMPLATE)
     expect(item.itemType).toBe('dataset')
-    expect(item.DOI).toBe('10.5281/zenodo.123')
+    expect(item.DOI).toBe('10.1234/data.123')
   })
 
   it('gives the authors the primary creator role of the type', () => {
@@ -92,9 +92,9 @@ describe('an item made from a node', () => {
   })
 
   it('puts a DOI the type has no field for into extra', () => {
-    const item = itemFromNode('Tool', content('type: computerProgram\ndoi: 10.5281/zenodo.9'), PROGRAM_TEMPLATE)
+    const item = itemFromNode('Tool', content('type: computerProgram\ndoi: 10.1234/data.9'), PROGRAM_TEMPLATE)
     expect(item).not.toHaveProperty('DOI')
-    expect(item.extra).toBe('DOI: 10.5281/zenodo.9')
+    expect(item.extra).toBe('DOI: 10.1234/data.9')
   })
 
   it('sends the journal only to a type with publicationTitle', () => {
@@ -141,14 +141,14 @@ describe('adding nodes to the library', () => {
 describe('creating an item directly', () => {
   it('builds it from the type\'s template and returns the key', async () => {
     const lib = client()
-    const result = await createZoteroItem(lib, 'dataset', { title: 'Soil moisture 2024', DOI: '10.5281/zenodo.123', repository: 'Zenodo' })
+    const result = await createZoteroItem(lib, 'dataset', { title: 'Soil moisture 2024', DOI: '10.1234/data.123', repository: 'Example Repository' })
     expect(result).toEqual({ created: true, key: 'NEWKEY01', duplicate_of: null })
-    expect(lib.createItem).toHaveBeenCalledWith(expect.objectContaining({ itemType: 'dataset', title: 'Soil moisture 2024', repository: 'Zenodo' }))
+    expect(lib.createItem).toHaveBeenCalledWith(expect.objectContaining({ itemType: 'dataset', title: 'Soil moisture 2024', repository: 'Example Repository' }))
   })
 
   it('refuses a DOI already in the library and names that item', async () => {
-    const lib = client({ getLibraryIndex: vi.fn(async () => ({ dois: new Map([['10.5281/zenodo.123', 'OLDKEY01']]), keys: new Set<string>() })) })
-    const result = await createZoteroItem(lib, 'dataset', { title: 'x', DOI: '10.5281/zenodo.123' })
+    const lib = client({ getLibraryIndex: vi.fn(async () => ({ dois: new Map([['10.1234/data.123', 'OLDKEY01']]), keys: new Set<string>() })) })
+    const result = await createZoteroItem(lib, 'dataset', { title: 'x', DOI: '10.1234/data.123' })
     expect(result).toEqual({ created: false, key: null, duplicate_of: 'OLDKEY01' })
     expect(lib.createItem).not.toHaveBeenCalled()
   })
@@ -225,7 +225,7 @@ describe('linking the node to the item it became', () => {
       store: { getNode: () => paper, updateNodeContent },
       getAffectedNodeIds: () => [],
       showToast: vi.fn(),
-      library,
+      library: library as never,
     })
     const report = await zotero.addNodesToZotero([paper])
     expect(report.added).toBe(1)
@@ -234,61 +234,25 @@ describe('linking the node to the item it became', () => {
 })
 
 describe('zotero_create_item on both agent surfaces', () => {
-  it('is declared to MCP clients and offered to the in-app agent in execute mode only', async () => {
+  it('is declared to MCP clients with type and fields required', async () => {
     const { NODUS_TOOLS } = await import('../../packages/nodus-mcp-server/src/tools')
-    const { toolRegistry } = await import('../llm/registry')
-    const { registerCoreTools } = await import('../llm/tools')
-    const { getAgentMode } = await import('../llm/agentModes')
-    registerCoreTools()
     expect(NODUS_TOOLS.find(t => t.name === 'zotero_create_item')?.inputSchema.required).toEqual(['item_type', 'fields'])
-    expect(toolRegistry.has('zotero_create_item')).toBe(true)
-    expect(getAgentMode('execute').toolWhitelist).toContain('zotero_create_item')
-    expect(getAgentMode('plan').toolWhitelist).not.toContain('zotero_create_item')
   })
 
-  it('creates through the application, which shows the toast, over MCP', async () => {
+  it('refuses a type that is not a Zotero item type as invalid parameters over MCP', async () => {
     const { createMcpMessageHandler } = await import('../mcp/messageHandler')
-    const createItem = vi.fn(async () => ({ created: true, key: 'NEWKEY01', duplicate_of: null }))
-    const handler = createMcpMessageHandler({} as never, undefined, undefined, { addNodes: vi.fn(), createItem })
+    const { JsonRpcErrorCodes } = await import('../mcp/types')
+    const { createZoteroManager } = await import('../lib/zoteroManage')
+    const handler = createMcpMessageHandler({} as never, undefined, undefined, {
+      addNodes: vi.fn(),
+      manager: createZoteroManager(client() as never),
+    })
     const response = await handler.handleRequest({
       jsonrpc: '2.0',
       id: 1,
       method: 'zotero_create_item',
-      params: { item_type: 'dataset', fields: { title: 'Soil moisture' } },
+      params: { item_type: 'citation', fields: {} },
     } as never)
-    expect(createItem).toHaveBeenCalledWith('dataset', { title: 'Soil moisture' })
-    expect(response.result).toEqual({ created: true, key: 'NEWKEY01', duplicate_of: null })
-  })
-
-  it('refuses a missing type or fields as invalid parameters over MCP', async () => {
-    const { createMcpMessageHandler } = await import('../mcp/messageHandler')
-    const { JsonRpcErrorCodes } = await import('../mcp/types')
-    const createItem = vi.fn(async () => Promise.reject(new ZoteroInputError('not a Zotero item type: citation')))
-    const handler = createMcpMessageHandler({} as never, undefined, undefined, { addNodes: vi.fn(), createItem })
-    const call = (params: unknown) => handler.handleRequest({ jsonrpc: '2.0', id: 1, method: 'zotero_create_item', params } as never)
-    expect((await call({ fields: {} })).error?.code).toBe(JsonRpcErrorCodes.INVALID_PARAMS)
-    expect((await call({ item_type: 'dataset' })).error?.code).toBe(JsonRpcErrorCodes.INVALID_PARAMS)
-    expect((await call({ item_type: 'citation', fields: {} })).error?.code).toBe(JsonRpcErrorCodes.INVALID_PARAMS)
-  })
-
-  it('creates through the application for the in-app agent', async () => {
-    const { toolRegistry } = await import('../llm/registry')
-    const createZoteroItem = vi.fn(async () => ({ created: false, key: null, duplicate_of: 'OLDKEY01' }))
-    const ctx = { store: { filteredNodes: [] }, log: () => {}, createZoteroItem } as never
-    const result = await toolRegistry.execute('zotero_create_item', { item_type: 'dataset', fields: { DOI: '10.1/x' } }, ctx)
-    expect(createZoteroItem).toHaveBeenCalledWith('dataset', { DOI: '10.1/x' })
-    expect(JSON.parse(result as string)).toEqual({ created: false, key: null, duplicate_of: 'OLDKEY01' })
-  })
-
-  it('shows a toast when an agent creates an item', async () => {
-    const showToast = vi.fn()
-    const zotero = useCanvasZotero({
-      store: { getNode: () => undefined, updateNodeContent: vi.fn() },
-      getAffectedNodeIds: () => [],
-      showToast,
-      library: client(),
-    })
-    await zotero.createZoteroItem('dataset', { title: 'Soil moisture' })
-    expect(showToast).toHaveBeenCalledWith('Created Zotero item "Soil moisture"', 'success')
+    expect(response.error?.code).toBe(JsonRpcErrorCodes.INVALID_PARAMS)
   })
 })

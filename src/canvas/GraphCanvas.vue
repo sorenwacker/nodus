@@ -805,7 +805,7 @@ const {
 } = citationFetch
 
 // Zotero integration composable
-const { zotero, addNodesToZotero, createZoteroItem, citationNodeCount, handleAddToZotero, zoteroLibrary } = useCanvasZotero({
+const { zotero, addNodesToZotero, zoteroManager, citationNodeCount, handleAddToZotero, zoteroLibrary } = useCanvasZotero({
   store: { getNode: store.getNode, updateNodeContent: store.updateNodeContent }, library: zoteroApi,
   getAffectedNodeIds: () => contextMenu.affectedNodeIds.value,
   showToast,
@@ -1131,7 +1131,7 @@ async function executeAgentTool(name: string, args: Record<string, unknown>): Pr
     service: nodeService ?? undefined,
     getRunSelection: () => runSelection.value,
     getEditingNodeId: () => editingNodeId.value,
-    addNodesToZotero, zoteroLibrary, createZoteroItem,
+    addNodesToZotero, zoteroLibrary, zoteroManager,
   })
 
   // Try extracted executor (handles simple tools)
@@ -1693,7 +1693,7 @@ function getViewport() {
 defineExpose({
   focusNode,
   getViewport,
-  addNodesToZotero, createZoteroItem,
+  addNodesToZotero,
 })
 </script>
 

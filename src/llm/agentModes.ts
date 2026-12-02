@@ -151,7 +151,19 @@ const executeMode: AgentModeConfig = {
     'zotero_search_items',
     'zotero_get_item',
     'import_zotero_items',
+    // Changing the Zotero library (PRODUCT_DESIGN.md > Zotero library tools)
     'zotero_create_item',
+    'zotero_update_item',
+    'zotero_add_tags',
+    'zotero_remove_tags',
+    'zotero_add_to_collection',
+    'zotero_remove_from_collection',
+    'zotero_create_collection',
+    'zotero_rename_collection',
+    'zotero_delete_collection',
+    'zotero_add_note',
+    'zotero_trash_items',
+    'zotero_restore_items',
   ],
   systemPromptAddition: `
 MODE: EXECUTE (Approved)

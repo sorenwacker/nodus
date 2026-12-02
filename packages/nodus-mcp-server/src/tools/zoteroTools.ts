@@ -4,6 +4,32 @@
 import type { McpToolDeclaration } from './types'
 
 const KEY_DESCRIPTION = 'A Zotero key: eight characters, A-Z and 0-9.'
+const ITEM_RESULT =
+  'Needs a Zotero API key with write access. Returns {changed, unchanged, conflicts, failed} by item key: unchanged items already were as asked; a conflict means the item changed in Zotero since it was read and nothing was saved for it.'
+const COLLECTION_CONFLICT =
+  'Needs a Zotero API key with write access. A collection changed in Zotero since it was read is refused with error code -32002 (conflict).'
+const TAGS = { type: 'array', items: { type: 'string' }, description: 'Tag names.' }
+const COLLECTION_KEY = { type: 'string', description: `A collection key. ${KEY_DESCRIPTION}` }
+const PARENT_KEY = {
+  type: ['string', 'null'],
+  description: `Parent collection key, or null for the top level. ${KEY_DESCRIPTION}`,
+}
+
+/** A tool that changes several items, named by item_keys */
+function itemsTool(name: string, description: string, properties: Record<string, unknown>): McpToolDeclaration {
+  return {
+    name,
+    description,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        item_keys: { type: 'array', items: { type: 'string' }, description: `Item keys. ${KEY_DESCRIPTION}` },
+        ...properties,
+      },
+      required: ['item_keys', ...Object.keys(properties)],
+    },
+  }
+}
 
 export const ZOTERO_TOOLS: McpToolDeclaration[] = [
   {
@@ -74,7 +100,7 @@ export const ZOTERO_TOOLS: McpToolDeclaration[] = [
   {
     name: 'zotero_create_item',
     description:
-      "Create a new top-level item in the user's Zotero library, built from Zotero's template for item_type. Use it for references that are not on the canvas, e.g. a Zenodo dataset (item_type 'dataset') or software ('computerProgram'). fields uses Zotero field names: title, creators ([{creatorType, firstName, lastName}]), date, DOI, url, publisher, repository, abstractNote; a field the type lacks is refused by Zotero and reported. When the DOI is already in the library nothing is created and duplicate_of names that item. Returns created, key and duplicate_of. Import the new key with import_zotero_items to get a linked citation node. Needs a Zotero API key with write access.",
+      "Create a new top-level item in the user's Zotero library, built from Zotero's template for item_type. Use it for references that are not on the canvas, e.g. a dataset (item_type 'dataset') or software ('computerProgram'). fields uses Zotero field names: title, creators ([{creatorType, firstName, lastName}]), date, DOI, url, publisher, repository, abstractNote; a field the type lacks is refused by Zotero and reported. When the DOI is already in the library nothing is created and duplicate_of names that item. Returns created, key and duplicate_of. Import the new key with import_zotero_items to get a linked citation node. Needs a Zotero API key with write access.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -83,5 +109,63 @@ export const ZOTERO_TOOLS: McpToolDeclaration[] = [
       },
       required: ['item_type', 'fields'],
     },
+  },
+  {
+    name: 'zotero_update_item',
+    description: `Set fields of one Zotero item, under Zotero field names; fields not named are unchanged. Pass the version zotero_get_item returned, so a change made in Zotero since is reported as a conflict instead of overwritten; without it the item is read first. ${ITEM_RESULT}`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        key: { type: 'string', description: `The item key. ${KEY_DESCRIPTION}` },
+        fields: { type: 'object', description: 'Zotero fields to set.' },
+        version: { type: 'integer', description: 'The item version the change is based on.' },
+      },
+      required: ['key', 'fields'],
+    },
+  },
+  itemsTool('zotero_add_tags', `Add tags to Zotero items, keeping their other tags. ${ITEM_RESULT}`, { tags: TAGS }),
+  itemsTool('zotero_remove_tags', `Remove tags from Zotero items, keeping their other tags. ${ITEM_RESULT}`, { tags: TAGS }),
+  itemsTool('zotero_add_to_collection', `File Zotero items in a collection. ${ITEM_RESULT}`, { collection_key: COLLECTION_KEY }),
+  itemsTool(
+    'zotero_remove_from_collection',
+    `Take Zotero items out of a collection; they stay in the library. ${ITEM_RESULT}`,
+    { collection_key: COLLECTION_KEY }
+  ),
+  itemsTool('zotero_trash_items', `Move Zotero items to the trash, from which zotero_restore_items recovers them. ${ITEM_RESULT}`, {}),
+  itemsTool('zotero_restore_items', `Restore Zotero items from the trash. ${ITEM_RESULT}`, {}),
+  {
+    name: 'zotero_add_note',
+    description: 'Add a child note to a Zotero item. The text is stored as HTML paragraphs, one per blank-line-separated block. Returns the note key.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        item_key: { type: 'string', description: `The item key. ${KEY_DESCRIPTION}` },
+        text: { type: 'string', description: 'Note text.' },
+      },
+      required: ['item_key', 'text'],
+    },
+  },
+  {
+    name: 'zotero_create_collection',
+    description: 'Create a Zotero collection, at the top level or under a parent collection. Returns its key.',
+    inputSchema: {
+      type: 'object',
+      properties: { name: { type: 'string', description: 'Collection name.' }, parent_key: PARENT_KEY },
+      required: ['name'],
+    },
+  },
+  {
+    name: 'zotero_rename_collection',
+    description: `Rename a Zotero collection, or move it under another parent (parent_key null: the top level). Give name, parent_key or both. ${COLLECTION_CONFLICT}`,
+    inputSchema: {
+      type: 'object',
+      properties: { key: COLLECTION_KEY, name: { type: 'string', description: 'New name.' }, parent_key: PARENT_KEY },
+      required: ['key'],
+    },
+  },
+  {
+    name: 'zotero_delete_collection',
+    description: `Delete a Zotero collection and its subcollections. The items in it stay in the library. ${COLLECTION_CONFLICT}`,
+    inputSchema: { type: 'object', properties: { key: COLLECTION_KEY }, required: ['key'] },
   },
 ]

@@ -14,23 +14,24 @@ import type { McpStoreInterface, McpViewportInterface, McpZoteroInterface } from
 import type { Edge } from '../types'
 import { repairTagNodes } from '../composables/tagNodeRepair'
 import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
+import { createZoteroManager, type ZoteroManageClient, type ZoteroNotify } from '../lib/zoteroManage'
 
 /** What the canvas component exposes for MCP requests */
 export interface McpCanvas {
   focusNode: (id: string) => void
   getViewport: () => { x: number; y: number; zoom: number }
   addNodesToZotero: McpZoteroInterface['addNodes']
-  createZoteroItem: NonNullable<McpZoteroInterface['createItem']>
 }
 
 /**
- * The canvas's part of the MCP interfaces, and the Zotero library beside the
- * canvas's "Add to Zotero". The canvas mounts after the server is set up and
+ * The canvas's part of the MCP interfaces, and the Zotero library and its
+ * manager beside the canvas's "Add to Zotero"; `notify` is the app's toast. The canvas mounts after the server is set up and
  * can be absent, so each request reads the reference when it arrives.
  */
 export function canvasMcpAccess(
   canvas: Ref<McpCanvas | null>,
-  zoteroLibrary: ZoteroLibraryClient
+  zoteroLibrary: ZoteroLibraryClient & ZoteroManageClient,
+  notify: ZoteroNotify
 ): { viewport: McpViewportInterface; zotero: McpZoteroInterface } {
   return {
     viewport: {
@@ -40,8 +41,7 @@ export function canvasMcpAccess(
     zotero: {
       addNodes: nodes => canvas.value?.addNodesToZotero(nodes) ?? Promise.reject(new Error('The canvas is not open')),
       library: zoteroLibrary,
-      createItem: (itemType, fields) =>
-        canvas.value?.createZoteroItem(itemType, fields) ?? Promise.reject(new Error('The canvas is not open')),
+      manager: createZoteroManager(zoteroLibrary, notify),
     },
   }
 }
