@@ -42,6 +42,15 @@ export interface NodeAgentContext {
   updateTitle: (title: string) => Promise<void>
 }
 
+/**
+ * The URLs written in a text, without trailing punctuation. The node agent may
+ * fetch only URLs found this way in the note, its connected notes, or a search
+ * result of the same run (PRODUCT_DESIGN.md > Node Agent Tools, 10).
+ */
+function urlsIn(text: string): string[] {
+  return [...text.matchAll(/https?:\/\/[^\s<>"'`()[\]{}]+/g)].map(m => m[0].replace(/[.,;:!?]+$/, ''))
+}
+
 async function executeWebSearch(query: string): Promise<string> {
   try {
     const apiKey = llmStorage.getSearchApiKey()
@@ -192,7 +201,7 @@ ${connectedContext}
 
 TOOLS:
 - web_search(query): Search the web for current information (OPTIONAL)
-- fetch_url(url): Read full web page content (OPTIONAL)
+- fetch_url(url): Read full web page content, for a URL that appears in the note, connected notes or a search result (OPTIONAL)
 - wikipedia_search(query): Search Wikipedia (OPTIONAL)
 - update_content(content): Replace note content - THIS SAVES YOUR WORK
 - append_content(text): Add text to end of note
@@ -261,6 +270,14 @@ DO NOT call node_done() without first calling update_content(). Your response wi
       { role: 'user', content: prompt },
     ]
 
+    // The URLs the agent was given; it fetches no other. A URL the model
+    // composes could carry the notes in its query string to any host
+    // (PRODUCT_DESIGN.md > Node Agent Tools, 10)
+    const givenUrls = new Set<string>([
+      ...urlsIn(ctx.nodeContent || ''),
+      ...ctx.connectedNodes.flatMap(n => urlsIn(n.content)),
+    ])
+
     // Get tools from registry
     const nodeTools = getNodeAgentTools()
     const maxIterations = 20
@@ -299,6 +316,7 @@ DO NOT call node_done() without first calling update_content(). Your response wi
                 if (isCurrent()) log.value.push(`  Searching: ${args.query}`)
                 try {
                   result = await executeWebSearch(args.query as string)
+                  for (const url of urlsIn(result)) givenUrls.add(url)
                   if (isCurrent()) log.value.push(`  Found results`)
                 } catch (e) {
                   const errorMsg = e instanceof Error ? e.message : 'Search failed'
@@ -312,6 +330,13 @@ DO NOT call node_done() without first calling update_content(). Your response wi
                 const urlToFetch = args.url as string
                 if (isCurrent()) log.value.push(`  Fetching: ${urlToFetch}`)
                 // Validate URL before fetching
+                if (!givenUrls.has(urlToFetch)) {
+                  const errorMsg =
+                    'Refused: fetch_url reads only a URL that appears in the note, its connected notes, or an earlier search result of this run'
+                  if (isCurrent()) log.value.push(errorLog(errorMsg))
+                  result = `Error: ${errorMsg}`
+                  break
+                }
                 if (!isValidFetchUrl(urlToFetch)) {
                   const errorMsg = 'Invalid URL: only http/https URLs to public hosts are allowed'
                   if (isCurrent()) log.value.push(errorLog(errorMsg))
@@ -336,6 +361,7 @@ DO NOT call node_done() without first calling update_content(). Your response wi
                 if (isCurrent()) log.value.push(`  Wikipedia: ${args.query}`)
                 try {
                   result = await executeWikipediaSearch(args.query as string)
+                  for (const url of urlsIn(result)) givenUrls.add(url)
                   if (isCurrent()) log.value.push(`  Found results`)
                 } catch (e) {
                   const errorMsg = e instanceof Error ? e.message : 'Search failed'
