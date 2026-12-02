@@ -98,11 +98,50 @@ export function sanitizeMermaidSvg(svg: string): string {
 }
 
 /**
+ * The style properties a note may set: text formatting only. Anything that
+ * positions or layers an element could cover the window with an invisible
+ * link or an imitation dialog (PRODUCT_DESIGN.md > Inline styles in notes).
+ */
+const TEXT_STYLE_PROPERTIES = new Set([
+  'color',
+  'background-color',
+  'font-weight',
+  'font-style',
+  'font-size',
+  'text-decoration',
+  'text-decoration-line',
+  'text-decoration-color',
+  'text-decoration-style',
+  'text-align',
+  'vertical-align',
+])
+
+/** Reduce every inline style under `root` to text formatting */
+function keepTextStyles(root: DocumentFragment): void {
+  root.querySelectorAll<HTMLElement>('[style]').forEach(element => {
+    const kept: string[] = []
+    for (let i = 0; i < element.style.length; i++) {
+      const property = element.style.item(i)
+      const value = element.style.getPropertyValue(property)
+      if (TEXT_STYLE_PROPERTIES.has(property) && !/url\(/i.test(value)) kept.push(`${property}: ${value}`)
+    }
+    if (kept.length > 0) element.setAttribute('style', kept.join('; '))
+    else element.removeAttribute('style')
+  })
+}
+
+/**
  * Sanitize HTML content (from markdown rendering)
  */
 export function sanitizeHtml(html: string): string {
-  // Type cast needed due to DOMPurify types version mismatch
-  return DOMPurify.sanitize(html, htmlConfig as Parameters<typeof DOMPurify.sanitize>[1])
+  const fragment = DOMPurify.sanitize(html, {
+    ...(htmlConfig as object),
+    RETURN_DOM_FRAGMENT: true,
+  } as Parameters<typeof DOMPurify.sanitize>[1]) as unknown as DocumentFragment
+  keepTextStyles(fragment)
+  const container = document.createElement('div')
+  container.appendChild(fragment)
+  return container.innerHTML
 }
 
 /**

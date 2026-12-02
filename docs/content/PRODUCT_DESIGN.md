@@ -2172,6 +2172,10 @@ Three cases are exempt, because the vault path is the thing being chosen:
 
 The exemptions are listed with their reasons in the gate, so a new command cannot join them silently. Everything else fails the gate: a command with a caller-supplied path parameter that performs a filesystem operation must call a validator.
 
+### Inline styles in notes
+
+**Required behavior:** a note's inline styles format its text and cannot place anything over the window. Notes arrive from imported vaults, MCP clients, agents and Zotero, so their HTML is untrusted, and the sanitiser keeps the `style` attribute for colours and emphasis. A style is reduced to text properties - `color`, `background-color`, `font-weight`, `font-style`, `font-size`, `text-decoration`, `text-align`, `vertical-align` - and every other property is dropped. Until this rule a note could carry `position: fixed` with a large `z-index`, cover the whole window with an invisible link so that any click opened a site of its choosing, or draw an imitation of an app dialog over the real one.
+
 ### Dependency advisories
 
 Dependencies are checked against the RustSec advisory database as a release gate. The dependency bounds already cover day-to-day drift, so a per-push check would spend CI minutes on a constraint that is already enforced statically.
