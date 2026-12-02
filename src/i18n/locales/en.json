@@ -147,7 +147,8 @@
       "validate": "Validate API key",
       "valid": "Valid",
       "invalid": "Invalid",
-      "validating": "Validating..."
+      "validating": "Validating...",
+      "storeUnavailable": "The system keychain could not be reached: this key is used until Nodus closes, but it is not saved."
     },
     "hints": {
       "openai": "Get your key at platform.openai.com",

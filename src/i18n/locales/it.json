@@ -147,7 +147,8 @@
       "validate": "Valida chiave API",
       "valid": "Valida",
       "invalid": "Non valida",
-      "validating": "Validazione..."
+      "validating": "Validazione...",
+      "storeUnavailable": "Il portachiavi di sistema non è raggiungibile: questa chiave viene usata fino alla chiusura di Nodus, ma non viene salvata."
     },
     "hints": {
       "openai": "Ottieni la chiave su platform.openai.com",

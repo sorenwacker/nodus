@@ -147,7 +147,8 @@
       "validate": "Valider la clé API",
       "valid": "Valide",
       "invalid": "Invalide",
-      "validating": "Validation..."
+      "validating": "Validation...",
+      "storeUnavailable": "Le trousseau du système est inaccessible : cette clé est utilisée jusqu'à la fermeture de Nodus, mais n'est pas enregistrée."
     },
     "hints": {
       "openai": "Obtenez votre clé sur platform.openai.com",

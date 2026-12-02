@@ -147,7 +147,8 @@
       "validate": "API-Schlüssel prüfen",
       "valid": "Gültig",
       "invalid": "Ungültig",
-      "validating": "Prüfe..."
+      "validating": "Prüfe...",
+      "storeUnavailable": "Der Schlüsselbund des Systems ist nicht erreichbar: Dieser Schlüssel gilt, bis Nodus geschlossen wird, wird aber nicht gespeichert."
     },
     "hints": {
       "openai": "Schlüssel auf platform.openai.com erhalten",

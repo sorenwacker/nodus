@@ -16,6 +16,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { httpFetch } from './providers/http'
 import { stripHtmlTags } from '../lib/sanitize'
+import { llmStorage } from '../lib/storage'
 import type { ResearchResult } from './types'
 import type { Node } from '../types'
 
@@ -71,8 +72,7 @@ const DEPTH_CONFIG = {
  * Get the Tavily API key from storage
  */
 function getApiKey(): string | null {
-  // Key is stored directly, not in a JSON object
-  return localStorage.getItem('nodus_search_api_key') || null
+  return llmStorage.getSearchApiKey() || null
 }
 
 /**
