@@ -2,20 +2,30 @@
 
 ## Installation
 
+Nodus is not yet signed with an Apple or Microsoft certificate, so macOS and Windows warn before the first launch. Before overriding that warning, check that the file is the one the release published: every release lists the SHA-256 checksum of each installer in `SHA256SUMS.txt` on its [release page](https://github.com/sorenwacker/nodus/releases).
+
+1. Download `SHA256SUMS.txt` from the same release as the installer.
+2. Compute the installer's checksum:
+   - macOS and Linux: `shasum -a 256 Nodus_*` (Linux also: `sha256sum Nodus_*`)
+   - Windows (PowerShell): `Get-FileHash .\Nodus_*_x64-setup.exe -Algorithm SHA256`
+3. Compare it with the line for that file in `SHA256SUMS.txt`. If they differ, do not open the file.
+
 ### macOS
 1. Download `Nodus_x.x.x_universal.dmg` from [Releases](https://github.com/sorenwacker/nodus/releases)
-2. Open the DMG and drag Nodus to Applications
-3. First launch: Right-click and select "Open" to bypass Gatekeeper
+2. Check its checksum (see above)
+3. Open the DMG and drag Nodus to Applications
+4. On first launch, right-click Nodus and select "Open" to get past the Gatekeeper warning
 
 ### Windows
 1. Download `Nodus_x.x.x_x64-setup.exe` from [Releases](https://github.com/sorenwacker/nodus/releases)
-2. Run the installer
-3. If SmartScreen warns, click "More info" then "Run anyway"
+2. Check its checksum (see above)
+3. Run the installer; if SmartScreen warns, click "More info" and "Run anyway"
 
 ### Linux
 1. Download `Nodus_x.x.x_amd64.AppImage` from [Releases](https://github.com/sorenwacker/nodus/releases)
-2. Make executable: `chmod +x Nodus_*.AppImage`
-3. Run: `./Nodus_*.AppImage`
+2. Check its checksum (see above)
+3. Make executable: `chmod +x Nodus_*.AppImage`
+4. Run: `./Nodus_*.AppImage`
 
 Or install the `.deb` package:
 ```bash

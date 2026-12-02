@@ -63,3 +63,7 @@ packages/nodus-mcp-server/node_modules/
 
 # Generated codebase review report: kept local, never committed
 docs/REVIEW.md
+
+# Built documentation; docs.yml builds it from docs/content (development.md)
+/site/
+/docs/public/

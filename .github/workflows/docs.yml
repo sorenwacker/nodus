@@ -30,7 +30,7 @@ jobs:
           python-version: '3.x'
 
       - name: Install Zensical
-        run: pip install zensical
+        run: pip install zensical==0.1.4
 
       # Zensical is the documentation toolchain (docs/zensical.toml); it
       # writes the site to docs/public
