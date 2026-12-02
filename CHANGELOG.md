@@ -4,11 +4,6 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
-### Security
-- Each release publishes `SHA256SUMS.txt` with the checksum of every installer, and Getting Started explains how to check a download before opening it
-- The release workflow no longer runs an installer script fetched from a website while it holds the download-bucket credentials; its tools come from Ubuntu's signed archive, and third-party actions and the documentation generator are pinned to fixed versions
-- The built documentation site is no longer committed; it is built from its source on each deploy
-
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
