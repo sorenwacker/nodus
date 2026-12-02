@@ -13,8 +13,13 @@ jobs:
   validate-r2:
     name: Validate R2 Credentials
     if: ${{ !contains(github.ref_name, 'rc') && !contains(github.ref_name, 'alpha') && !contains(github.ref_name, 'beta') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
+      # From Ubuntu's signed archive, in a step without credentials
+      # (development.md > Continuous integration and releases)
+      - name: Install rclone
+        run: sudo apt-get update && sudo apt-get install -y rclone
+
       - name: Test R2 connection
         env:
           RCLONE_CONFIG_R2_TYPE: s3
@@ -23,7 +28,6 @@ jobs:
           RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           RCLONE_CONFIG_R2_ENDPOINT: https://78836246513c4e18ead5fd9349aea200.r2.cloudflarestorage.com
         run: |
-          curl -s https://rclone.org/install.sh | sudo bash
           rclone lsd r2:binaries --max-depth 1
           echo "R2 credentials valid"
 
@@ -72,7 +76,11 @@ jobs:
           cache: 'npm'
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        # Pinned to a commit of the action's stable branch (development.md >
+        # Continuous integration and releases); the toolchain itself is stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
 
       - name: Cache Cargo
         uses: actions/cache@v4
@@ -182,7 +190,11 @@ jobs:
           cache: 'npm'
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        # Pinned to a commit of the action's stable branch (development.md >
+        # Continuous integration and releases); the toolchain itself is stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
 
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
@@ -211,7 +223,7 @@ jobs:
         run: npm ci
 
       - name: Build and release
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Updater artifacts are signed here; without these secrets the build
@@ -238,11 +250,29 @@ jobs:
           args: ${{ matrix.platform == 'macos-latest' && '--target universal-apple-darwin' || (matrix.platform == 'ubuntu-22.04' && contains(github.ref_name, '-') && '--bundles appimage,deb') || '' }}
 
 
+  # Checksums of every installer, published with the release, so a download
+  # can be checked whatever mirror served it (Getting Started > Installation)
+  checksums:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p assets
+          gh release download "${{ github.ref_name }}" --repo "${{ github.repository }}" --dir assets
+          cd assets
+          rm -f SHA256SUMS.txt
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "${{ github.ref_name }}" SHA256SUMS.txt --clobber --repo "${{ github.repository }}"
+
   # Upload release assets to R2 (full releases only)
   upload-r2:
-    needs: release
+    needs: [release, checksums]
     if: ${{ !contains(github.ref_name, 'rc') && !contains(github.ref_name, 'alpha') && !contains(github.ref_name, 'beta') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Download release assets
         env:
@@ -250,6 +280,11 @@ jobs:
         run: |
           mkdir -p assets
           gh release download "${{ github.ref_name }}" --repo "${{ github.repository }}" --dir assets
+
+      # From Ubuntu's signed archive, in a step without credentials
+      # (development.md > Continuous integration and releases)
+      - name: Install rclone
+        run: sudo apt-get update && sudo apt-get install -y rclone
 
       - name: Upload to R2
         env:
@@ -259,8 +294,6 @@ jobs:
           RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           RCLONE_CONFIG_R2_ENDPOINT: https://78836246513c4e18ead5fd9349aea200.r2.cloudflarestorage.com
         run: |
-          curl -s https://rclone.org/install.sh | sudo bash
-
           # Generate index.html
           cat > assets/index.html << 'EOF'
           <!DOCTYPE html>
@@ -340,8 +373,13 @@ jobs:
   # Cleanup old versions from R2 (keep last 5)
   cleanup-r2:
     needs: upload-r2
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
+      # From Ubuntu's signed archive, in a step without credentials
+      # (development.md > Continuous integration and releases)
+      - name: Install rclone
+        run: sudo apt-get update && sudo apt-get install -y rclone
+
       - name: Cleanup old versions
         env:
           RCLONE_CONFIG_R2_TYPE: s3
@@ -350,8 +388,6 @@ jobs:
           RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           RCLONE_CONFIG_R2_ENDPOINT: https://78836246513c4e18ead5fd9349aea200.r2.cloudflarestorage.com
         run: |
-          curl -s https://rclone.org/install.sh | sudo bash
-
           # List all versioned files, extract versions, sort, keep only versions to delete
           KEEP_VERSIONS=5
 
