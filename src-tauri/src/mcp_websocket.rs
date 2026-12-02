@@ -410,14 +410,17 @@ fn prove_response(
     secret: Option<&str>,
     params: &serde_json::Value,
 ) -> JsonRpcResponse {
-    let nonce = params.get("nonce").and_then(|n| n.as_str()).unwrap_or("");
-    if nonce.len() < 16 || nonce.len() > 256 {
+    let Some(nonce) = params
+        .get("nonce")
+        .and_then(|n| n.as_str())
+        .filter(|n| (16..=256).contains(&n.len()))
+    else {
         return JsonRpcResponse::error(
             id,
             INVALID_PARAMS,
             "nonce of 16 to 256 characters required",
         );
-    }
+    };
     match secret {
         Some(secret) => JsonRpcResponse::success(
             id,
