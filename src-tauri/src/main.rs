@@ -64,9 +64,17 @@ async fn approve_mcp_connection(
 }
 
 #[tauri::command]
-async fn get_mcp_trusted_count() -> Result<i64, String> {
+async fn list_mcp_trusted_clients() -> Result<Vec<database::mcp_trust::TrustedClient>, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
-    database::mcp_trust::count(pool)
+    database::mcp_trust::list(pool)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn forget_mcp_trusted_client(id: i64) -> Result<bool, String> {
+    let pool = database::get_pool().map_err(|e| e.to_string())?;
+    database::mcp_trust::forget(pool, id)
         .await
         .map_err(|e| e.to_string())
 }
@@ -419,7 +427,8 @@ fn main() {
             start_mcp_server,
             stop_mcp_server,
             approve_mcp_connection,
-            get_mcp_trusted_count,
+            list_mcp_trusted_clients,
+            forget_mcp_trusted_client,
             forget_mcp_trusted_clients,
             send_mcp_response,
             get_mcp_status,

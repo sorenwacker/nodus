@@ -803,8 +803,12 @@
     "status": "Stato",
     "stopped": "Arrestato",
     "trustedClients": "Client attendibili",
-    "trustedHint": "Le connessioni approvate vengono ricordate e si riconnettono senza chiedere. Dimenticarle revoca tutte le autorizzazioni salvate.",
-    "warningMessage": "Approva solo connessioni da strumenti di cui ti fidi. Lo strumento connesso potrà leggere, creare, aggiornare ed eliminare nodi."
+    "trustedHint": "I client approvati si riconnettono senza richiesta. Dimenticare un client ne revoca il token; verrà chiesta di nuovo l'approvazione.",
+    "warningMessage": "Approva solo connessioni da strumenti di cui ti fidi. Lo strumento connesso potrà leggere, creare, aggiornare ed eliminare nodi.",
+    "trustedApproved": "approvato {date}",
+    "trustedLastUsed": "ultima connessione {date}",
+    "forgetOne": "Dimentica",
+    "noTrustedClients": "Nessun client attendibile"
   },
   "contextMenu": {
     "pin": "Fissa la posizione",

@@ -156,11 +156,30 @@ export function serverProof(secret: string, nonce: string): string {
 }
 
 /**
+ * The client's answer to the challenge Nodus sends with its proof: SHA-256 of
+ * `client:<secret>:<challenge>`, hex. It shows the client can read the server
+ * file, so a process of another account cannot ask for approval
+ * (PRODUCT_DESIGN.md > MCP Server).
+ */
+export function clientProof(secret: string, challenge: string): string {
+  return createHash('sha256').update(`client:${secret}:${challenge}`).digest('hex')
+}
+
+/** The request a proven server receives: the client's name, token and proof */
+export interface AuthenticateRequest {
+  jsonrpc: '2.0'
+  id: 'authenticate'
+  method: 'authenticate'
+  params: { label: string; token?: string; client_proof?: string }
+}
+
+/**
  * The client's side of the proof. Nothing but the proof request may be sent
  * until `verified`: the token goes only to a server that knows the secret.
  */
 export class ClientHandshake {
   private isVerified = false
+  private challenge: string | null = null
 
   constructor(
     private readonly secret: string,
@@ -183,6 +202,26 @@ export class ClientHandshake {
     const expected = Buffer.from(serverProof(this.secret, this.nonce), 'utf8')
     const given = Buffer.from(proof, 'utf8')
     this.isVerified = given.length === expected.length && timingSafeEqual(given, expected)
+    if (this.isVerified && result && typeof result.challenge === 'string') this.challenge = result.challenge
     return this.isVerified ? 'verified' : 'refused'
+  }
+
+  /**
+   * The `authenticate` request, or null before the server has proven itself:
+   * the token goes only to the Nodus that knows the secret. A Nodus that sent
+   * no challenge predates the client proof and is sent none.
+   */
+  authenticateRequest(token: string | null): AuthenticateRequest | null {
+    if (!this.isVerified) return null
+    return {
+      jsonrpc: '2.0',
+      id: 'authenticate',
+      method: 'authenticate',
+      params: {
+        label: 'nodus-mcp-server',
+        ...(token ? { token } : {}),
+        ...(this.challenge ? { client_proof: clientProof(this.secret, this.challenge) } : {}),
+      },
+    }
   }
 }

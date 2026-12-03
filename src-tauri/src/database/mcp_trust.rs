@@ -47,12 +47,32 @@ pub async fn clear(pool: &DbPool) -> Result<u64, DatabaseError> {
     Ok(result.rows_affected())
 }
 
-/// Number of trusted clients
-pub async fn count(pool: &DbPool) -> Result<i64, DatabaseError> {
-    let row: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM mcp_trusted_clients")
-        .fetch_one(pool)
+/// A trusted client as Settings lists it; the token hash stays in the database
+#[derive(Debug, serde::Serialize, sqlx::FromRow)]
+pub struct TrustedClient {
+    pub id: i64,
+    pub label: String,
+    pub created_at: i64,
+    pub last_used_at: i64,
+}
+
+/// Every trusted client, most recently approved first
+pub async fn list(pool: &DbPool) -> Result<Vec<TrustedClient>, DatabaseError> {
+    Ok(sqlx::query_as::<_, TrustedClient>(
+        "SELECT rowid AS id, label, created_at, last_used_at FROM mcp_trusted_clients
+         ORDER BY created_at DESC, rowid DESC",
+    )
+    .fetch_all(pool)
+    .await?)
+}
+
+/// Revoke one trusted client; false when it was already gone
+pub async fn forget(pool: &DbPool, id: i64) -> Result<bool, DatabaseError> {
+    let result = sqlx::query("DELETE FROM mcp_trusted_clients WHERE rowid = ?")
+        .bind(id)
+        .execute(pool)
         .await?;
-    Ok(row.0)
+    Ok(result.rows_affected() > 0)
 }
 
 #[cfg(test)]
@@ -79,11 +99,11 @@ mod tests {
 
         assert!(verify(&pool, "hash-a").await.unwrap());
         assert!(!verify(&pool, "hash-b").await.unwrap());
-        assert_eq!(count(&pool).await.unwrap(), 1);
+        assert_eq!(list(&pool).await.unwrap().len(), 1);
     }
 
     /// A token unused for 90 days no longer verifies
-    /// (PRODUCT_DESIGN.md > MCP connection trust)
+    /// (PRODUCT_DESIGN.md > MCP Server)
     #[tokio::test]
     async fn a_token_unused_for_90_days_expires() {
         let pool = memory_pool().await;
@@ -98,6 +118,43 @@ mod tests {
         assert!(!verify(&pool, "old").await.unwrap());
     }
 
+    /// Settings lists each client with its name and dates, never its token hash
+    #[tokio::test]
+    async fn lists_each_client_with_name_and_dates() {
+        let pool = memory_pool().await;
+        trust(&pool, "hash-a", "one").await.unwrap();
+        trust(&pool, "hash-b", "two").await.unwrap();
+
+        let clients = list(&pool).await.unwrap();
+        let labels: Vec<&str> = clients.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(labels.len(), 2);
+        assert!(labels.contains(&"one") && labels.contains(&"two"));
+        assert!(clients
+            .iter()
+            .all(|c| c.created_at > 0 && c.last_used_at > 0));
+        let json = serde_json::to_string(&clients).unwrap();
+        assert!(!json.contains("hash-a"), "the token hash reached the list");
+    }
+
+    /// Forgetting one client revokes its token and leaves the others
+    #[tokio::test]
+    async fn forgetting_one_client_leaves_the_others() {
+        let pool = memory_pool().await;
+        trust(&pool, "hash-a", "one").await.unwrap();
+        trust(&pool, "hash-b", "two").await.unwrap();
+        let one = list(&pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|c| c.label == "one")
+            .unwrap();
+
+        assert!(forget(&pool, one.id).await.unwrap());
+        assert!(!verify(&pool, "hash-a").await.unwrap());
+        assert!(verify(&pool, "hash-b").await.unwrap());
+        assert!(!forget(&pool, one.id).await.unwrap());
+    }
+
     #[tokio::test]
     async fn clear_revokes_all_trust() {
         let pool = memory_pool().await;
@@ -106,6 +163,6 @@ mod tests {
 
         assert_eq!(clear(&pool).await.unwrap(), 2);
         assert!(!verify(&pool, "hash-a").await.unwrap());
-        assert_eq!(count(&pool).await.unwrap(), 0);
+        assert!(list(&pool).await.unwrap().is_empty());
     }
 }

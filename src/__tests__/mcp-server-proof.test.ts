@@ -9,12 +9,13 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { ClientHandshake, parseServerFile, serverProof } from '../../packages/nodus-mcp-server/src/connection'
+import { ClientHandshake, clientProof, parseServerFile, serverProof } from '../../packages/nodus-mcp-server/src/connection'
 
 /** The same vector the Rust side asserts, so both compute one proof */
 const SECRET = 'abc'
 const NONCE = 'xyz'
 const PROOF = '1282c93310045f22506caec3c92f2680c6cb35118b3108629ad860117c562168'
+const CLIENT_PROOF = '9143bcdb564d7126a4b7acef258616230e518c93557c9c983add06b0eac890b6'
 
 describe('the server proof', () => {
   it('is the SHA-256 of secret and nonce, as Nodus computes it', () => {
@@ -43,6 +44,31 @@ describe('the client handshake', () => {
     const handshake = new ClientHandshake(SECRET, NONCE)
     expect(handshake.onProof(message)).toBe('refused')
     expect(handshake.verified).toBe(false)
+  })
+})
+
+describe('the client proof', () => {
+  // The client proves it runs under the user's account, so a process of
+  // another account cannot even ask for approval (PRODUCT_DESIGN.md > MCP Server)
+  it('is the SHA-256 of the prefix, secret and challenge, as Nodus checks it', () => {
+    expect(clientProof(SECRET, 'xyz')).toBe(CLIENT_PROOF)
+  })
+
+  it('answers the challenge the server sent with its proof', () => {
+    const handshake = new ClientHandshake(SECRET, NONCE)
+    handshake.onProof({ id: 'prove_server', result: { proof: PROOF, challenge: 'xyz' } })
+    expect(handshake.authenticateRequest('a-token')).toEqual({
+      jsonrpc: '2.0',
+      id: 'authenticate',
+      method: 'authenticate',
+      params: { label: 'nodus-mcp-server', token: 'a-token', client_proof: CLIENT_PROOF },
+    })
+  })
+
+  it('sends no token and no proof to a server that has not proven itself', () => {
+    const handshake = new ClientHandshake(SECRET, NONCE)
+    handshake.onProof({ id: 'prove_server', result: { proof: '0'.repeat(64), challenge: 'xyz' } })
+    expect(handshake.authenticateRequest('a-token')).toBeNull()
   })
 })
 

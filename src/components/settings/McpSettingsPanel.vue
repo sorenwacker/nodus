@@ -9,26 +9,48 @@ import { computed, onMounted, inject, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { invoke } from '../../lib/tauri'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
-// Trusted clients (persisted approvals)
-const trustedCount = ref(0)
+// Trusted clients (persisted approvals), each revocable alone
+// (PRODUCT_DESIGN.md > MCP Server)
+interface TrustedClient {
+  id: number
+  label: string
+  created_at: number
+  last_used_at: number
+}
+const trustedClients = ref<TrustedClient[]>([])
 
-async function refreshTrustedCount() {
+async function refreshTrustedClients() {
   try {
-    trustedCount.value = await invoke<number>('get_mcp_trusted_count')
+    const clients = await invoke<TrustedClient[]>('list_mcp_trusted_clients')
+    trustedClients.value = Array.isArray(clients) ? clients : []
   } catch {
-    trustedCount.value = 0
+    trustedClients.value = []
+  }
+}
+
+async function forgetTrustedClient(id: number) {
+  try {
+    await invoke<boolean>('forget_mcp_trusted_client', { id })
+    await refreshTrustedClients()
+  } catch (e) {
+    console.error('[McpSettings] Failed to forget trusted client:', e)
   }
 }
 
 async function forgetTrustedClients() {
   try {
     await invoke<number>('forget_mcp_trusted_clients')
-    await refreshTrustedCount()
+    await refreshTrustedClients()
   } catch (e) {
     console.error('[McpSettings] Failed to forget trusted clients:', e)
   }
+}
+
+/** A stored Unix time as a date and time in the interface language */
+function formatTime(seconds: number): string {
+  return new Date(seconds * 1000).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 // Inject shared MCP state from App.vue
@@ -53,7 +75,7 @@ const error = computed(() => localError.value ?? mcpError?.value ?? null)
 const MCP_ENABLED_KEY = 'nodus-mcp-enabled'
 
 onMounted(async () => {
-  refreshTrustedCount()
+  refreshTrustedClients()
   // Sync state with backend
   if (mcpGetStatus && mcpRunning) {
     try {
@@ -140,15 +162,26 @@ const configSnippet = `{
     <div class="setting-group">
       <div class="status-row">
         <span class="status-label">{{ t('mcp.trustedClients') }}:</span>
-        <span class="status-value">{{ trustedCount }}</span>
+        <span class="status-value">{{ trustedClients.length }}</span>
         <button
-          v-if="trustedCount > 0"
+          v-if="trustedClients.length > 0"
           class="forget-btn"
           @click="forgetTrustedClients"
         >
           {{ t('mcp.forgetTrusted') }}
         </button>
       </div>
+      <ul v-if="trustedClients.length > 0" class="trusted-list">
+        <li v-for="client in trustedClients" :key="client.id" class="trusted-client">
+          <span class="trusted-label">{{ client.label || 'MCP client' }}</span>
+          <span class="trusted-approved">{{ t('mcp.trustedApproved', { date: formatTime(client.created_at) }) }}</span>
+          <span class="trusted-last-used">{{ t('mcp.trustedLastUsed', { date: formatTime(client.last_used_at) }) }}</span>
+          <button class="forget-btn forget-one" @click="forgetTrustedClient(client.id)">
+            {{ t('mcp.forgetOne') }}
+          </button>
+        </li>
+      </ul>
+      <span v-else class="hint">{{ t('mcp.noTrustedClients') }}</span>
       <span class="hint">{{ t('mcp.trustedHint') }}</span>
     </div>
   </div>
@@ -198,6 +231,43 @@ const configSnippet = `{
   background: var(--bg-elevated);
   border: 1px solid var(--border-default);
   border-radius: 8px;
+}
+
+.trusted-list {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trusted-client {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--border-node);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.trusted-label {
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.trusted-approved,
+.trusted-last-used {
+  grid-column: 1;
+  color: var(--text-secondary, var(--text-main));
+  opacity: 0.8;
+}
+
+.trusted-client .forget-one {
+  grid-column: 2;
+  grid-row: 1 / span 3;
 }
 
 .forget-btn {

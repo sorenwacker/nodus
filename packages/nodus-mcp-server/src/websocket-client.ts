@@ -297,15 +297,9 @@ export class NodusWebSocketClient {
    * previously approved client skips the in-app approval prompt
    */
   private authenticate(): void {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.handshake?.verified) return
-    const token = loadTrustToken()
-    const request: JsonRpcRequest = {
-      jsonrpc: '2.0',
-      id: 'authenticate',
-      method: 'authenticate',
-      params: { label: 'nodus-mcp-server', ...(token ? { token } : {}) },
-    }
-    this.ws.send(JSON.stringify(request))
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return
+    const request = this.handshake?.authenticateRequest(loadTrustToken())
+    if (request) this.ws.send(JSON.stringify(request))
   }
 
   /**
