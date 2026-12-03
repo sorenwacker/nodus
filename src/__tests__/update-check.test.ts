@@ -108,12 +108,29 @@ describe('update check', () => {
 
 describe('the updater plugin', () => {
   const read = (path: string) => readFileSync(resolve(__dirname, '../..', path), 'utf8')
+  const registered = () => /tauri_plugin_updater/.test(read('src-tauri/src/main.rs'))
 
   it('is not registered while no signing key exists', () => {
     const conf = JSON.parse(read('src-tauri/tauri.conf.json')) as { plugins?: { updater?: { pubkey?: string } } }
-    const main = read('src-tauri/src/main.rs')
-    const registered = /tauri_plugin_updater/.test(main)
     const keyed = Boolean(conf.plugins?.updater?.pubkey)
-    expect(registered && !keyed, 'the updater is registered with no public key').toBe(false)
+    expect(registered() && !keyed, 'the updater is registered with no public key').toBe(false)
+  })
+
+  it('leaves no updater configuration in place while the app registers none', () => {
+    if (registered()) return
+    const conf = JSON.parse(read('src-tauri/tauri.conf.json')) as {
+      plugins?: { updater?: unknown }
+      bundle?: { createUpdaterArtifacts?: boolean }
+    }
+    expect(conf.plugins?.updater, 'tauri.conf.json configures an updater').toBeUndefined()
+    expect(conf.bundle?.createUpdaterArtifacts, 'tauri.conf.json builds updater artifacts').toBeUndefined()
+  })
+
+  it('gives the release build no update-signing key and publishes no update manifest while the app registers none', () => {
+    // A key handed to a build that does not use it is exposure without purpose
+    if (registered()) return
+    const release = read('.github/workflows/release.yml')
+    expect(release).not.toMatch(/TAURI_SIGNING_PRIVATE_KEY/)
+    expect(release).not.toMatch(/latest\.json/)
   })
 })

@@ -30,20 +30,3 @@ describe('version consistency', () => {
     expect(changelog).toContain(`## [${pkg}]`)
   })
 })
-
-describe('updater configuration', () => {
-  it('never declares a public key it has no private key for', () => {
-    // A placeholder key makes Tauri demand the private key and fail the build
-    const conf = JSON.parse(
-      readFileSync(resolve(ROOT, 'src-tauri/tauri.conf.json'), 'utf-8')
-    )
-    const pubkey: string = conf.plugins?.updater?.pubkey ?? ''
-    const artifacts: boolean = conf.bundle?.createUpdaterArtifacts ?? false
-
-    expect(pubkey).not.toMatch(/REPLACE|PLACEHOLDER|TODO/i)
-    // Artifacts are signed, so they require a real key to exist
-    if (artifacts) {
-      expect(pubkey.length).toBeGreaterThan(20)
-    }
-  })
-})
