@@ -6,6 +6,7 @@ All notable changes to Nodus are documented in this file.
 
 ### Changed
 - The update notice opens the new release's download page instead of offering to install it. Nodus asks GitHub's list of this repository's releases for a version above the installed one, and offers release candidates only to someone running a release candidate. The built-in updater it replaces had no signing key configured, so it could never install an update
+- Releases no longer hand an update-signing key to the build or publish an update manifest, since the app has no updater to use either
 
 ### Security
 - API keys - those of the LLM providers, the web search service and Zotero - are kept in the system's credential store (macOS Keychain, Windows Credential Manager, Secret Service on Linux) instead of the webview's `localStorage`, a plain file that backups and synchronised home folders carried with them. Keys saved by an earlier version are moved at the first start and removed from `localStorage` once the store holds them. Where no credential store can be reached, Settings says so and a key entered is kept only until Nodus closes

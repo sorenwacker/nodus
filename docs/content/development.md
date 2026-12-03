@@ -141,32 +141,11 @@ to `glib` 0.20.
 
 ## Release signing
 
-Two independent signatures matter, and neither is configured in this repository
-because both require credentials the maintainer holds.
+Two kinds of signing apply to releases. Neither is configured in this repository, because both need credentials only the maintainer holds.
 
-### Update signatures (required for auto-update)
+### In-place updates (not configured)
 
-The updater refuses any payload whose signature does not verify, so the release
-pipeline needs a keypair:
-
-1. `npm run tauri signer generate -- -w ~/.nodus-updater.key`
-2. Put the **public** key in `src-tauri/tauri.conf.json` under
-   `plugins.updater.pubkey`, replacing the placeholder.
-3. Add the **private** key and its password as the repository secrets
-   `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
-
-Until the keypair exists, `bundle.createUpdaterArtifacts` stays `false` and
-`plugins.updater.pubkey` stays empty. A placeholder public key is worse than no
-key: Tauri finds it, demands the matching private key, and fails the build.
-Set both when you add the key:
-
-- `bundle.createUpdaterArtifacts` to `true`
-- `plugins.updater.pubkey` to the generated public key
-
-The release then publishes a signed `latest.json`; without them it publishes
-installers only. The app currently checks for updates through the GitHub
-releases API and links to the release page; with signing in place the updater
-plugin can be registered again to install in place (PRODUCT_DESIGN.md > Updates).
+The app has no updater. It checks the GitHub releases API and links to the release page (PRODUCT_DESIGN.md > Updates), so the release publishes no update manifest and its build receives no update-signing key. Installing updates in place would take three changes made together: a signing keypair whose private key is a release secret, the Tauri updater plugin registered with the matching public key, and a release step that publishes the signed manifest. A gate test (`src/__tests__/update-check.test.ts`) fails when the release workflow or `tauri.conf.json` prepares for an updater the app does not register.
 
 ### Distribution signatures (removes the install warnings)
 
