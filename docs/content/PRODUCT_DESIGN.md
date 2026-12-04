@@ -2195,7 +2195,7 @@ A gate test fails when the interface writes a key to `localStorage`.
 
 ### Inline styles in notes
 
-**Required behavior:** a note's inline styles format its text and cannot place anything over the window. Notes arrive from imported vaults, MCP clients, agents and Zotero, so their HTML is untrusted, and the sanitiser keeps the `style` attribute for colours and emphasis. A style is reduced to text properties - `color`, `background-color`, `font-weight`, `font-style`, `font-size`, `text-decoration`, `text-align`, `vertical-align` - and every other property is dropped. Until this rule a note could carry `position: fixed` with a large `z-index`, cover the whole window with an invisible link so that any click opened a site of its choosing, or draw an imitation of an app dialog over the real one.
+**Required behavior:** a note's inline styles format its text and cannot place anything over the window. Notes arrive from imported vaults, MCP clients, agents and Zotero, so their HTML is untrusted, and the sanitiser keeps the `style` attribute for colours and emphasis. A style is reduced to text properties - `color`, `background-color`, `font-weight`, `font-style`, `font-size`, `text-decoration`, `text-align`, `vertical-align` - and every other property is dropped. Until this rule a note could carry `position: fixed` with a large `z-index`, cover the whole window with an invisible link so that any click opened a site of its choosing, or draw an imitation of an app dialog over the real one. When the sanitiser returns no result, the note renders empty; its unsanitised HTML is never shown in its place.
 
 ### Dependency advisories
 
