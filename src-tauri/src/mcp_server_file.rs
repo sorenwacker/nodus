@@ -126,16 +126,24 @@ mod tests {
 
     #[test]
     fn accepts_only_the_right_client_proof() {
-        let right = client_proof("abc", "xyz");
-        assert!(client_proof_matches("abc", "xyz", &right));
-        assert!(!client_proof_matches("abc", "other", &right));
-        assert!(!client_proof_matches("abc", "xyz", ""));
+        let secret = uuid::Uuid::new_v4().simple().to_string();
+        let challenge = uuid::Uuid::new_v4().simple().to_string();
+        let other = uuid::Uuid::new_v4().simple().to_string();
+        let right = client_proof(&secret, &challenge);
+        assert!(client_proof_matches(&secret, &challenge, &right));
+        assert!(!client_proof_matches(&secret, &other, &right));
+        assert!(!client_proof_matches(&secret, &challenge, ""));
         // The server's own answer to a nonce is never a client proof
-        assert!(!client_proof_matches("abc", "xyz", &proof("abc", "xyz")));
         assert!(!client_proof_matches(
-            "abc",
-            "xyz",
-            &proof("abc", "client:abc:xyz")
+            &secret,
+            &challenge,
+            &proof(&secret, &challenge)
+        ));
+        let reflected = format!("client:{}:{}", secret, challenge);
+        assert!(!client_proof_matches(
+            &secret,
+            &challenge,
+            &proof(&secret, &reflected)
         ));
     }
 
