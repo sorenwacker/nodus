@@ -4,17 +4,15 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
-### Security
-- A note renders empty when the HTML sanitiser returns no result, instead of failing; DOMPurify 3.5 may return none
-- DOMPurify is updated to 3.5.1, past two advisories in its `SAFE_FOR_TEMPLATES` option (high and moderate). Nodus does not set that option, but the release gate fails on any advisory against a run-time package
-
-## [1.7.0-rc.5] - 2026-12-04
+## [1.7.0-rc.6] - 2026-12-04
 
 ### Changed
 - The update notice opens the new release's download page instead of offering to install it. Nodus asks GitHub's list of this repository's releases for a version above the installed one, and offers release candidates only to someone running a release candidate. The built-in updater it replaces had no signing key configured, so it could never install an update
 - Releases no longer hand an update-signing key to the build or publish an update manifest, since the app has no updater to use either
 
 ### Security
+- A note renders empty when the HTML sanitiser returns no result, instead of failing; DOMPurify 3.5 may return none
+- DOMPurify is updated to 3.5.1, past two advisories in its `SAFE_FOR_TEMPLATES` option (high and moderate). Nodus does not set that option, but the release gate fails on any advisory against a run-time package
 - An MCP client must prove it can read `~/.nodus/mcp-server.json`, readable only by the user's account, before Nodus shows the approval prompt, so a process of another account on the same machine can no longer ask for access. Settings > Integrations lists each trusted client with when it was approved and last connected, and can forget one without the others
 - API keys - those of the LLM providers, the web search service and Zotero - are kept in the system's credential store (macOS Keychain, Windows Credential Manager, Secret Service on Linux) instead of the webview's `localStorage`, a plain file that backups and synchronised home folders carried with them. Keys saved by an earlier version are moved at the first start and removed from `localStorage` once the store holds them. Where no credential store can be reached, Settings says so and a key entered is kept only until Nodus closes
 - A vault folder is accepted only when it was chosen in Nodus's own folder dialog or is already a vault of a workspace; the file-system root and the home folder are refused. The webview could name any folder for watching, importing or syncing
