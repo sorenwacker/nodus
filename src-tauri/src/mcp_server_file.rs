@@ -2,7 +2,8 @@
 //! server listens on and a secret fresh for each start. Only the user's account
 //! can read it, so a client that proves the server knows the secret knows it is
 //! talking to this Nodus rather than to whatever holds a port
-//! (PRODUCT_DESIGN.md > Finding Nodus).
+//! (PRODUCT_DESIGN.md > Finding Nodus). The client proves the same in turn, so a
+//! process of another account cannot ask for approval (PRODUCT_DESIGN.md > MCP Server).
 
 use std::path::{Path, PathBuf};
 
@@ -81,6 +82,26 @@ pub fn proof(secret: &str, nonce: &str) -> String {
     crate::checksum::compute_string(&format!("{}:{}", secret, nonce))
 }
 
+/// What a client answers the server's challenge with: SHA-256 of
+/// `client:<secret>:<challenge>`, hex-encoded. The prefix cannot begin a
+/// server proof, which begins with the hexadecimal secret, so no answer the
+/// server gives to a nonce is ever a client proof (PRODUCT_DESIGN.md > MCP Server).
+pub fn client_proof(secret: &str, challenge: &str) -> String {
+    crate::checksum::compute_string(&format!("client:{}:{}", secret, challenge))
+}
+
+/// Whether `given` is the client proof for this challenge, compared in
+/// constant time
+pub fn client_proof_matches(secret: &str, challenge: &str, given: &str) -> bool {
+    let expected = client_proof(secret, challenge);
+    expected.len() == given.len()
+        && expected
+            .bytes()
+            .zip(given.bytes())
+            .fold(0u8, |diff, (a, b)| diff | (a ^ b))
+            == 0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,6 +113,38 @@ mod tests {
             proof("abc", "xyz"),
             "1282c93310045f22506caec3c92f2680c6cb35118b3108629ad860117c562168"
         );
+    }
+
+    /// The same vector the client's test asserts (PRODUCT_DESIGN.md > MCP Server)
+    #[test]
+    fn client_proof_is_the_sha256_of_prefix_secret_and_challenge() {
+        assert_eq!(
+            client_proof("abc", "xyz"),
+            "9143bcdb564d7126a4b7acef258616230e518c93557c9c983add06b0eac890b6"
+        );
+    }
+
+    #[test]
+    fn accepts_only_the_right_client_proof() {
+        let secret = uuid::Uuid::new_v4().simple().to_string();
+        let challenge = uuid::Uuid::new_v4().simple().to_string();
+        let other = uuid::Uuid::new_v4().simple().to_string();
+        let right = client_proof(&secret, &challenge);
+        assert!(client_proof_matches(&secret, &challenge, &right));
+        assert!(!client_proof_matches(&secret, &other, &right));
+        assert!(!client_proof_matches(&secret, &challenge, ""));
+        // The server's own answer to a nonce is never a client proof
+        assert!(!client_proof_matches(
+            &secret,
+            &challenge,
+            &proof(&secret, &challenge)
+        ));
+        let reflected = format!("client:{}:{}", secret, challenge);
+        assert!(!client_proof_matches(
+            &secret,
+            &challenge,
+            &proof(&secret, &reflected)
+        ));
     }
 
     #[test]

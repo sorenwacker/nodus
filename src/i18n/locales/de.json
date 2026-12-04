@@ -803,8 +803,12 @@
     "status": "Status",
     "stopped": "Angehalten",
     "trustedClients": "Vertraute Programme",
-    "trustedHint": "Zugelassene Verbindungen werden gespeichert und verbinden sich ohne Rückfrage erneut. Entfernen widerruft alle gespeicherten Freigaben.",
-    "warningMessage": "Lassen Sie nur Verbindungen von Werkzeugen zu, denen Sie vertrauen. Das verbundene Werkzeug kann Knoten lesen, erstellen, ändern und löschen."
+    "trustedHint": "Bestätigte Clients verbinden sich ohne Nachfrage erneut. Einen Client zu vergessen widerruft sein Token; er wird erneut um Bestätigung gebeten.",
+    "warningMessage": "Lassen Sie nur Verbindungen von Werkzeugen zu, denen Sie vertrauen. Das verbundene Werkzeug kann Knoten lesen, erstellen, ändern und löschen.",
+    "trustedApproved": "bestätigt {date}",
+    "trustedLastUsed": "zuletzt verbunden {date}",
+    "forgetOne": "Vergessen",
+    "noTrustedClients": "Keine vertrauenswürdigen Clients"
   },
   "contextMenu": {
     "pin": "Position anheften",

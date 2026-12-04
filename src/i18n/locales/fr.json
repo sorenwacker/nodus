@@ -803,8 +803,12 @@
     "status": "État",
     "stopped": "Arrêté",
     "trustedClients": "Clients approuvés",
-    "trustedHint": "Les connexions autorisées sont mémorisées et se reconnectent sans confirmation. Les oublier révoque toutes les autorisations enregistrées.",
-    "warningMessage": "N’autorisez que les outils auxquels vous faites confiance. L’outil connecté pourra lire, créer, modifier et supprimer des nœuds."
+    "trustedHint": "Les clients approuvés se reconnectent sans demande. Oublier un client révoque son jeton ; son approbation sera de nouveau demandée.",
+    "warningMessage": "N’autorisez que les outils auxquels vous faites confiance. L’outil connecté pourra lire, créer, modifier et supprimer des nœuds.",
+    "trustedApproved": "approuvé {date}",
+    "trustedLastUsed": "dernière connexion {date}",
+    "forgetOne": "Oublier",
+    "noTrustedClients": "Aucun client de confiance"
   },
   "contextMenu": {
     "pin": "Épingler la position",

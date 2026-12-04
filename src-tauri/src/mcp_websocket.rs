@@ -33,6 +33,11 @@ pub struct McpConnection {
     pub label: String,
     /// Whether the approval prompt has been shown for this connection
     pub prompt_requested: bool,
+    /// Random, fresh for this connection; the client proves it can read the
+    /// server file by hashing it with the secret (PRODUCT_DESIGN.md > MCP Server)
+    pub challenge: String,
+    /// Whether the client has proven it runs under the user's account
+    pub proven: bool,
 }
 
 impl McpConnection {
@@ -344,6 +349,26 @@ fn generate_trust_token() -> String {
     )
 }
 
+/// Whether a connection may show the approval prompt now: only a pending
+/// client that has proven it runs under the user's account, and only once
+fn may_prompt(conn: &McpConnection) -> bool {
+    conn.state == ConnectionState::PendingApproval && conn.proven && !conn.prompt_requested
+}
+
+/// Whether the `client_proof` in an `authenticate` request answers this
+/// connection's challenge (PRODUCT_DESIGN.md > MCP Server)
+fn client_proven(secret: Option<&str>, conn: &McpConnection, params: &serde_json::Value) -> bool {
+    let Some(secret) = secret else {
+        return false;
+    };
+    params
+        .get("client_proof")
+        .and_then(|p| p.as_str())
+        .is_some_and(|given| {
+            crate::mcp_server_file::client_proof_matches(secret, &conn.challenge, given)
+        })
+}
+
 /// Emit the approval prompt for a pending connection, once
 async fn request_prompt(
     state: &Arc<McpServerState>,
@@ -355,7 +380,7 @@ async fn request_prompt(
     let Some(conn) = connections.get_mut(connection_id) else {
         return;
     };
-    if conn.state != ConnectionState::PendingApproval || conn.prompt_requested {
+    if !may_prompt(conn) {
         return;
     }
     conn.prompt_requested = true;
@@ -402,12 +427,13 @@ pub async fn get_pending_connections(state: Arc<McpServerState>) -> Vec<String> 
         .collect()
 }
 
-/// Answer a client's `prove_server` nonce with the proof of the secret.
-/// Allowed before approval: it reveals nothing about the secret
-/// (PRODUCT_DESIGN.md > Finding Nodus).
+/// Answer a client's `prove_server` nonce with the proof of the secret, and
+/// send the connection's challenge for the client's own proof. Allowed before
+/// approval: it reveals nothing about the secret (PRODUCT_DESIGN.md > Finding Nodus).
 fn prove_response(
     id: Option<serde_json::Value>,
     secret: Option<&str>,
+    challenge: &str,
     params: &serde_json::Value,
 ) -> JsonRpcResponse {
     let Some(nonce) = params
@@ -424,7 +450,10 @@ fn prove_response(
     match secret {
         Some(secret) => JsonRpcResponse::success(
             id,
-            serde_json::json!({ "proof": crate::mcp_server_file::proof(secret, nonce) }),
+            serde_json::json!({
+                "proof": crate::mcp_server_file::proof(secret, nonce),
+                "challenge": challenge,
+            }),
         ),
         None => JsonRpcResponse::error(id, INTERNAL_ERROR, "Server secret not set"),
     }
@@ -478,8 +507,9 @@ async fn handle_connection(
     // Create channel for sending messages to this connection
     let (tx, mut rx) = mpsc::unbounded_channel::<Message>();
 
-    // All connections start pending; a client with a valid trust token
-    // authenticates silently, anything else gets the approval prompt
+    // All connections start pending. A client first proves it can read the
+    // server file; then a valid trust token approves it silently, and
+    // without one it gets the approval prompt
     println!("[MCP] New connection {} pending", connection_id);
 
     // Register connection
@@ -493,24 +523,15 @@ async fn handle_connection(
                 sender: tx,
                 label: String::new(),
                 prompt_requested: false,
+                challenge: generate_trust_token(),
+                proven: false,
             },
         );
     }
 
-    // Grace period: give the client a moment to authenticate with a trust
-    // token before showing the approval prompt (also covers clients that
-    // never authenticate: they get the prompt after the delay)
+    // No prompt is shown until the client has proven it runs under the
+    // user's account; a client that never proves it is never shown
     let peer_addr_str = peer_addr.map(|a| a.to_string());
-    {
-        let state = state.clone();
-        let app_handle = app_handle.clone();
-        let connection_id = connection_id.clone();
-        let peer_addr_str = peer_addr_str.clone();
-        tokio::spawn(async move {
-            tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
-            request_prompt(&state, &app_handle, &connection_id, peer_addr_str).await;
-        });
-    }
 
     // Spawn task to forward outgoing messages
     let conn_id_out = connection_id.clone();
@@ -545,7 +566,37 @@ async fn handle_connection(
                             // Before approval, a client may authenticate with
                             // a previously issued trust token or check status;
                             // anything else surfaces the approval prompt
-                            let response = if request.method == "authenticate" {
+                            let proven = if request.method == "authenticate" {
+                                let secret = state.secret.read().await.clone();
+                                let mut connections = state.connections.write().await;
+                                connections.get_mut(&connection_id).is_some_and(|conn| {
+                                    conn.proven = conn.proven
+                                        || client_proven(secret.as_deref(), conn, &request.params);
+                                    conn.proven
+                                })
+                            } else {
+                                false
+                            };
+                            let response = if request.method == "authenticate" && !proven {
+                                // Refused without a prompt: whoever cannot
+                                // read the server file cannot ask the user.
+                                // The socket stays open, as on a rejection,
+                                // so the client does not reconnect in a loop.
+                                if let Some(conn) =
+                                    state.connections.write().await.get_mut(&connection_id)
+                                {
+                                    conn.state = ConnectionState::Rejected;
+                                }
+                                println!(
+                                    "[MCP] Connection {} refused: no client proof",
+                                    connection_id
+                                );
+                                JsonRpcResponse::error(
+                                    None,
+                                    NOT_APPROVED,
+                                    "Nodus refused this connection: the client did not prove it runs under this user's account. Update nodus-mcp-server.",
+                                )
+                            } else if request.method == "authenticate" {
                                 let token = request.params.get("token").and_then(|t| t.as_str());
                                 let label = request
                                     .params
@@ -599,9 +650,17 @@ async fn handle_connection(
                                 }
                             } else if request.method == "prove_server" {
                                 let secret = state.secret.read().await.clone();
+                                let challenge = state
+                                    .connections
+                                    .read()
+                                    .await
+                                    .get(&connection_id)
+                                    .map(|c| c.challenge.clone())
+                                    .unwrap_or_default();
                                 prove_response(
                                     request.id.clone(),
                                     secret.as_deref(),
+                                    &challenge,
                                     &request.params,
                                 )
                             } else if request.method == "get_status" {
@@ -733,23 +792,87 @@ mod tests {
     }
 
     #[test]
-    fn proves_the_secret_for_a_nonce() {
+    fn proves_the_secret_for_a_nonce_and_sends_the_challenge() {
         let nonce = "n".repeat(32);
         let response = prove_response(
             Some(serde_json::json!("prove_server")),
             Some("abc"),
+            "the-challenge",
             &serde_json::json!({ "nonce": nonce }),
         );
+        let result = response.result.unwrap();
         assert_eq!(
-            response.result.unwrap()["proof"],
+            result["proof"],
             crate::mcp_server_file::proof("abc", &nonce)
         );
+        assert_eq!(result["challenge"], "the-challenge");
     }
 
     #[test]
     fn refuses_a_nonce_too_short_to_matter() {
-        let response = prove_response(None, Some("abc"), &serde_json::json!({ "nonce": "x" }));
+        let response = prove_response(
+            None,
+            Some("abc"),
+            "the-challenge",
+            &serde_json::json!({ "nonce": "x" }),
+        );
         assert!(response.error.is_some());
+    }
+
+    /// The client proof's `client:` prefix cannot occur in a server proof
+    /// only while the secret is hexadecimal (PRODUCT_DESIGN.md > MCP Server)
+    #[test]
+    fn secrets_and_challenges_are_hexadecimal() {
+        let token = generate_trust_token();
+        assert_eq!(token.len(), 64);
+        assert!(token.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    fn connection(proven: bool) -> McpConnection {
+        let (sender, _receiver) = mpsc::unbounded_channel();
+        McpConnection {
+            id: "c".to_string(),
+            state: ConnectionState::PendingApproval,
+            sender,
+            label: String::new(),
+            prompt_requested: false,
+            challenge: generate_trust_token(),
+            proven,
+        }
+    }
+
+    /// A client that has not proven it runs under the user's account never
+    /// reaches the approval prompt (PRODUCT_DESIGN.md > MCP Server)
+    #[test]
+    fn only_a_proven_client_reaches_the_prompt() {
+        assert!(!may_prompt(&connection(false)));
+        assert!(may_prompt(&connection(true)));
+
+        let mut asked = connection(true);
+        asked.prompt_requested = true;
+        assert!(!may_prompt(&asked), "the prompt was shown twice");
+    }
+
+    #[test]
+    fn judges_the_client_proof_against_its_own_challenge() {
+        let conn = connection(false);
+        let right = crate::mcp_server_file::client_proof("abc", &conn.challenge);
+        assert!(client_proven(
+            Some("abc"),
+            &conn,
+            &serde_json::json!({ "client_proof": right })
+        ));
+        assert!(!client_proven(Some("abc"), &conn, &serde_json::json!({})));
+        assert!(!client_proven(
+            Some("abc"),
+            &conn,
+            &serde_json::json!({ "client_proof": crate::mcp_server_file::client_proof("abc", "other") })
+        ));
+        assert!(!client_proven(
+            None,
+            &conn,
+            &serde_json::json!({ "client_proof": right })
+        ));
     }
 
     #[test]

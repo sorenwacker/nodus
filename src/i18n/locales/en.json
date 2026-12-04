@@ -737,7 +737,11 @@
     "configHint": "Add this to your Claude Desktop config:",
     "trustedClients": "Trusted clients",
     "forgetTrusted": "Forget all",
-    "trustedHint": "Approved connections are remembered and reconnect without a prompt. Forgetting revokes all stored trust tokens."
+    "trustedHint": "Approved clients reconnect without a prompt. Forgetting a client revokes its token; it is asked for approval again.",
+    "trustedApproved": "approved {date}",
+    "trustedLastUsed": "last connected {date}",
+    "forgetOne": "Forget",
+    "noTrustedClients": "No trusted clients"
   },
   "updates": {
     "available": "Nodus {version} is available",

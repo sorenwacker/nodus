@@ -803,8 +803,12 @@
     "status": "Estado",
     "stopped": "Detenido",
     "trustedClients": "Clientes de confianza",
-    "trustedHint": "Las conexiones aprobadas se recuerdan y se reconectan sin preguntar. Olvidarlas revoca todos los permisos guardados.",
-    "warningMessage": "Aprueba solo conexiones de herramientas en las que confíes. La herramienta conectada podrá leer, crear, actualizar y eliminar nodos."
+    "trustedHint": "Los clientes aprobados se vuelven a conectar sin preguntar. Olvidar un cliente revoca su token; se le pedirá aprobación de nuevo.",
+    "warningMessage": "Aprueba solo conexiones de herramientas en las que confíes. La herramienta conectada podrá leer, crear, actualizar y eliminar nodos.",
+    "trustedApproved": "aprobado {date}",
+    "trustedLastUsed": "última conexión {date}",
+    "forgetOne": "Olvidar",
+    "noTrustedClients": "No hay clientes de confianza"
   },
   "contextMenu": {
     "pin": "Fijar posición",
