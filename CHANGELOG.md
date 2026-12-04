@@ -4,6 +4,8 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+## [1.7.0-rc.5] - 2026-12-04
+
 ### Changed
 - The update notice opens the new release's download page instead of offering to install it. Nodus asks GitHub's list of this repository's releases for a version above the installed one, and offers release candidates only to someone running a release candidate. The built-in updater it replaces had no signing key configured, so it could never install an update
 - Releases no longer hand an update-signing key to the build or publish an update manifest, since the app has no updater to use either
