@@ -6,7 +6,8 @@
  * worth anything if it is tested: a note is a file on disk, and an imported
  * vault can contain anything.
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import DOMPurify from 'dompurify'
 import { renderMarkdown } from '../services/MarkdownRenderService'
 import { sanitizeHtml, sanitizeSvg, escapeText } from '../lib/sanitize'
 
@@ -63,5 +64,19 @@ describe('sanitize helpers', () => {
 
   it('escapeText neutralises markup entirely', () => {
     expect(escapeText('<script>x</script>')).not.toMatch(/<script/i)
+  })
+})
+
+describe('a sanitiser that returns nothing', () => {
+  // DOMPurify may return null for a DOM fragment; the note then renders
+  // empty rather than failing or showing its unsanitised HTML
+  // (PRODUCT_DESIGN.md > Inline styles in notes)
+  it('renders empty', () => {
+    const spy = vi.spyOn(DOMPurify, 'sanitize').mockReturnValue(null as never)
+    try {
+      expect(sanitizeHtml('<b>text</b>')).toBe('')
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

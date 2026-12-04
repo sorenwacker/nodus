@@ -4,6 +4,10 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Security
+- A note renders empty when the HTML sanitiser returns no result, instead of failing; DOMPurify 3.5 may return none
+- DOMPurify is updated to 3.5.1, past two advisories in its `SAFE_FOR_TEMPLATES` option (high and moderate). Nodus does not set that option, but the release gate fails on any advisory against a run-time package
+
 ## [1.7.0-rc.5] - 2026-12-04
 
 ### Changed

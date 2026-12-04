@@ -134,6 +134,8 @@ function keepTextStyles(root: DocumentFragment): void {
  */
 export function sanitizeHtml(html: string): string {
   const fragment = DOMPurify.sanitize(html, { ...htmlConfig, RETURN_DOM_FRAGMENT: true })
+  // No result renders nothing, never the unsanitised input
+  if (!fragment) return ''
   keepTextStyles(fragment)
   const container = document.createElement('div')
   container.appendChild(fragment)
