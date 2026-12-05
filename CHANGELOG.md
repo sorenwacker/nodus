@@ -4,6 +4,9 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Release candidates publish `SHA256SUMS.txt` too. The checksums job was skipped on every release candidate because the R2 credential check before it is skipped for candidates; rc.6 has no checksum file
+
 ## [1.7.0-rc.6] - 2026-12-04
 
 ### Changed
