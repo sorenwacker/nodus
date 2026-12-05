@@ -22,7 +22,6 @@ import { registerKnowledgeBaseTools } from './knowledgeBaseTools'
 import { registerGroupingTools } from './groupingTools'
 import { registerZoteroTools } from './zoteroTools'
 
-export { resetPositionCounter } from './nodeTools'
 
 /**
  * Register all core tools

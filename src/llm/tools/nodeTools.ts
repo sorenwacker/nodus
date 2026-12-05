@@ -7,13 +7,7 @@
 import { defineTool, findNodeByTitle } from '../registry'
 import { cleanContent } from '../utils'
 import { withDateFields } from '../../lib/contentParser'
-
-// Position counter for new nodes (module-level state)
-let nodePositionCounter = 0
-
-export function resetPositionCounter() {
-  nodePositionCounter = 0
-}
+import { placeCard, cardRect, NEW_CARD_SIZE } from '../../lib/cardPlacement'
 
 export function registerNodeTools(): void {
   defineTool<{
@@ -21,6 +15,7 @@ export function registerNodeTools(): void {
     content?: string
     x?: number
     y?: number
+    near?: string
     date?: string
     date_end?: string
     tags?: string[]
@@ -34,6 +29,11 @@ export function registerNodeTools(): void {
         content: { type: 'string', description: 'Markdown content for the node' },
         x: { type: 'number', description: 'X position (optional)' },
         y: { type: 'number', description: 'Y position (optional)' },
+        near: {
+          type: 'string',
+          description:
+            'Title of an existing node to place the new node beside, e.g. the node it will link to. Without x, y or near the node takes a free spot at the centre of the view.',
+        },
         date: {
           type: 'string',
           description: 'Point in time for the timeline, e.g. "1969-07-20", "1500", "20 BC"',
@@ -45,10 +45,23 @@ export function registerNodeTools(): void {
     },
     async (args, ctx) => {
       try {
-        const pos = ctx.screenToCanvas(window.innerWidth / 2, window.innerHeight / 2)
-        const offsetX = (nodePositionCounter % 4) * 250
-        const offsetY = Math.floor(nodePositionCounter / 4) * 180
-        nodePositionCounter++
+        // Beside `near`, or at a free spot at the centre of the view, never on
+        // another card (PRODUCT_DESIGN.md > Placing a new card)
+        const nodes = ctx.store.filteredNodes
+        const anchorNode = args.near ? findNodeByTitle(nodes, args.near) : undefined
+        if (args.near && !anchorNode) {
+          return `No node titled "${args.near}" to place the new node beside; nothing was created`
+        }
+        const position =
+          args.x !== undefined && args.y !== undefined
+            ? { x: args.x, y: args.y }
+            : placeCard({
+                anchor: anchorNode
+                  ? cardRect(anchorNode)
+                  : ctx.screenToCanvas(window.innerWidth / 2, window.innerHeight / 2),
+                size: NEW_CARD_SIZE,
+                others: nodes.map(cardRect),
+              })
 
         const node = await ctx.store.createNode({
           title: args.title || '',
@@ -61,8 +74,8 @@ export function registerNodeTools(): void {
             args.date_end
           ),
           tags: args.tags,
-          canvas_x: ctx.snapToGrid(args.x ?? pos.x + offsetX),
-          canvas_y: ctx.snapToGrid(args.y ?? pos.y + offsetY),
+          canvas_x: ctx.snapToGrid(position.x),
+          canvas_y: ctx.snapToGrid(position.y),
         })
 
         return `Created node "${args.title}" with id ${node.id}`

@@ -4,7 +4,11 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- MCP `create_node` takes `near`, the id of a node, and the agent's `create_node` takes `near` as a node's title: the new card is placed beside that node
+
 ### Changed
+- A card created by MCP or the agent without coordinates takes the first free spot near where it would have gone and never lands on another card. MCP put every such card at (100, 100), one on top of the other
 - Dependencies are updated to their newest versions within the current major and minor ranges: npm packages including vue 3.5.47 and mermaid 12.4.1, and the Rust crates including tauri 2.12.7. Tauri stays on 2.12, because 2.13 needs newer plugin crates and is a separate upgrade
 
 ## [1.7.0-rc.8] - 2026-12-05

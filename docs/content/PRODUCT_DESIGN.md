@@ -2452,6 +2452,16 @@ The web view of the packaged application connects only to the hosts its content 
 - Why: a layout is a starting point, and the cards the user has placed by hand are the part worth keeping. Without pinning, one layout run throws away every manual placement.
 - The layouts exclude pinned cards from the set they arrange rather than routing around them: the grid and hierarchical algorithms have no notion of fixed obstacles, so a pinned card can end up under the new arrangement. That is visible at once and fixed by one more layout run with the card unpinned, or by moving the others.
 
+### Placing a new card
+
+**Required behavior:** A card created without a position never lands on another card, and a card created for something it links to lands beside that card. An MCP `create_node` without coordinates placed every card at (100, 100), one on top of the other, and the agent placed new cards in a fixed grid at the centre of the view whatever was already there; either way the user had to find them and drag them apart, and the spatial order they had built was lost (Pinned cards).
+
+- MCP `create_node` takes an optional `near`, the id of an existing card; the agent's `create_node` takes `near` as the title of an existing card. The new card is placed beside that card. A `near` that names no card is an error that names the missing card, so the caller can correct it rather than have the card land somewhere arbitrary.
+- Coordinates given with the call are used as given; `near` is ignored then.
+- Otherwise the new card, 200 × 120 px unless sized, takes the first free position among candidates around its anchor: to the right of it, below, to the left, above, each 96 px from the anchor's edge (the gap the grid layouts leave), then the same four directions one card and one gap further out at a time. A position is free when the card, with a 24 px margin on every side, overlaps no card of the workspace.
+- Without `near`, the anchor is the point the caller placed cards at before: (100, 100) for MCP and the centre of the view for the agent. The first candidate is that point itself, then positions around it as above, so cards created one after another lie side by side.
+- Placing a card never moves another card.
+
 ### Hierarchical layout spacing
 
 **Required behavior:** A hierarchical layout places nodes as close together as they can go without overlapping. Nodes in the same rank are 24 px apart and consecutive ranks are 60 px apart, which keeps the edges between them visible.

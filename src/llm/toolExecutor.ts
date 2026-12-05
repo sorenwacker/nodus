@@ -3,12 +3,11 @@
  * Executes LLM agent tool calls using the ToolRegistry
  */
 import { toolRegistry, type ToolContext, type INodeStore } from './registry'
-import { registerCoreTools, resetPositionCounter } from './tools'
+import { registerCoreTools } from './tools'
 import { agentLogger } from '../lib/logger'
 
 // Re-export types for backwards compatibility
 export type { ToolContext, INodeStore }
-export { resetPositionCounter }
 
 // Ensure core tools are registered
 registerCoreTools()

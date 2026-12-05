@@ -463,6 +463,7 @@ export function createMcpMessageHandler(
             content?: string
             x?: number
             y?: number
+            near?: string
             node_type?: string
           }
         )

@@ -22,11 +22,16 @@ export const NODE_TOOLS: McpToolDeclaration[] = [
         },
         x: {
           type: 'number',
-          description: 'X position on canvas. Default: 100.',
+          description: 'X position on canvas. Give x and y together, or neither.',
         },
         y: {
           type: 'number',
-          description: 'Y position on canvas. Default: 100.',
+          description: 'Y position on canvas. Give x and y together, or neither.',
+        },
+        near: {
+          type: 'string',
+          description:
+            'Id of an existing node to place the new node beside, e.g. the node it will link to. Used when x and y are not given; without either, the node takes a free spot near (100, 100). Never placed on another node.',
         },
         node_type: {
           type: 'string',

@@ -12,6 +12,7 @@ import type { McpStoreInterface, McpUndoInterface } from '../messageHandler'
 import { withDateFields } from '../../lib/contentParser'
 import { extractFrontmatterField } from '../../lib/timelineDates'
 import { recordedTagsOf } from '../../lib/tagSync'
+import { placeCard, cardRect, NEW_CARD_SIZE } from '../../lib/cardPlacement'
 
 /**
  * Convert internal Node to MCP format
@@ -561,22 +562,39 @@ export async function handleCreateNode(
     content?: string
     x?: number
     y?: number
+    near?: string
     node_type?: string
     date?: string
     date_end?: string
     tags?: string[]
   }
 ): Promise<{ id: string; warning?: string; duplicate_ids?: string[] }> {
+  const workspaceNodes = store.getFilteredNodes()
   // Check for existing nodes with the same title
-  const existingNodes = store.getFilteredNodes().filter(
+  const existingNodes = workspaceNodes.filter(
     (n) => n.title.toLowerCase() === params.title.toLowerCase()
   )
+
+  // Without coordinates the card goes beside `near`, or at the usual point,
+  // and never on another card (PRODUCT_DESIGN.md > Placing a new card)
+  let position = { x: params.x ?? 100, y: params.y ?? 100 }
+  if (params.x === undefined && params.y === undefined) {
+    const anchorNode = params.near ? workspaceNodes.find((n) => n.id === params.near) : undefined
+    if (params.near && !anchorNode) {
+      throw new McpError(JsonRpcErrorCodes.INVALID_PARAMS, `near: no node with id ${params.near}`)
+    }
+    position = placeCard({
+      anchor: anchorNode ? cardRect(anchorNode) : { x: 100, y: 100 },
+      size: NEW_CARD_SIZE,
+      others: workspaceNodes.map(cardRect),
+    })
+  }
 
   const node = await store.createNode({
     title: params.title,
     markdown_content: withDateFields(params.content ?? '', params.date, params.date_end),
-    canvas_x: params.x ?? 100,
-    canvas_y: params.y ?? 100,
+    canvas_x: position.x,
+    canvas_y: position.y,
     node_type: params.node_type,
     tags: params.tags,
   })
