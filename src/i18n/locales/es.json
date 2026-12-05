@@ -813,6 +813,8 @@
   "contextMenu": {
     "pin": "Fijar posición",
     "unpin": "Soltar",
+    "collapseTag": "Contraer",
+    "expandTag": "Expandir",
     "fitToContent": "Ajustar al contenido",
     "findOnCanvas": "Buscar en el lienzo",
     "linkTo": "Enlazar con...",

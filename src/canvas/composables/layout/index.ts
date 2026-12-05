@@ -8,4 +8,5 @@ export {
   type UseNeighborhoodModeOptions,
 } from './useNeighborhoodMode'
 export { useLivePhysics, graphKey } from './useLivePhysics'
+export { useDrawnStore } from './useCollapsedTags'
 export { createWorkerEngine } from './physicsEngine'

@@ -462,6 +462,26 @@ export const tagStorage = {
 }
 
 /**
+ * The collapsed tag nodes of each workspace, in the order they were collapsed
+ * (PRODUCT_DESIGN.md > Collapsing a tag)
+ */
+export const collapsedTagStorage = {
+  get(workspaceId: string): string[] {
+    try {
+      const value = JSON.parse(localStorage.getItem(`nodus_collapsed_tags_${workspaceId}`) || '[]')
+      return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []
+    } catch {
+      return []
+    }
+  },
+  set(workspaceId: string, ids: string[]): void {
+    const key = `nodus_collapsed_tags_${workspaceId}`
+    if (ids.length === 0) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(ids))
+  },
+}
+
+/**
  * Per-workspace memory storage for agent
  */
 export const memoryStorage = {

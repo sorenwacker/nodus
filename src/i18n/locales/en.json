@@ -813,6 +813,8 @@
   "contextMenu": {
     "pin": "Pin position",
     "unpin": "Unpin",
+    "collapseTag": "Collapse",
+    "expandTag": "Expand",
     "fitToContent": "Fit to Content",
     "findOnCanvas": "Find on Canvas",
     "linkTo": "Link to...",

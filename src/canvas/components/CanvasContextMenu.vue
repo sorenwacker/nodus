@@ -12,6 +12,8 @@ const props = defineProps<{
   nodeCount: number
   /** Whether every affected card is pinned, so the item offers to unpin */
   pinned?: boolean
+  /** On a tag node, whether the item collapses or expands its notes; null elsewhere */
+  tagCollapse?: 'collapse' | 'expand' | null
   storylineSubmenu: boolean
   workspaceSubmenu: boolean
   entitySubmenu: boolean
@@ -31,6 +33,7 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'fit-to-content', nodeId: string): void
   (e: 'toggle-pin'): void
+  (e: 'toggle-collapse'): void
   (e: 'zoom-to-node', nodeId: string): void
   (e: 'open-link-picker'): void
   (e: 'delete-nodes'): void
@@ -156,6 +159,11 @@ function handleExportSelection() {
 
 function handlePrintToPdf() {
   emit('print-to-pdf')
+  emit('close')
+}
+
+function handleToggleCollapse() {
+  emit('toggle-collapse')
   emit('close')
 }
 
@@ -445,6 +453,16 @@ function handleCreateEntity(type: EntityNodeType) {
     </div>
 
     <div class="context-menu-divider"></div>
+
+    <div v-if="tagCollapse" class="context-menu-item" @click="handleToggleCollapse">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline v-if="tagCollapse === 'collapse'" points="4 14 10 14 10 20"/>
+        <polyline v-if="tagCollapse === 'collapse'" points="20 10 14 10 14 4"/>
+        <polyline v-if="tagCollapse === 'expand'" points="15 3 21 3 21 9"/>
+        <polyline v-if="tagCollapse === 'expand'" points="9 21 3 21 3 15"/>
+      </svg>
+      <span>{{ tagCollapse === 'collapse' ? t('contextMenu.collapseTag') : t('contextMenu.expandTag') }}</span>
+    </div>
 
     <div class="context-menu-item" @click="handleTogglePin">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

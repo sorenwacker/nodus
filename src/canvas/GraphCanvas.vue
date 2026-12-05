@@ -51,7 +51,7 @@ import {
   type AgentContext,
 } from './composables/agent'
 import { useContentRenderer, useViewportCulling, useGraphMetrics } from './composables/rendering'
-import { useLayout, useNeighborhoodMode, useLivePhysics, createWorkerEngine, graphKey } from './composables/layout'
+import { useLayout, useNeighborhoodMode, useLivePhysics, createWorkerEngine, graphKey, useDrawnStore } from './composables/layout'
 import { agentToolStoreAdapter } from './composables/agent/agentToolStoreAdapter'
 import { buildAgentToolContext } from './composables/agent/agentToolContext'
 import { zoteroApi } from '../lib/zoteroApi'
@@ -130,8 +130,7 @@ const { t } = useI18n()
 const displayStore = useDisplayStore()
 const showToast = inject<(message: string, type: 'error' | 'success' | 'info' | 'warning') => void>('showToast')
 const nodeService = useNodeService()
-
-// MCP status is now injected directly in CanvasStatusBar
+const { collapsedTags, drawnStore, tagCollapseFor } = useDrawnStore(store) // drawing paths read drawnStore, data operations the store (PRODUCT_DESIGN.md > Collapsing a tag)
 
 // Plan state for interactive approval flow
 const planState = usePlanState()
@@ -150,7 +149,7 @@ const canvasRef = ref<HTMLElement | null>(null)
 // View state composable - handles scale, offset, persistence
 const viewState = useViewState({
   getCanvasRect: () => canvasRef.value?.getBoundingClientRect() || null,
-  getContentSpan: () => contentSpan(store.filteredNodes),
+  getContentSpan: () => contentSpan(drawnStore.filteredNodes),
 })
 const {
   scale,
@@ -264,7 +263,7 @@ onMounted(() => {
 // Center view when nodes are first loaded, or center grid when empty
 // Always fit to content on initial load to ensure nodes are visible
 watch(
-  () => store.filteredNodes.length,
+  () => drawnStore.filteredNodes.length,
   (newLen, _oldLen) => {
     if (newLen > 0 && !hasInitiallyCentered) {
       hasInitiallyCentered = true
@@ -293,7 +292,7 @@ watch(
     await nextTick()
     // Short delay to ensure computed values have propagated
     setTimeout(() => {
-      if (store.filteredNodes.length > 0) {
+      if (drawnStore.filteredNodes.length > 0) {
         fitToContent()
         hasInitiallyCentered = true
       } else {
@@ -306,8 +305,8 @@ watch(
 
 const neighborhood = useNeighborhoodMode({
   store: {
-    getFilteredNodes: () => [...store.filteredNodes],
-    getFilteredEdges: () => [...store.filteredEdges],
+    getFilteredNodes: () => [...drawnStore.filteredNodes],
+    getFilteredEdges: () => [...drawnStore.filteredEdges],
     getNode: store.getNode,
     getSelectedNodeIds: () => [...store.selectedNodeIds],
     nodeLayoutVersion: computed(() => store.nodeLayoutVersion),
@@ -381,8 +380,8 @@ const {
 const graphMetrics = useGraphMetrics({
   displayNodes,
   visibleNodes,
-  filteredNodes: computed(() => store.filteredNodes),
-  filteredEdges: computed(() => store.filteredEdges),
+  filteredNodes: computed(() => drawnStore.filteredNodes),
+  filteredEdges: computed(() => drawnStore.filteredEdges),
   neighborhoodMode,
   scale,
   workspaceId: computed(() => store.currentWorkspaceId),
@@ -456,7 +455,7 @@ function getVisualNode(nodeId: string) {
 
 // Node navigation composable
 const nodeNavigation = useNodeNavigation({
-  getFilteredNodes: () => store.filteredNodes,
+  getFilteredNodes: () => drawnStore.filteredNodes,
   getNode: store.getNode,
   getVisualNode,
   selectNode: id => store.selectNode(id),
@@ -506,7 +505,7 @@ function zoomToNodeDefault(nodeId: string) {
 // Lasso selection composable
 const lasso = useLasso({
   store: {
-    getFilteredNodes: () => [...store.filteredNodes],
+    getFilteredNodes: () => [...drawnStore.filteredNodes],
     setSelectedNodeIds: (ids: string[]) => {
       store.selectedNodeIds = ids
     },
@@ -639,7 +638,7 @@ const { onWheel, onCanvasPointerMove, onCanvasPointerEnter, onCanvasPointerLeave
 // Canvas display composable - handles thumbnails, font scale
 const canvasDisplay = useCanvasDisplay({
   scale,
-  filteredNodes: computed(() => store.filteredNodes),
+  filteredNodes: computed(() => drawnStore.filteredNodes),
   isLargeGraph,
 })
 const {
@@ -862,8 +861,8 @@ let lastDragEndTime = 0
 const layout = useLayout({
   store: {
     getNodes: () => [...store.nodes],
-    getFilteredNodes: () => [...store.filteredNodes],
-    getFilteredEdges: () => [...store.filteredEdges],
+    getFilteredNodes: () => [...drawnStore.filteredNodes],
+    getFilteredEdges: () => [...drawnStore.filteredEdges],
     getSelectedNodeIds: () => [...store.selectedNodeIds],
     getNode: store.getNode,
     updateNodePosition: store.updateNodePosition, setNodePositionsInMemory: store.setNodePositionsInMemory,
@@ -928,7 +927,7 @@ async function fitAllNodesToContent() {
   setTimeout(() => {
     // Fit selected nodes if any, otherwise all visible nodes
     const nodesToFit =
-      store.selectedNodeIds.length > 0 ? store.selectedNodeIds : store.filteredNodes.map(n => n.id)
+      store.selectedNodeIds.length > 0 ? store.selectedNodeIds : drawnStore.filteredNodes.map(n => n.id)
     for (const nodeId of nodesToFit) {
       fitNodeToContent(nodeId)
     }
@@ -1317,7 +1316,7 @@ function onCanvasPointerDown(e: PointerEvent) {
 // Node collision composable
 const nodeCollision = useNodeCollision({
   getNode: store.getNode,
-  getFilteredNodes: () => store.filteredNodes,
+  getFilteredNodes: () => drawnStore.filteredNodes,
   updateNodePosition: store.updateNodePosition,
 })
 const { pushOverlappingNodesAway, pushOverlappingNodesAwayExcept } = nodeCollision
@@ -1333,7 +1332,7 @@ watch(
 
     // Get all neighbor IDs for selected nodes
     const protectedIds = new Set<string>(selectedIds)
-    for (const edge of store.filteredEdges) {
+    for (const edge of drawnStore.filteredEdges) {
       if (selectedIds.includes(edge.source_node_id)) {
         protectedIds.add(edge.target_node_id)
       }
@@ -1402,10 +1401,10 @@ const nodeDragging = useNodeDragging({
       return store.selectedNodeIds
     },
     get filteredNodes() {
-      return store.filteredNodes
+      return drawnStore.filteredNodes
     },
     get filteredEdges() {
-      return store.filteredEdges
+      return drawnStore.filteredEdges
     },
     refreshNodeFromFile: store.refreshNodeFromFile,
     get nodeLayoutVersion() {
@@ -1447,11 +1446,11 @@ const { draggingNode, onNodePointerDown } = nodeDragging
 
 // Physics mode: a live force simulation over the visible bubbles (PRODUCT_DESIGN.md > Physics Mode)
 const physics = useLivePhysics({
-  getVisibleNodes: () => visibleNodes.value, getNodes: () => store.filteredNodes, getEdges: () => store.filteredEdges,
+  getVisibleNodes: () => visibleNodes.value, getNodes: () => drawnStore.filteredNodes, getEdges: () => drawnStore.filteredEdges,
   getRadius: getLODRadius, isBlocked: () => neighborhoodMode.value || !isLODMode.value,
   updateNodePosition: store.updateNodePosition, snap: snapToGrid, pushUndo, toCanvasPoint: screenToCanvas,
   requestFrame: cb => requestAnimationFrame(cb), cancelFrame: id => cancelAnimationFrame(id as number),
-  createEngine: createWorkerEngine, getLayoutVersion: () => store.nodeLayoutVersion, getGraphKey: () => graphKey(store.filteredNodes, store.filteredEdges),
+  createEngine: createWorkerEngine, getLayoutVersion: () => store.nodeLayoutVersion, getGraphKey: () => graphKey(drawnStore.filteredNodes, drawnStore.filteredEdges),
 })
 // Its positions belong to this workspace and bubble view; leaving any stores them
 watch([neighborhoodMode, isLODMode, () => store.currentWorkspaceId], () => physics.stop())
@@ -1485,7 +1484,7 @@ const {
 // Edge routing composable - computes edge paths with routing, port assignments, and optimization
 const isDraggingRef = computed(() => draggingNode.value !== null)
 const { edgeLines } = useEdgeRouting({
-  store,
+  store: drawnStore,
   displayNodes,
   neighborhoodMode,
   focusNodeId,
@@ -1501,7 +1500,7 @@ const { edgeLines } = useEdgeRouting({
 // Edge visibility composable - filters edges and pre-computes rendering properties
 const { visibleEdgeLines, canvasEdges, hiddenEdges } = useEdgeVisibility({
   edgeLines,
-  totalEdgeCount: computed(() => store.filteredEdges.length),
+  totalEdgeCount: computed(() => drawnStore.filteredEdges.length),
   visibleNodeIds,
   hoveredNodeId,
   selectedNodeIds: computed(() => store.selectedNodeIds),
@@ -1977,9 +1976,9 @@ defineExpose({
       <!-- Status Bar -->
       <CanvasStatusBar
         :visible-node-count="visibleNodes.length"
-        :total-node-count="store.filteredNodes.length"
+        :total-node-count="drawnStore.filteredNodes.length"
         :visible-edge-count="visibleEdgeLines.length"
-        :total-edge-count="store.filteredEdges.length" :hidden-edges="hiddenEdges"
+        :total-edge-count="drawnStore.filteredEdges.length" :hidden-edges="hiddenEdges"
         :is-layouting="isLayouting"
         :is-large-graph="isLargeGraph"
         :is-pdf-processing="pdfDrop.isProcessing.value"
@@ -2029,12 +2028,12 @@ defineExpose({
         :entities="store.getEntities()"
         :current-workspace-id="store.currentWorkspaceId"
         :has-d-o-i="contextMenuNodeHasDOI"
-        :doi-count="contextMenuDOICount" :citation-node-count="citationNodeCount" :pinned="contextMenu.affectedNodeIds.value.every(id => store.getNode(id)?.is_pinned)"
+        :doi-count="contextMenuDOICount" :citation-node-count="citationNodeCount" :pinned="contextMenu.affectedNodeIds.value.every(id => store.getNode(id)?.is_pinned)" :tag-collapse="tagCollapseFor(contextMenuNodeId)"
         @close="closeContextMenu"
         @fit-to-content="fitNodeNow"
         @zoom-to-node="zoomToNodeDefault"
         @open-link-picker="openLinkPicker"
-        @delete-nodes="deleteSelectedNodes(contextMenu.affectedNodeIds.value)" @toggle-pin="togglePin(contextMenu.affectedNodeIds.value)"
+        @delete-nodes="deleteSelectedNodes(contextMenu.affectedNodeIds.value)" @toggle-pin="togglePin(contextMenu.affectedNodeIds.value)" @toggle-collapse="contextMenuNodeId && collapsedTags.toggle(contextMenuNodeId)"
         @export-selection="openExportForSelection(contextMenu.affectedNodeIds.value)" @print-to-pdf="printToPdf(contextMenu.affectedNodeIds.value)"
         @read-node="contextMenuNodeId && displayStore.readNode(contextMenuNodeId)"
         @add-to-storyline="addNodeToStoryline"

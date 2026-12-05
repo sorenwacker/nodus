@@ -442,6 +442,7 @@ describe('the graph key', () => {
     const { readFileSync } = await import('fs')
     const { join } = await import('path')
     const source = readFileSync(join(__dirname, '..', 'canvas', 'GraphCanvas.vue'), 'utf8')
-    expect(source).toContain('getGraphKey: () => graphKey(store.filteredNodes, store.filteredEdges)')
+    // The drawn set, which is what the simulation is handed (Collapsing a tag)
+    expect(source).toContain('getGraphKey: () => graphKey(drawnStore.filteredNodes, drawnStore.filteredEdges)')
   })
 })

@@ -2327,6 +2327,18 @@ The scan read the whole body. A Mermaid diagram styles its nodes with colour cod
 - The withdrawal is limited to the open workspace, whose edges are loaded, so a tag and its edge leave together. It runs before the pass that connects tags, so that pass does not connect a tag about to be withdrawn.
 - A tag added by hand that the text also holds only inside code is withdrawn as well; the two cannot be told apart from the stored data.
 
+### Collapsing a tag
+
+**Required behavior:** A tag node can be collapsed: the notes carrying the tag are no longer drawn, and the tag node stands for them with its links to the rest of the canvas. A workspace of a few hundred notes showed every one of them, or one neighbourhood at a time; nothing folded a group away while keeping its connections visible (Lanum, *Visualizing Graph Data*, ch. 8.2; Ware, *Information Visualization*, ch. 10, elision).
+
+- Collapsing changes only what the canvas draws. The store's node and edge lists are unchanged, so search, the agent, MCP, storylines, printing of selected cards and exports see every note and edge, and no position, node or edge is written. The canvas derives its drawn set from the store's in one place, and every drawing path - cards, bubbles, edges, routing, the minimap - reads that set.
+- The members of a tag are the notes with a `tagged` edge to its tag node. A note with several collapsed tags is hidden by the tag collapsed first, and counts only toward that tag's edges.
+- The tag node stays at its position and shows the number of notes it holds. Each drawn card linked to hidden notes gets one edge to the tag node, labelled with the number of edges it stands for; edges between hidden notes, and the members' `tagged` edges, are not drawn. These stand-in edges exist only in the drawing: they cannot be selected for editing, relabelled or deleted.
+- Selecting a hidden note expands the tag that hides it, whatever selected it: search, a link, the contents sidebar or MCP `focus_node`.
+- Layouts and physics mode arrange the cards that are drawn. Hidden notes keep their positions, so Expand returns every note to where it was.
+- A collapsed tag node is drawn even while the tag layer is hidden, because it stands for notes that are not drawn either.
+- The collapsed tags are remembered per workspace across restarts. A collapsed tag whose node no longer exists is forgotten.
+
 ### One tag node under concurrent callers
 
 A tag has one tag node per workspace however many callers ask for it at once.
