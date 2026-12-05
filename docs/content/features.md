@@ -47,6 +47,15 @@ Hashtags in node content become node tags:
 - Settings > Canvas > Repair Tag Nodes merges tag nodes that duplicate each other and restores a missing # prefix, left behind by an earlier lookup that compared a bare name against a title stored with its hash
 - An MCP client can do the same without the settings panel: `list_tags` reports every tag in use with its note count, its tag node if one is drawn and the edges at that node, and `rebuild_tag_nodes` runs the repair and then connects every shared tag, as loading the workspace does. Deleting a tag node over MCP is recoverable that way instead of by guessing
 
+#### Collapsing a tag
+
+Fold away the notes that carry a tag, to see the rest of a large workspace with the group still in place.
+
+1. Right-click a tag node and select "Collapse".
+2. To bring the notes back, right-click the tag node and select "Expand".
+
+Result: the notes carrying the tag are no longer drawn. The tag node stays where it is, shows how many notes it holds, and has one edge to each card linked to those notes, labelled with how many edges it stands for. After Expand every note is back where it was. Selecting a hidden note from search, a link or the contents sidebar expands its tag. Which tags are collapsed is remembered for each workspace.
+
 YAML frontmatter at the top of a note (Open Knowledge Format metadata) is treated as structured node metadata, never as text:
 
 - The block is hidden from rendered cards, and all editors (inline, fullscreen, preview panel) show only the body — the metadata header survives every edit untouched

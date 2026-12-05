@@ -813,6 +813,8 @@
   "contextMenu": {
     "pin": "Épingler la position",
     "unpin": "Détacher",
+    "collapseTag": "Replier",
+    "expandTag": "Déplier",
     "fitToContent": "Ajuster au contenu",
     "findOnCanvas": "Trouver sur le canevas",
     "linkTo": "Lier à...",

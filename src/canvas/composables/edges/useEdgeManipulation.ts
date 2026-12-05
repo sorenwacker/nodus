@@ -4,6 +4,7 @@
  */
 import { ref } from 'vue'
 import type { Node, Edge, CreateEdgeInput } from '../../../types'
+import { isStandInEdge } from '../../../lib/collapsedTags'
 
 export interface EdgeManipulationStore {
   getNode: (id: string) => Node | undefined
@@ -79,6 +80,9 @@ export function useEdgeManipulation(options: UseEdgeManipulationOptions) {
 
   function onEdgeClick(e: MouseEvent, edgeId: string) {
     e.stopPropagation()
+    // A collapsed tag's stand-in edges exist only in the drawing
+    // (PRODUCT_DESIGN.md > Collapsing a tag)
+    if (isStandInEdge(edgeId)) return
     selectedEdge.value = edgeId
     store.selectNode(null)
   }

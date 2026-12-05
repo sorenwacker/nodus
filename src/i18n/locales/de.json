@@ -813,6 +813,8 @@
   "contextMenu": {
     "pin": "Position anheften",
     "unpin": "Lösen",
+    "collapseTag": "Einklappen",
+    "expandTag": "Ausklappen",
     "fitToContent": "An Inhalt anpassen",
     "findOnCanvas": "Auf der Leinwand finden",
     "linkTo": "Verknüpfen mit ...",
