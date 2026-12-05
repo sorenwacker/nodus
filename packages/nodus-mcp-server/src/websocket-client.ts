@@ -3,7 +3,17 @@
  */
 
 import WebSocket from 'ws'
-import { ClientHandshake, ConnectionLifecycle, interpretMessage, parseServerFile, type ServerFile } from './connection.js'
+import {
+  ClientHandshake,
+  ConnectionLifecycle,
+  HANDSHAKE_WAIT_MS,
+  LinkPhase,
+  interpretMessage,
+  parseServerFile,
+  shouldConnect,
+  type LinkState,
+  type ServerFile,
+} from './connection.js'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -105,9 +115,11 @@ export class NodusWebSocketClient {
   private lifecycle = new ConnectionLifecycle(MAX_RECONNECT_ATTEMPTS)
   /** The attempt in flight, so callers join it rather than start another */
   private connecting: Promise<void> | null = null
-  private isApproved = false
-  /** The user said no. The socket stays open, so only this records it */
-  private refused = false
+  /**
+   * Where the link stands. Nodus leaves the socket open after a refusal, so
+   * nothing about the socket says so and only this records it
+   */
+  private phase = new LinkPhase()
   private everConnected = false
   private options: WebSocketClientOptions
 
@@ -133,6 +145,7 @@ export class NodusWebSocketClient {
       const server = readServerFile()
       if (!server) {
         this.lifecycle.failed()
+        this.phase.set(this.everConnected ? { kind: 'dropped' } : { kind: 'unreachable' })
         reject(new Error(`Nodus is not running its MCP server (no ${SERVER_FILE})`))
         return
       }
@@ -157,6 +170,7 @@ export class NodusWebSocketClient {
         if (!isCurrent()) return
         console.error('[MCP Client] Connected')
         // The server proves it knows the secret before the token is sent
+        this.phase.set({ kind: 'proving' })
         socket.send(JSON.stringify(this.handshake!.proveRequest()))
         this.everConnected = true
         // A fresh budget after every successful connection: the counter never
@@ -175,7 +189,7 @@ export class NodusWebSocketClient {
       socket.on('close', () => {
         if (!isCurrent()) return
         console.error('[MCP Client] Disconnected')
-        this.isApproved = false
+        this.phase.set({ kind: 'dropped' })
         // Every request still waiting will never be answered, so reject them
         // rather than leaving their promises pending for ever
         // (PRODUCT_DESIGN.md > Reporting MCP errors)
@@ -188,6 +202,7 @@ export class NodusWebSocketClient {
         if (!isCurrent()) return
         console.error('[MCP Client] Error:', error.message)
         this.lifecycle.failed()
+        this.phase.set(this.everConnected ? { kind: 'dropped' } : { kind: 'unreachable' })
         this.options.onError?.(error)
         reject(error)
       })
@@ -217,45 +232,30 @@ export class NodusWebSocketClient {
    * Check if connected and approved
    */
   isConnected(): boolean {
-    return this.ws?.readyState === WebSocket.OPEN && this.isApproved
+    return this.ws?.readyState === WebSocket.OPEN && this.phase.current.kind === 'approved'
   }
 
   /**
-   * Connect if not connected, for a caller about to need the link.
+   * Connect if there is no usable link, then wait for the handshake to finish,
+   * for a caller about to need the link. Returns the state it settled in.
    *
    * Startup says the server will retry when tools are called, and it did not:
-   * after the initial failure nothing tried again
-   * (PRODUCT_DESIGN.md > Reconnecting to Nodus).
+   * after the initial failure nothing tried again (PRODUCT_DESIGN.md >
+   * Reconnecting to Nodus). A connection proving itself or waiting for
+   * approval is waited on rather than replaced, and a refused one is not asked
+   * again (PRODUCT_DESIGN.md > Reporting MCP errors).
    */
-  async ensureConnected(): Promise<void> {
-    if (this.isConnected()) return
-    this.lifecycle.wanted()
-    await this.connect()
-  }
-
-  /**
-   * Whether a connection was ever established, so a failure can say whether
-   * Nodus was never reachable or the link dropped
-   * (PRODUCT_DESIGN.md > Reporting MCP errors).
-   */
-  hasEverConnected(): boolean {
-    return this.everConnected
-  }
-
-  /** Whether the socket is open but still waiting for the user to approve it */
-  isAwaitingApproval(): boolean {
-    return this.ws?.readyState === WebSocket.OPEN && !this.isApproved && !this.refused
-  }
-
-  /**
-   * Whether the user refused this connection.
-   *
-   * Nodus leaves the socket open after a refusal, so nothing about the socket
-   * says so and only this records it. Without it every later call reported that
-   * approval was still pending (PRODUCT_DESIGN.md > Reporting MCP errors).
-   */
-  wasRefused(): boolean {
-    return this.refused
+  async ensureConnected(): Promise<LinkState> {
+    if (this.isConnected()) return this.phase.current
+    if (shouldConnect(this.phase.current)) {
+      this.lifecycle.wanted()
+      try {
+        await this.connect()
+      } catch {
+        // The state records why
+      }
+    }
+    return this.phase.settled(HANDSHAKE_WAIT_MS)
   }
 
   /**
@@ -326,19 +326,18 @@ export class NodusWebSocketClient {
         case 'approved':
           console.error('[MCP Client] Connection approved')
           if (outcome.token) saveTrustToken(outcome.token)
-          this.isApproved = true
-          this.refused = false
+          this.phase.set({ kind: 'approved' })
           this.options.onApproved?.()
           return
 
         case 'awaiting-approval':
           console.error('[MCP Client] Waiting for user approval...')
+          this.phase.set({ kind: 'awaiting-approval' })
           return
 
         case 'refused':
           console.error(`[MCP Client] Refused: ${outcome.message}`)
-          this.refused = true
-          this.isApproved = false
+          this.phase.set({ kind: 'refused', reason: outcome.message })
           this.rejectAllPending(outcome.message)
           return
 
@@ -368,6 +367,7 @@ export class NodusWebSocketClient {
     const reason = 'The server on the MCP port could not prove it is Nodus; nothing was sent to it'
     console.error(`[MCP Client] ${reason}`)
     this.lifecycle.closeRequested()
+    this.phase.set({ kind: 'server-unproven' })
     if (this.ws) {
       this.ws.removeAllListeners()
       this.ws.close()

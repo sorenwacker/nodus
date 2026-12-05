@@ -27,6 +27,7 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import { NodusWebSocketClient } from './websocket-client.js'
+import { notConnectedMessage } from './connection.js'
 import { NODUS_TOOLS } from './tools/index.js'
 
 // Normally the port comes from ~/.nodus/mcp-server.json, which Nodus writes;
@@ -93,34 +94,17 @@ class NodusMcpServer {
       const { name, arguments: args } = request.params
 
       // Startup says the server retries when a tool is called, so it does
-      // (PRODUCT_DESIGN.md > Reconnecting to Nodus)
+      // (PRODUCT_DESIGN.md > Reconnecting to Nodus). The link is judged once
+      // the handshake has finished, and the reply names the state it is in,
+      // because each needs different advice (PRODUCT_DESIGN.md > Reporting MCP
+      // errors)
       if (!this.wsClient.isConnected()) {
-        try {
-          await this.wsClient.ensureConnected()
-        } catch {
-          // Fall through to the message below, which says which state applies
-        }
-      }
-
-      // "Not connected" covered three different situations, and the advice
-      // suited only one of them: Nodus not running, the MCP server switched
-      // off, and a connection waiting for the user to approve it. Say which
-      // (PRODUCT_DESIGN.md > Reporting MCP errors)
-      if (!this.wsClient.isConnected()) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: this.wsClient.wasRefused()
-                ? 'Error: Nodus refused this connection. Forget this client in Settings > Integrations, then restart it to ask again.'
-                : this.wsClient.isAwaitingApproval()
-                  ? 'Error: Waiting for this connection to be approved in Nodus. Approve it in the prompt Nodus is showing.'
-                  : this.wsClient.hasEverConnected()
-                    ? 'Error: The connection to Nodus dropped. Nodus may have closed, or the MCP server may have been switched off in Settings > Integrations.'
-                    : 'Error: Could not reach Nodus. Check that Nodus is running and that the MCP server is enabled in Settings > Integrations.',
-            },
-          ],
-          isError: true,
+        const state = await this.wsClient.ensureConnected()
+        if (state.kind !== 'approved' || !this.wsClient.isConnected()) {
+          return {
+            content: [{ type: 'text', text: notConnectedMessage(state) }],
+            isError: true,
+          }
         }
       }
 

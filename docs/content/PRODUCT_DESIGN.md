@@ -1859,7 +1859,14 @@ A failure says what went wrong, and its code says what kind of failure it was.
 - The code a handler chose is the code returned. It used to be discarded and guessed from the message text, so any message containing "not found" became an invalid-parameters error and every other deliberate code became an internal error.
 - A request the user rejected is told apart from one still waiting. Both carry the same code, and treating them alike reported a refusal as "waiting for approval" while the caller's promise never settled.
 - Requests still in flight when the socket closes are rejected. A promise nobody will settle looks to the caller like a request still running.
-- "Not connected" covers three situations - never reached, dropped, and waiting for approval - and each says which, because the advice differs.
+- "Not connected" covers six situations, and the reply names the one that applies, because the advice differs:
+    - Nodus was never reached: check that it runs with the MCP server enabled.
+    - The link dropped: Nodus closed, or its MCP server was switched off.
+    - The server on the port could not prove it is Nodus (Finding Nodus): nothing was sent to it. If it is Nodus, it predates the proof, and the advice is to update Nodus.
+    - Nodus said the connection waits for approval: approve the prompt Nodus shows. Only Nodus saying so produces this reply.
+    - Nodus refused the connection: the reply quotes Nodus's reason, a declined prompt or a missing client proof, and says that restarting the client asks again. A refused client does not reconnect on its own or when a tool is called, so a declined prompt is not shown again on every call.
+    - The handshake did not finish within 5 seconds: Nodus did not answer.
+- A tool call waits for the handshake (`prove_server`, then `authenticate`) to finish, at most 5 seconds, before judging the connection. It used to judge as soon as the socket opened, so a trusted client whose token was still on its way was told to approve a prompt Nodus never showed.
 - A rejection is recognised by the code and the state it carries, never by the words in its message. The text was matched against "reject", "denied" and "declined", so a refusal phrased any other way read as a wait. The refusal names no request to settle, so the connection itself records it: every later call then says the user refused, rather than that approval is still pending.
 
 ### Reading edges by label
