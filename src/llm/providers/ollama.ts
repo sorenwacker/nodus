@@ -151,7 +151,7 @@ export class OllamaProvider implements ILLMProvider {
     } catch (e: unknown) {
       clearTimeout(timeout)
       if (e instanceof Error && e.name === 'AbortError') {
-        throw new Error('Request timed out')
+        throw new Error('Request timed out', { cause: e })
       }
       if (e instanceof Error && e.message.startsWith('Ollama error')) {
         throw e
@@ -159,7 +159,7 @@ export class OllamaProvider implements ILLMProvider {
       if (serverAnswered) {
         throw e instanceof Error ? e : new Error(String(e))
       }
-      throw new Error('Cannot connect to Ollama. Start it with: ollama serve')
+      throw new Error('Cannot connect to Ollama. Start it with: ollama serve', { cause: e })
     }
   }
 
@@ -219,12 +219,12 @@ export class OllamaProvider implements ILLMProvider {
     } catch (e: unknown) {
       clearTimeout(timeout)
       if (e instanceof Error && e.name === 'AbortError') {
-        throw new Error('Request timed out')
+        throw new Error('Request timed out', { cause: e })
       }
       if (serverAnswered) {
         throw e instanceof Error ? e : new Error(String(e))
       }
-      throw new Error('Cannot connect to Ollama. Start it with: ollama serve')
+      throw new Error('Cannot connect to Ollama. Start it with: ollama serve', { cause: e })
     }
   }
 }

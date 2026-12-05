@@ -23,7 +23,7 @@ describe('inline styles in rendered notes', () => {
     const style = styleOf('<span style="color: red; font-weight: bold; text-decoration: underline">x</span>')
     expect(style).toMatch(/color:\s*red/)
     expect(style).toMatch(/font-weight:\s*bold/)
-    expect(style).toMatch(/text-decoration:\s*underline/)
+    expect(style).toMatch(/text-decoration(-line)?:\s*underline/)
   })
 
   it('drop a background that loads an image', () => {

@@ -245,14 +245,9 @@ export function useCanvasZoom(ctx: UseCanvasZoomContext): UseCanvasZoomReturn {
     const isHorizontalPan = Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.3
 
     // Determine if this should be a zoom or pan
-    let shouldZoom = false
-    if (zoomMode === 'pinch') {
-      // Pinch mode: only zoom on pinch gesture (ctrlKey)
-      shouldZoom = e.ctrlKey
-    } else {
-      // Scroll mode (default): zoom on vertical scroll or pinch
-      shouldZoom = !isHorizontalPan || e.ctrlKey
-    }
+    // Pinch mode zooms only on a pinch gesture (ctrlKey); scroll mode (the
+    // default) also on a vertical scroll
+    const shouldZoom = zoomMode === 'pinch' ? e.ctrlKey : !isHorizontalPan || e.ctrlKey
 
     if (!shouldZoom) {
       // Pan - disable smooth transitions

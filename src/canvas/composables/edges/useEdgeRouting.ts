@@ -530,7 +530,7 @@ export function useEdgeRouting(ctx: UseEdgeRoutingContext): UseEdgeRoutingReturn
 
         const edgeStyle = edgeStyleMap.value[edge.id] || style
 
-        let path = ''
+        let path: string
         const routed = routedEdges?.get(edge.id)
 
         if (isHugeGraph.value) {

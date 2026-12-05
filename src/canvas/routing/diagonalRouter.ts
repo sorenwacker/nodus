@@ -121,17 +121,13 @@ function calculateDiagonalPoints(
 
     // Position diagonal to leave MIN_ORTHO_SEGMENT at END (for arrow)
     // Start orthogonal gets whatever remains
-    let endOrtho = Math.min(MIN_ORTHO_SEGMENT, totalOrtho / 2)
-    let startOrtho = totalOrtho - endOrtho
+    // The end segment is what remains after the start one
+    let startOrtho = totalOrtho - Math.min(MIN_ORTHO_SEGMENT, totalOrtho / 2)
 
     // But also ensure start has minimum if possible
     if (startOrtho < MIN_ORTHO_SEGMENT && totalOrtho >= MIN_ORTHO_SEGMENT) {
       startOrtho = MIN_ORTHO_SEGMENT
-      endOrtho = totalOrtho - startOrtho
     }
-
-    // Prioritize end segment for arrow visibility
-    endOrtho = Math.max(endOrtho, Math.min(MIN_ORTHO_SEGMENT, totalOrtho))
 
     const p1X = startStandoff.x + startOrtho * signX + offset
 
@@ -144,17 +140,13 @@ function calculateDiagonalPoints(
     const totalOrtho = absDy - diagDist
 
     // Position diagonal to leave MIN_ORTHO_SEGMENT at END (for arrow)
-    let endOrtho = Math.min(MIN_ORTHO_SEGMENT, totalOrtho / 2)
-    let startOrtho = totalOrtho - endOrtho
+    // The end segment is what remains after the start one
+    let startOrtho = totalOrtho - Math.min(MIN_ORTHO_SEGMENT, totalOrtho / 2)
 
     // But also ensure start has minimum if possible
     if (startOrtho < MIN_ORTHO_SEGMENT && totalOrtho >= MIN_ORTHO_SEGMENT) {
       startOrtho = MIN_ORTHO_SEGMENT
-      endOrtho = totalOrtho - startOrtho
     }
-
-    // Prioritize end segment for arrow visibility
-    endOrtho = Math.max(endOrtho, Math.min(MIN_ORTHO_SEGMENT, totalOrtho))
 
     const p1Y = startStandoff.y + startOrtho * signY + offset
 
@@ -376,7 +368,6 @@ export function routeDiagonal(params: DiagonalRouteParams): DiagonalRouteResult 
     const { p1, p2 } = calculateDiagonalPoints(startStandoff, endStandoff, 0)
     bestP1 = p1
     bestP2 = p2
-    foundFreePath = true
   }
 
   // FINAL VALIDATION: Check if the computed path intersects any obstacles

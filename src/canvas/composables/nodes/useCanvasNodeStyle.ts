@@ -164,7 +164,7 @@ export function useCanvasNodeStyle(ctx: UseCanvasNodeStyleContext): UseCanvasNod
     const key = `${renderedTitle}\u0000${availableWidth}|${availableHeight}|${textScale}`
     const cached = titleFitCache.get(key)
     if (cached) return cached
-    let size = COLLAPSED_FONT
+    let size: number
     let lines = 1
     for (size = COLLAPSED_FONT; size >= MIN_COLLAPSED_FONT; size--) {
       const lineBox = size * textScale * COLLAPSED_LINE_HEIGHT

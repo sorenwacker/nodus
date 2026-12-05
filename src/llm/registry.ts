@@ -207,7 +207,7 @@ class ToolRegistry {
     }
 
     // Parse args if string
-    let args: Record<string, unknown> = {}
+    let args: Record<string, unknown>
     if (typeof rawArgs === 'string') {
       try {
         args = JSON.parse(rawArgs)

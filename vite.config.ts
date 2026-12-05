@@ -1,14 +1,13 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import wasm from 'vite-plugin-wasm'
-import { resolve } from 'path'
 
 export default defineConfig({
   base: './',
   plugins: [vue(), wasm()],
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
+      '@': `${import.meta.dirname}/src`,
     },
   },
   clearScreen: false,
@@ -45,17 +44,11 @@ export default defineConfig({
   build: {
     // Top-level await (used by the wasm modules) needs Safari 15 / macOS 10.15+
     target: ['es2022', 'chrome100', 'safari15'],
-    minify: !process.env.TAURI_DEBUG ? 'esbuild' : false,
+    minify: !process.env.TAURI_DEBUG,
     sourcemap: !!process.env.TAURI_DEBUG,
-    commonjsOptions: {
-      include: [/d3-.*/, /node_modules/],
-      transformMixedEsModules: true,
-    },
     rollupOptions: {
       output: {
-        manualChunks: {
-          'd3': ['d3', 'd3-color', 'd3-interpolate', 'd3-transition', 'd3-selection', 'd3-scale', 'd3-scale-chromatic'],
-        },
+        manualChunks: (id: string) => (/node_modules\/d3(-[a-z-]+)?\//.test(id) ? 'd3' : undefined),
       },
     },
   },

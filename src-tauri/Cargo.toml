@@ -6,12 +6,12 @@ authors = ["Nodus Team"]
 edition = "2021"
 
 [build-dependencies]
-tauri-build = { version = "2.0", features = [] }
+tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
-tauri = { version = "2.11", features = [] }
+tauri = { version = "2.13", features = [] }
 tauri-plugin-shell = "2.0"
-tauri-plugin-dialog = "2.0"
+tauri-plugin-dialog = "2.9"
 tauri-plugin-clipboard-manager = "2.0"
 reqwest = { version = "0.12", features = ["json", "stream"] }
 serde = { version = "1.0", features = ["derive"] }
@@ -75,9 +75,9 @@ inspector = ["tauri/devtools"]
 # which is internal - it is not the zoom-level property and not a DOM default
 # action, so neither JavaScript nor webkit2gtk can undo it (main.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.18"
-gdk = "0.18"
-webkit2gtk = "2.0"
+gtk = "0.19"
+gdk = "0.19"
+webkit2gtk = "3"
 
 # macOS only: the web view is told that a covered window is still a visible
 # one, and its web process is kept out of App Nap, so the canvas is not cold

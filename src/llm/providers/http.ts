@@ -72,7 +72,7 @@ export async function httpFetch(
             return JSON.parse(result.body)
           } catch (e) {
             console.error('Failed to parse API response as JSON:', result.body.slice(0, 200))
-            throw new Error(`Invalid JSON response: ${e instanceof Error ? e.message : e}`)
+            throw new Error(`Invalid JSON response: ${e instanceof Error ? e.message : e}`, { cause: e })
           }
         },
         text: async () => result.body,

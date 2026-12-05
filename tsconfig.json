@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "types": ["node", "vite/client"],
     "target": "ES2021",
     "useDefineForClassFields": true,
     "module": "ESNext",
