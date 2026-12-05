@@ -4,8 +4,8 @@
  * Four ways it did not. The code a handler chose was discarded and re-guessed
  * from the message text. A rejected request was reported as still waiting, and
  * its promise never settled. Requests in flight when the socket closed were
- * left pending for ever. And "not connected" covered three different situations
- * while advising on only one (PRODUCT_DESIGN.md > Reporting MCP errors).
+ * left pending for ever. And "not connected" covered several different
+ * situations while advising on only one (PRODUCT_DESIGN.md > Reporting MCP errors).
  */
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -37,13 +37,17 @@ describe('a connection the user refused', () => {
   // exercised in mcp-client-connection.test.ts, which drives the logic without
   // a socket; these check that the client acts on it.
   it('is recorded, since the socket stays open and says nothing', () => {
-    expect(source).toContain('this.refused = true')
-    expect(source).toContain('wasRefused()')
+    expect(source).toMatch(/this\.phase\.set\(\{ kind: 'refused'/)
   })
 
-  it('is no longer reported as still waiting for approval', () => {
-    const awaiting = source.slice(source.indexOf('isAwaitingApproval(): boolean'))
-    expect(awaiting.slice(0, 200)).toContain('!this.refused')
+  it('is told apart from a wait, a handshake in flight and an unproven server', () => {
+    // The states the reply is chosen from (mcp-client-states.test.ts); each is
+    // set where the client learns it
+    expect(source).toMatch(/this\.phase\.set\(\{ kind: 'proving' \}\)/)
+    expect(source).toMatch(/this\.phase\.set\(\{ kind: 'awaiting-approval' \}\)/)
+    expect(source).toMatch(/this\.phase\.set\(\{ kind: 'approved' \}\)/)
+    expect(source).toMatch(/this\.phase\.set\(\{ kind: 'server-unproven' \}\)/)
+    expect(source).not.toContain('isAwaitingApproval')
   })
 
   it('fails the requests that will never be answered', () => {
@@ -71,15 +75,16 @@ describe('requests in flight when the socket closes', () => {
 
 describe('the not-connected message', () => {
   const source = readFileSync(SERVER, 'utf-8')
+  const client = readFileSync(CLIENT, 'utf-8')
 
-  it('distinguishes never reached, dropped, and awaiting approval', () => {
-    expect(source).toContain('isAwaitingApproval()')
-    expect(source).toContain('hasEverConnected()')
+  it('is chosen from the state the handshake settled in', () => {
+    expect(source).toContain('await this.wsClient.ensureConnected()')
+    expect(source).toContain('notConnectedMessage(')
+    expect(client).toMatch(/this\.phase\.settled\(HANDSHAKE_WAIT_MS\)/)
   })
 
-  it('gives advice that suits each state', () => {
-    expect(source).toMatch(/Waiting for this connection to be approved/)
-    expect(source).toMatch(/connection to Nodus dropped/)
-    expect(source).toMatch(/Could not reach Nodus/)
+  it('is no longer written out case by case in the tool handler', () => {
+    expect(source).not.toMatch(/Forget this client/)
+    expect(source).not.toMatch(/Waiting for this connection to be approved/)
   })
 })

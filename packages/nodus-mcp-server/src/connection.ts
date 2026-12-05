@@ -125,6 +125,89 @@ export class ConnectionLifecycle {
   }
 }
 
+/**
+ * Where the link to Nodus stands. A tool call that cannot use it names the
+ * state, because each needs different advice (PRODUCT_DESIGN.md > Reporting
+ * MCP errors).
+ */
+export type LinkState =
+  | { kind: 'unreachable' }
+  | { kind: 'dropped' }
+  | { kind: 'proving' }
+  | { kind: 'server-unproven' }
+  | { kind: 'awaiting-approval' }
+  | { kind: 'refused'; reason: string }
+  | { kind: 'approved' }
+
+/** How long a tool call waits for the handshake before judging the link */
+export const HANDSHAKE_WAIT_MS = 5000
+
+/** The link's state, and a wait for the handshake in flight to finish */
+export class LinkPhase {
+  private state: LinkState = { kind: 'unreachable' }
+  private waiters: Array<() => void> = []
+
+  get current(): LinkState {
+    return this.state
+  }
+
+  set(state: LinkState): void {
+    this.state = state
+    if (state.kind === 'proving') return
+    const waiters = this.waiters
+    this.waiters = []
+    for (const wake of waiters) wake()
+  }
+
+  /**
+   * The state once the handshake has finished, or as it stands after
+   * `timeoutMs`. Judged at the moment the socket opened, a trusted client was
+   * told to approve a prompt Nodus never showed.
+   */
+  settled(timeoutMs: number): Promise<LinkState> {
+    if (this.state.kind !== 'proving') return Promise.resolve(this.state)
+    return new Promise(resolve => {
+      const wake = () => {
+        clearTimeout(timer)
+        resolve(this.state)
+      }
+      const timer = setTimeout(() => {
+        this.waiters = this.waiters.filter(w => w !== wake)
+        resolve(this.state)
+      }, timeoutMs)
+      this.waiters.push(wake)
+    })
+  }
+}
+
+/**
+ * Whether a tool call should open a connection. One proving itself or waiting
+ * for approval is waited on, not replaced, and a refused one is not asked
+ * again, so a declined prompt is not shown on every call.
+ */
+export function shouldConnect(state: LinkState): boolean {
+  return state.kind === 'unreachable' || state.kind === 'dropped' || state.kind === 'server-unproven'
+}
+
+/** What a tool call that cannot use the link tells the caller */
+export function notConnectedMessage(state: LinkState): string {
+  switch (state.kind) {
+    case 'awaiting-approval':
+      return 'Error: Waiting for this connection to be approved in Nodus. Approve it in the prompt Nodus is showing.'
+    case 'refused':
+      return `Error: Nodus refused this connection ("${state.reason}"). Restart this MCP client to connect again (in Claude Code: /mcp, then reconnect nodus).`
+    case 'server-unproven':
+      return 'Error: The server on the Nodus MCP port could not prove it is Nodus, so nothing was sent to it. If it is Nodus, it is older than this client: update Nodus.'
+    case 'proving':
+      return `Error: Nodus did not answer the connection handshake within ${HANDSHAKE_WAIT_MS / 1000} seconds. Check that Nodus is responding, then try again.`
+    case 'dropped':
+      return 'Error: The connection to Nodus dropped. Nodus may have closed, or the MCP server may have been switched off in Settings > Integrations.'
+    case 'unreachable':
+    case 'approved':
+      return 'Error: Could not reach Nodus. Check that Nodus is running and that the MCP server is enabled in Settings > Integrations.'
+  }
+}
+
 // Finding Nodus (PRODUCT_DESIGN.md > Finding Nodus). Nodus writes its port and
 // a fresh secret to ~/.nodus/mcp-server.json, readable only by the user. The
 // client connects to that port and sends its token only after the server has

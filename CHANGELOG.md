@@ -5,6 +5,9 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- An MCP tool call waits up to 5 seconds for the connection handshake before judging the connection. It judged as soon as the socket opened, so a trusted client was told to approve a prompt Nodus never showed
+- An MCP tool call that cannot reach Nodus names which of six states applies. A refusal quotes Nodus's reason and says that restarting the client asks again, instead of advising to forget the client in Settings, which fit no refusal. A server that cannot prove it is Nodus is reported as possibly an older Nodus, where it read as a dropped connection
+- A refused MCP client no longer reconnects when a tool is called, so a declined approval prompt is not shown again on every call, and a call made while the connection waits for approval no longer opens a second connection with a second prompt
 - Release candidates publish `SHA256SUMS.txt` too. The checksums job was skipped on every release candidate because the R2 credential check before it is skipped for candidates; rc.6 has no checksum file
 
 ## [1.7.0-rc.6] - 2026-12-04
