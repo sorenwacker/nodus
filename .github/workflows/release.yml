@@ -271,6 +271,9 @@ jobs:
   # can be checked whatever mirror served it (Getting Started > Installation)
   checksums:
     needs: release
+    # validate-r2 is skipped on a release candidate; without this the skip
+    # passes down through release and no candidate gets checksums
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Publish SHA256SUMS.txt

@@ -90,6 +90,16 @@ describe('the release', () => {
     expect(release).toMatch(/sha256sum[^\n]*SHA256SUMS\.txt/)
     expect(release).toMatch(/gh release upload[^\n]*SHA256SUMS\.txt/)
   })
+
+  // validate-r2 is skipped on a release candidate, and a job without its own
+  // condition is skipped whenever any job it depends on was, however indirectly
+  it('publishes the checksums for a release candidate too', () => {
+    const jobs = workflows.find(w => w.file === 'release.yml')!.parsed.jobs as Record<string, Job & { if?: string }>
+    const condition = jobs.checksums.if ?? ''
+    expect(condition).toMatch(/!cancelled\(\)|always\(\)/)
+    expect(condition).toMatch(/needs\.release\.result\s*==\s*'success'/)
+    expect(condition).not.toMatch(/'rc'/)
+  })
 })
 
 describe('built documentation', () => {
