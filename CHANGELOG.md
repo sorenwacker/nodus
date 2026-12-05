@@ -4,6 +4,9 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- Dependencies are updated to their newest versions within the current major and minor ranges: npm packages including vue 3.5.47 and mermaid 12.4.1, and the Rust crates including tauri 2.12.7. Tauri stays on 2.12, because 2.13 needs newer plugin crates and is a separate upgrade
+
 ## [1.7.0-rc.8] - 2026-12-05
 
 ### Fixed
