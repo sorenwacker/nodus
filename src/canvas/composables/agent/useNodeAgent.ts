@@ -62,7 +62,7 @@ async function executeWebSearch(query: string): Promise<string> {
       .map(r => `**${r.title}**\n${r.content}\nSource: ${r.url}`)
       .join('\n\n---\n\n')
   } catch (e) {
-    throw new Error(`Web search failed: ${e instanceof Error ? e.message : String(e)}`)
+    throw new Error(`Web search failed: ${e instanceof Error ? e.message : String(e)}`, { cause: e })
   }
 }
 
@@ -94,7 +94,7 @@ async function executeFetchUrl(url: string, currentContextChars = 0): Promise<st
     }
     return content
   } catch (e) {
-    throw new Error(`Failed to fetch URL: ${e instanceof Error ? e.message : String(e)}`)
+    throw new Error(`Failed to fetch URL: ${e instanceof Error ? e.message : String(e)}`, { cause: e })
   }
 }
 

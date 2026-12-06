@@ -398,7 +398,6 @@ function routeThreeSegment(
 ): OrthogonalRouteResult {
   const { startPort, startStandoff, endStandoff, endEdge } = endpoints
   const secondaryAxis = otherAxis(primaryAxis)
-  let usedDetour = false
 
   // Check for nearly-aligned connection on secondary axis
   const secondaryDiff = Math.abs(getAxis(startStandoff, secondaryAxis) - getAxis(endStandoff, secondaryAxis))
@@ -511,7 +510,7 @@ function routeThreeSegment(
   const seg2Extra = routeSegmentAroundObstacles(mid1, mid2, !isFirstSegHorizontal, nodes, excludeIds)
   const seg3Extra = routeSegmentAroundObstacles(mid2, endStandoff, isFirstSegHorizontal, nodes, excludeIds)
 
-  usedDetour = seg1Extra.length > 0 || seg2Extra.length > 0 || seg3Extra.length > 0
+  const usedDetour = seg1Extra.length > 0 || seg2Extra.length > 0 || seg3Extra.length > 0
 
   // Build complete path with all waypoints
   const path = [

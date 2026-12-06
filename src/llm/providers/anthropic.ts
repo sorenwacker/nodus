@@ -189,7 +189,7 @@ export class AnthropicProvider implements ILLMProvider {
         const blocks: ContentBlock[] = []
         if (msg.content) blocks.push({ type: 'text', text: msg.content })
         for (const tc of msg.tool_calls || []) {
-          let input: unknown = {}
+          let input: unknown
           try {
             input = JSON.parse(tc.function.arguments)
           } catch {

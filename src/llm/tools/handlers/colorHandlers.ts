@@ -30,7 +30,7 @@ export const smartColorHandler: ToolHandler = async (
   ctx.log(`> Smart color: ${nodes.length} nodes (batch classification)`)
 
   // Step 1: Extract category-to-color mappings from instruction
-  let colorMappings: ColorMapping[] = []
+  let colorMappings: ColorMapping[]
   try {
     const prompt = `Extract category-to-color mappings from: "${instruction}"
 Output as JSON array: [{"category":"name","color":"#hex"}]

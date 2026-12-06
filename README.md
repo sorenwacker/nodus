@@ -39,7 +39,7 @@ The build artifacts for a given version are also attached to its [GitHub release
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22.12+ (Vitest 5 requires it; CI uses 24)
 - Rust (latest stable)
 - [Tauri prerequisites](https://tauri.app/start/prerequisites/)
 

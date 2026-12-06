@@ -36,7 +36,7 @@ export async function compileTypstToPdf(typstSource: string): Promise<Uint8Array
   try {
     return await compileTypstPdf(typstSource)
   } catch (e) {
-    throw new Error(`PDF compilation failed: ${e instanceof Error ? e.message : String(e)}`)
+    throw new Error(`PDF compilation failed: ${e instanceof Error ? e.message : String(e)}`, { cause: e })
   }
 }
 

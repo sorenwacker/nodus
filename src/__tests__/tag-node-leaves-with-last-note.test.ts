@@ -10,6 +10,11 @@ import { tagNodesTaggedBy, emptiedTagNodes } from '../lib/tagSync'
 import { planTagNodeRepair, runTagNodeRepair } from '../composables/tagNodeRepair'
 import type { Edge, Node } from '../types'
 
+// Module mocks apply to the whole file; Vitest 5 requires them at the top level
+const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock }))
+vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn().mockResolvedValue(() => {}) }))
+
 function tagged(id: string, source: string, target: string): Edge {
   return { id, source_node_id: source, target_node_id: target, link_type: 'tagged' } as Edge
 }
@@ -80,9 +85,6 @@ describe('repairing tag nodes nothing uses', () => {
 })
 
 describe('deleting notes in the store', () => {
-  const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }))
-  vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock }))
-  vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn().mockResolvedValue(() => {}) }))
 
   async function storeWith(nodes: Node[], edges: Edge[]) {
     const { setActivePinia, createPinia } = await import('pinia')

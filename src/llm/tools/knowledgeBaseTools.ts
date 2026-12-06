@@ -90,8 +90,8 @@ function evaluatePhase(
 
   const missingAspects = researchResult?.suggestedFollowUps?.slice(0, 3) ?? []
 
-  let recommendation: SupervisorEvaluation['recommendation'] = 'continue'
-  let message = ''
+  let recommendation: SupervisorEvaluation['recommendation']
+  let message: string
 
   if (!hasEnoughFindings) {
     recommendation = 'expand'
