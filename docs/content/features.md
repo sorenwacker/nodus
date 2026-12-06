@@ -527,7 +527,7 @@ Print the canvas as it looks, as one page.
 2. Select "Print to PDF" in the canvas controls, or right-click a card and select "Print to PDF".
 3. In the print dialog, choose "Save as PDF" (or a printer).
 
-**Result:** one page as large as the printed cards, showing them as the canvas draws them - the same content, math, diagrams and colours - joined by the same routed edges. Selection and hover highlights are not printed. The PDF is vector, so text can be searched and copied.
+**Result:** one page as large as the printed cards (scaled to fit when the dialog uses a paper size), showing them as the canvas draws them - the same content, math, diagrams and colours - joined by the same routed edges. Selection and hover highlights are not printed. The PDF is vector, so text can be searched and copied.
 
 ### Markdown Export
 Export nodes as standard Markdown files.

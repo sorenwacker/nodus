@@ -6,6 +6,7 @@ All notable changes to Nodus are documented in this file.
 
 ### Fixed
 - Which edge layers are shown (manual, storyline, wikilink, tag) is remembered for each workspace and holds across a restart. The manual, storyline and wikilink toggles reset on every launch and applied to all workspaces; the tag layer was saved globally, and only from the Settings checkbox
+- A printed canvas fits on the paper the print dialog uses: the page is one vector drawing that scales to the paper, keeping its proportions. Where the dialog ignored the page size, everything beyond the first sheet was cut off
 - Print to PDF prints the canvas as it is drawn: the cards with the content they show, including math and diagrams, and the edges routed as on the canvas, through the system print dialog ("Save as PDF"). It printed its own Typst picture, with content as plain serif text and every edge a straight line
 
 ### Added

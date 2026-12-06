@@ -14,6 +14,7 @@ import { resolve } from 'node:path'
 import en from '../i18n/locales/en.json'
 import CanvasContextMenu from '../canvas/components/CanvasContextMenu.vue'
 import CanvasControls from '../canvas/components/CanvasControls.vue'
+import { createPinia } from 'pinia'
 import { nodesToPrint, edgesToPrint, printPage, PRINT_MARGIN } from '../lib/printPage'
 import type { Node, Edge } from '../types'
 
@@ -79,6 +80,12 @@ describe('the printed layer', () => {
     expect(print).toMatch(/hoveredNodeId: ref\(null\)/)
   })
 
+  it('scales to fit whatever paper the print dialog uses, keeping its proportions', () => {
+    expect(layer).toMatch(/<svg[^>]*:viewBox="`0 0 \$\{page\.width\} \$\{page\.height\}`"[^>]*preserveAspectRatio="xMidYMid meet"/)
+    expect(layer).toMatch(/<foreignObject[^>]*:width="page\.width"[^>]*:height="page\.height"/)
+    expect(layer).toMatch(/@media print[\s\S]*#nodus-print[\s\S]*width: 100vw;[\s\S]*height: 100vh;/)
+  })
+
   it('is laid out off screen, and alone on the page when printing', () => {
     expect(layer).toMatch(/@media screen[\s\S]*#nodus-print[\s\S]*left: -\d+px/)
     expect(layer).toMatch(/@media print[\s\S]*body > \*:not\(#nodus-print\)[\s\S]*display: none/)
@@ -93,6 +100,25 @@ describe('the printed layer', () => {
 
   it('replaces the Typst page', () => {
     expect(existsSync(resolve(__dirname, '../lib/canvasPrint.ts'))).toBe(false)
+  })
+})
+
+describe('the printed drawing', () => {
+  it('scales by its viewBox and holds the cards as HTML inside it', async () => {
+    const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
+    const wrapper = mount(CanvasPrintLayer, {
+      props: {
+        nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
+        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {},
+      },
+      global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
+      attachTo: document.body,
+    })
+    const svg = wrapper.find('svg.print-page').element
+    expect(svg.getAttribute('viewBox')).toBe(`0 0 ${printPage([a, b]).width} ${printPage([a, b]).height}`)
+    const content = wrapper.find('foreignObject .print-content').element
+    expect(content.namespaceURI).toBe('http://www.w3.org/1999/xhtml')
+    wrapper.unmount()
   })
 })
 
