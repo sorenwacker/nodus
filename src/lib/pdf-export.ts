@@ -32,7 +32,7 @@ export async function exportToPdf(
  * web view cannot be loaded there and fetches its fonts from a network the
  * application may not reach (PRODUCT_DESIGN.md > Document export)
  */
-export async function compileTypstToPdf(typstSource: string): Promise<Uint8Array> {
+async function compileTypstToPdf(typstSource: string): Promise<Uint8Array> {
   try {
     return await compileTypstPdf(typstSource)
   } catch (e) {

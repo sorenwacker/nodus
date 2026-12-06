@@ -4,6 +4,9 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Print to PDF prints the canvas as it is drawn: the cards with the content they show, including math and diagrams, and the edges routed as on the canvas, through the system print dialog ("Save as PDF"). It printed its own Typst picture, with content as plain serif text and every edge a straight line
+
 ### Added
 - A tag node can be collapsed from its context menu: the notes carrying the tag are no longer drawn, and the tag node stands for them, showing how many it holds, with one edge to each card linked to them, labelled with how many edges it stands for. Expand brings every note back where it was; selecting a hidden note expands its tag. Only the drawing changes: search, the agent, MCP and exports see every note, and the collapsed tags are remembered per workspace
 - MCP `create_node` takes `near`, the id of a node, and the agent's `create_node` takes `near` as a node's title: the new card is placed beside that node
