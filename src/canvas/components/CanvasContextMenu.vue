@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { placeMenuInViewport } from '../utils/menuPlacement'
 import type { Storyline, Workspace, Node, EntityNodeType } from '../../types'
 import { ENTITY_NODE_TYPES } from '../../types'
+import { canExportDrawing, type DrawingFormat } from '../../lib/drawingExport'
 
 const props = defineProps<{
   visible: boolean
@@ -39,6 +40,7 @@ const emit = defineEmits<{
   (e: 'delete-nodes'): void
   (e: 'export-selection'): void
   (e: 'print-to-pdf'): void
+  (e: 'export-drawing', format: DrawingFormat): void
   (e: 'read-node'): void
   (e: 'add-to-storyline', storylineId: string): void
   (e: 'create-storyline'): void
@@ -159,6 +161,14 @@ function handleExportSelection() {
 
 function handlePrintToPdf() {
   emit('print-to-pdf')
+  emit('close')
+}
+
+// Where the web view's capture is connected (PRODUCT_DESIGN.md > Exporting the canvas as PNG or PDF)
+const canExport = canExportDrawing()
+
+function handleExportDrawing(format: DrawingFormat) {
+  emit('export-drawing', format)
   emit('close')
 }
 
@@ -450,6 +460,25 @@ function handleCreateEntity(type: EntityNodeType) {
         <rect x="6" y="14" width="12" height="8"/>
       </svg>
       <span>{{ t('contextMenu.printToPdf') }}</span>
+    </div>
+
+    <div v-if="canExport" class="context-menu-item" @click="handleExportDrawing('png')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>
+      <span>{{ t('contextMenu.exportPng') }}</span>
+    </div>
+
+    <div v-if="canExport" class="context-menu-item" @click="handleExportDrawing('pdf')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="12" x2="12" y2="18"/>
+        <polyline points="9 15 12 18 15 15"/>
+      </svg>
+      <span>{{ t('contextMenu.exportPdf') }}</span>
     </div>
 
     <div class="context-menu-divider"></div>

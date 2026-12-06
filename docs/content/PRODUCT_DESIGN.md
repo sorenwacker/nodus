@@ -506,6 +506,18 @@ Every provider answers the question the same way, through one shared probe:
 - The printed page is a layer of its own, kept off screen and laid out at full size, so diagrams measure their text as they do on the canvas. When printing, everything else in the window is hidden.
 - The action is in the context menu of a card, for the cards the menu acts on, and in the canvas controls, for the selection or else for all cards.
 
+### Exporting the canvas as PNG or PDF
+
+**Required behavior:** "Export as PNG" and "Export as PDF" save the drawing that "Print to PDF" prints (same cards, edges and rules as above) straight to a file, with no print dialog and no paper. A PNG is for slides, chats and documents that take a picture; the PDF is the drawing as vector.
+
+- The web view captures the drawing itself, with WebKit's snapshot for the PNG and its PDF capture for the PDF, so the file holds what the web view paints, the cards' HTML included. Drawing the page into a browser canvas cannot work: WebKit marks a canvas that has drawn an SVG with HTML inside it as tainted and refuses to export it.
+- The web view captures only what is inside the window. For the capture, the drawing is shown over the whole window on the canvas background, scaled to fit the window as paper scales it when printing. It stays there while the save dialog is open, as the picture being saved, and is removed when the dialog closes.
+- The PNG has two pixels per canvas unit, so text is as sharp as on a high-density screen at 100 % zoom. A drawing whose longer side would exceed 8192 pixels is reduced to 8192, which keeps the image within what WebKit and image viewers handle. WebKit paints the snapshot at that resolution; it does not enlarge the window's pixels.
+- The PDF holds one page with the drawing's proportions, its size that of the drawing as fitted in the window. Being vector, it scales without loss, and its text can be searched and copied.
+- The backend opens the save dialog and writes the file, as for document export: the path is never named by the interface.
+- macOS only. Windows (WebView2) and Linux (WebKitGTK) have capture interfaces of their own that are not connected yet; there the two items are not shown. Print to PDF works everywhere.
+- The actions are where Print to PDF is: in the context menu of a card and in the canvas controls.
+
 ### Document export
 
 **Required behavior:** Everything in Nodus moves thinking onto the canvas; export is the only path that takes finished work back off it. Without it a completed argument has to be retyped somewhere else to become a document, which is where the tool stops being useful and the user goes back to a word processor.

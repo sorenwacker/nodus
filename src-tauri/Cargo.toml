@@ -84,8 +84,14 @@ webkit2gtk = "3"
 # when the user comes back to it (main.rs; PRODUCT_DESIGN.md > The window
 # behind another window). The versions match the ones Tauri itself depends on.
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSKeyValueCoding", "NSString", "NSValue"] }
-objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "objc2-app-kit", "WKWebView", "WKWebViewConfiguration", "WKPreferences"] }
+# The canvas drawing is exported by the web view's own snapshot and PDF capture
+# (drawing_capture.rs; PRODUCT_DESIGN.md > Exporting the canvas as PNG or PDF).
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSKeyValueCoding", "NSString", "NSValue", "NSData", "NSError", "NSDictionary"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "objc2-app-kit", "objc2-core-foundation", "block2", "WKWebView", "WKWebViewConfiguration", "WKPreferences", "WKSnapshotConfiguration", "WKPDFConfiguration"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSImage", "NSImageRep", "NSBitmapImageRep"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
+objc2 = { version = "0.6", default-features = false, features = ["std"] }
+block2 = { version = "0.6", default-features = false, features = ["std"] }
 
 [lints.cargo]
 # A crate nothing uses is still updated, audited and shipped (development.md > Declared dependencies are used)

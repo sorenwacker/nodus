@@ -113,7 +113,7 @@ describe('the printed drawing', () => {
     const wrapper = mount(CanvasPrintLayer, {
       props: {
         nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
-        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {},
+        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, capturing: false,
       },
       global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
       attachTo: document.body,

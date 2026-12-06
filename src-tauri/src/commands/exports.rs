@@ -22,12 +22,26 @@ pub async fn save_export_file(
     suggested_name: String,
     extension: String,
 ) -> Result<Option<String>, String> {
+    save_with_dialog(&app, &data, &suggested_name, &extension).await
+}
+
+/// The save dialog and the write behind every export the backend saves: a
+/// document, or a drawing the web view captured (PRODUCT_DESIGN.md >
+/// Exporting the canvas as PNG or PDF).
+///
+/// Returns the path written, or `None` when the user cancelled.
+pub async fn save_with_dialog(
+    app: &tauri::AppHandle,
+    data: &[u8],
+    suggested_name: &str,
+    extension: &str,
+) -> Result<Option<String>, String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
 
     app.dialog()
         .file()
-        .set_file_name(&suggested_name)
-        .add_filter(&extension, &[extension.as_str()])
+        .set_file_name(suggested_name)
+        .add_filter(extension, &[extension])
         .save_file(move |chosen| {
             let _ = tx.send(chosen);
         });
@@ -43,7 +57,7 @@ pub async fn save_export_file(
         .into_path()
         .map_err(|e| format!("Unusable save location: {}", e))?;
 
-    write_atomically(&target, &data)?;
+    write_atomically(&target, data)?;
     Ok(Some(target.to_string_lossy().into_owned()))
 }
 

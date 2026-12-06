@@ -3,8 +3,11 @@
  * CanvasControls - zoom controls, layout buttons, and toggles
  */
 import { useI18n } from 'vue-i18n'
+import { canExportDrawing, type DrawingFormat } from '../../lib/drawingExport'
 
 const { t } = useI18n()
+// Where the web view's capture is connected (PRODUCT_DESIGN.md > Exporting the canvas as PNG or PDF)
+const canExport = canExportDrawing()
 
 defineProps<{
   /** Current zoom scale (0-1+) */
@@ -49,6 +52,7 @@ const emit = defineEmits<{
   (e: 'toggleBubbleMode'): void
   (e: 'togglePhysics'): void
   (e: 'printToPdf'): void
+  (e: 'exportDrawing', format: DrawingFormat): void
 }>()
 </script>
 
@@ -298,6 +302,21 @@ const emit = defineEmits<{
         <polyline points="6 9 6 2 18 2 18 9" />
         <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
         <rect x="6" y="14" width="12" height="8" />
+      </svg>
+    </button>
+    <button v-if="canExport" class="export-png" data-tooltip-pos="top" :data-tooltip="t('canvas.controls.exportPng')" @click="emit('exportDrawing', 'png')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <circle cx="8.5" cy="8.5" r="1.5" />
+        <polyline points="21 15 16 10 5 21" />
+      </svg>
+    </button>
+    <button v-if="canExport" class="export-pdf" data-tooltip-pos="top" :data-tooltip="t('canvas.controls.exportPdf')" @click="emit('exportDrawing', 'pdf')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="12" y1="12" x2="12" y2="18" />
+        <polyline points="9 15 12 18 15 15" />
       </svg>
     </button>
     <select

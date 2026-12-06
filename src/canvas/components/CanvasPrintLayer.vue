@@ -3,8 +3,9 @@
  * The page "Print to PDF" prints: the printed cards and their edges as the
  * canvas draws them, at full size (PRODUCT_DESIGN.md > Printing the canvas).
  *
- * Laid out off screen, so diagrams measure their text as on the canvas, and
- * alone in the window when printing.
+ * Laid out off screen, so diagrams measure their text as on the canvas, alone
+ * in the window when printing, and over the window while an export captures
+ * it (PRODUCT_DESIGN.md > Exporting the canvas as PNG or PDF).
  */
 import CanvasNodeCard from './CanvasNodeCard.vue'
 import CanvasEdgesSVG from './CanvasEdgesSVG.vue'
@@ -23,12 +24,14 @@ defineProps<{
   highlightColor: string
   showThumbnail: boolean
   thumbnails: Record<string, string | null | undefined>
+  /** Shown over the window while an export captures it */
+  capturing: boolean
 }>()
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="nodes.length > 0" id="nodus-print" :style="{ width: `${page.width}px`, height: `${page.height}px` }">
+    <div v-if="nodes.length > 0" id="nodus-print" :class="{ capturing }" :style="{ width: `${page.width}px`, height: `${page.height}px` }">
       <!-- One SVG drawing, so whatever paper the print dialog uses scales the
            whole page to fit, keeping its proportions -->
       <svg
@@ -127,6 +130,18 @@ defineProps<{
     visibility: hidden;
     pointer-events: none;
   }
+}
+
+/* The web view captures only the window: an export shows the drawing over all
+   of it, scaled to fit, while it is captured and saved */
+#nodus-print.capturing {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  visibility: visible;
+  z-index: 100000;
 }
 
 @media print {

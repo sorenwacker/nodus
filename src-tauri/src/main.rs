@@ -4,6 +4,7 @@ mod checksum;
 mod chosen_folders;
 mod commands;
 mod database;
+mod drawing_capture;
 mod dropped_paths;
 mod import_helpers;
 mod layout_config;
@@ -345,6 +346,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             print_page,
+            drawing_capture::export_drawing,
             commands::check_for_newer_release,
             commands::get_api_keys,
             commands::set_api_key,

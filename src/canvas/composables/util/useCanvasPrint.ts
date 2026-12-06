@@ -1,14 +1,17 @@
 /**
- * Print the canvas as the canvas draws it (PRODUCT_DESIGN.md > Printing the
- * canvas).
+ * Print the canvas as the canvas draws it, or export that drawing as PNG or
+ * PDF (PRODUCT_DESIGN.md > Printing the canvas; Exporting the canvas as PNG or
+ * PDF).
  *
  * The printed cards are laid out on a layer of their own with the canvas's
  * card component and content, their edges routed by the canvas's routing in
- * card mode, and the page goes to the system print dialog.
+ * card mode. The page goes to the system print dialog, or the web view
+ * captures it and the backend saves it.
  */
 import { computed, nextTick, reactive, ref, type ComputedRef, type Ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { nodesToPrint, edgesToPrint, printPage } from '../../../lib/printPage'
+import { fittedRect, exportPixelWidth, type DrawingFormat } from '../../../lib/drawingExport'
 import { useEdgeRouting } from '../edges/useEdgeRouting'
 import { useEdgeVisibility } from '../edges/useEdgeVisibility'
 import { getNodeBackground } from '../../utils/nodeColors'
@@ -35,6 +38,8 @@ export interface UseCanvasPrintContext {
   renderMermaidDiagrams: () => Promise<void>
   /** Says why the page could not be printed */
   reportFailure: (error: string) => void
+  /** Says why the drawing could not be exported */
+  reportExportFailure: (error: string) => void
 }
 
 const PAGE_STYLE_ID = 'nodus-print-page'
@@ -121,14 +126,19 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
     el.textContent = `@page { size: ${width}px ${height}px; margin: 0 }`
   }
 
+  /** Lay out the given cards, or every drawn card when none is given, with their content */
+  async function layOut(nodeIds: string[]): Promise<void> {
+    printedIds.value = [...nodeIds]
+    content.value = Object.fromEntries(printedNodes.value.map(n => [n.id, ctx.renderCard(n.markdown_content, n)]))
+    await nextTick()
+    await ctx.renderTypstMath()
+    await ctx.renderMermaidDiagrams()
+  }
+
   /** Print the given cards, or every drawn card when none is given */
   async function printToPdf(nodeIds: string[]): Promise<void> {
     try {
-      printedIds.value = [...nodeIds]
-      content.value = Object.fromEntries(printedNodes.value.map(n => [n.id, ctx.renderCard(n.markdown_content, n)]))
-      await nextTick()
-      await ctx.renderTypstMath()
-      await ctx.renderMermaidDiagrams()
+      await layOut(nodeIds)
       setPageSize(page.value.width, page.value.height)
       await invoke('print_page')
     } catch (e) {
@@ -136,6 +146,27 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
     }
   }
 
+  // The layer is over the window from the capture until the save dialog closes
+  const capturing = ref(false)
+
+  /** Save the given cards, or every drawn card, as a PNG or a PDF the web view captures */
+  async function exportDrawing(nodeIds: string[], format: DrawingFormat): Promise<void> {
+    try {
+      await layOut(nodeIds)
+      capturing.value = true
+      await nextTick()
+      await invoke('export_drawing', { rect: fittedRect(page.value, { width: window.innerWidth, height: window.innerHeight }), pixelWidth: exportPixelWidth(page.value), format })
+    } catch (e) {
+      ctx.reportExportFailure(e instanceof Error ? e.message : String(e))
+    } finally {
+      capturing.value = false
+    }
+  }
+
   // Reactive, so the template binds the values rather than the refs
-  return { printToPdf, printLayer: reactive({ nodes: printedNodes, edges: printEdges, page, cardStyle, renderedContent: content }) }
+  return {
+    printToPdf,
+    exportDrawing,
+    printLayer: reactive({ nodes: printedNodes, edges: printEdges, page, cardStyle, renderedContent: content, capturing }),
+  }
 }

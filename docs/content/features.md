@@ -529,6 +529,15 @@ Print the canvas as it looks, as one page.
 
 **Result:** one page as large as the printed cards (scaled to fit when the dialog uses a paper size), showing them as the canvas draws them - the same content, math, diagrams and colours - joined by the same routed edges. Selection and hover highlights are not printed. The PDF is vector, so text can be searched and copied.
 
+### Export as PNG or PDF
+Save the canvas as a picture (PNG) or a vector page (PDF), without the print dialog. Available on macOS; on Windows and Linux the two items are not shown.
+
+1. Select the cards to export, or select none to export every card on the canvas.
+2. Select "Export as PNG" or "Export as PDF" in the canvas controls, or right-click a card and select one of them.
+3. In the save dialog, choose where to save the file.
+
+**Result:** the same drawing Print to PDF prints, on the canvas background. While the save dialog is open, the window shows the drawing being saved. The PNG has two pixels per canvas unit, up to 8192 pixels on its longer side. The PDF is one page in the drawing's proportions, and its text can be searched and copied.
+
 ### Markdown Export
 Export nodes as standard Markdown files.
 

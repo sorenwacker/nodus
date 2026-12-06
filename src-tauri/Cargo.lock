@@ -3673,6 +3673,7 @@ dependencies = [
 name = "nodus"
 version = "1.7.0-rc.8"
 dependencies = [
+ "block2",
  "chrono",
  "fs2",
  "futures-util",
@@ -3683,6 +3684,9 @@ dependencies = [
  "keyring",
  "lopdf 0.44.0",
  "notify",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-core-foundation",
  "objc2-foundation",
  "objc2-web-kit",
  "once_cell",
