@@ -29,49 +29,61 @@ defineProps<{
 <template>
   <Teleport to="body">
     <div v-if="nodes.length > 0" id="nodus-print" :style="{ width: `${page.width}px`, height: `${page.height}px` }">
-      <div class="print-content" :style="{ transform: `translate(${-page.left}px, ${-page.top}px)` }">
-        <CanvasEdgesSVG
-          :edges="edges"
-          :simplified="false"
-          :edge-stroke-width="edgeStrokeWidth"
-          :edge-label-size="edgeLabelSize"
-          :zoom="1"
-          :edge-label-zoom-threshold="0"
-          :lasso-points="[]"
-          :is-lasso-selecting="false"
-          :current-theme="currentTheme"
-          :highlight-color="highlightColor"
-          :is-creating-edge="false"
-          :edge-preview-start="null"
-          :edge-preview-end="{ x: 0, y: 0 }"
-        />
-        <div class="nodes-layer" style="--node-border-width: 2px">
-          <CanvasNodeCard
-            v-for="node in nodes"
-            :key="node.id"
-            :node="node"
-            :style="cardStyle(node)"
-            :is-selected="false"
-            :is-dragging="false"
-            :is-resizing="false"
-            :is-editing="false"
-            :is-collapsed="false"
-            :is-neighborhood-mode="false"
-            :is-neighborhood-focus="false"
-            :is-neighbor-highlighted="false"
-            :show-thumbnail="showThumbnail"
-            :thumbnail-src="thumbnails[node.id]"
-            :rendered-content="renderedContent[node.id] || ''"
-            :editing-title-id="null"
-            edit-title=""
-            edit-content=""
-            :show-node-search="false"
-            node-search-query=""
-            :node-search-match-count="0"
-            :node-search-index="0"
-          />
-        </div>
-      </div>
+      <!-- One SVG drawing, so whatever paper the print dialog uses scales the
+           whole page to fit, keeping its proportions -->
+      <svg
+        class="print-page"
+        :viewBox="`0 0 ${page.width} ${page.height}`"
+        width="100%"
+        height="100%"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <foreignObject x="0" y="0" :width="page.width" :height="page.height">
+          <div class="print-content" :style="{ transform: `translate(${-page.left}px, ${-page.top}px)` }">
+            <CanvasEdgesSVG
+              :edges="edges"
+              :simplified="false"
+              :edge-stroke-width="edgeStrokeWidth"
+              :edge-label-size="edgeLabelSize"
+              :zoom="1"
+              :edge-label-zoom-threshold="0"
+              :lasso-points="[]"
+              :is-lasso-selecting="false"
+              :current-theme="currentTheme"
+              :highlight-color="highlightColor"
+              :is-creating-edge="false"
+              :edge-preview-start="null"
+              :edge-preview-end="{ x: 0, y: 0 }"
+            />
+            <div class="nodes-layer" style="--node-border-width: 2px">
+              <CanvasNodeCard
+                v-for="node in nodes"
+                :key="node.id"
+                :node="node"
+                :style="cardStyle(node)"
+                :is-selected="false"
+                :is-dragging="false"
+                :is-resizing="false"
+                :is-editing="false"
+                :is-collapsed="false"
+                :is-neighborhood-mode="false"
+                :is-neighborhood-focus="false"
+                :is-neighbor-highlighted="false"
+                :show-thumbnail="showThumbnail"
+                :thumbnail-src="thumbnails[node.id]"
+                :rendered-content="renderedContent[node.id] || ''"
+                :editing-title-id="null"
+                edit-title=""
+                edit-content=""
+                :show-node-search="false"
+                node-search-query=""
+                :node-search-match-count="0"
+                :node-search-index="0"
+              />
+            </div>
+          </div>
+        </foreignObject>
+      </svg>
     </div>
   </Teleport>
 </template>
@@ -82,6 +94,11 @@ defineProps<{
   overflow: hidden;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+
+#nodus-print .print-page {
+  display: block;
+  overflow: visible;
 }
 
 #nodus-print .print-content {
@@ -116,8 +133,15 @@ defineProps<{
     overflow: visible !important;
     height: auto !important;
   }
+  /* The page box of whatever paper is used; the SVG scales into it */
   #nodus-print {
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    page-break-inside: avoid;
   }
 }
 </style>
