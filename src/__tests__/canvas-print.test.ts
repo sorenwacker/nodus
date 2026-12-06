@@ -69,8 +69,8 @@ describe('the printed layer', () => {
     expect(layer).toMatch(/:rendered-content="renderedContent\[node\.id\]/)
   })
 
-  it("routes edges with the canvas's own routing in card mode, whatever the zoom", () => {
-    expect(print).toMatch(/useEdgeRouting\(\{[\s\S]*?isLODMode: computed\(\(\) => false\)/)
+  it("routes edges with the canvas's own routing, in the mode the canvas showed: between cards, or straight between bubbles", () => {
+    expect(print).toMatch(/useEdgeRouting\(\{[\s\S]*?isLODMode: computed\(\(\) => seen\.value\.bubbles\)/)
     expect(print).toMatch(/useEdgeVisibility\(\{/)
     expect(layer).toContain('<CanvasEdgesSVG')
   })
@@ -165,10 +165,25 @@ describe('the level of detail', () => {
     zoomedIn.unmount()
   })
 
+  it('is bubbles when the canvas showed bubbles: circles and straight lines, no cards', async () => {
+    const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
+    const bubbles = {
+      circles: [{ id: 'a', cx: 200, cy: 160, r: 20, fill: '#3b82f6' }, { id: 'b', cx: 700, cy: 160, r: 30, fill: '#ff0000' }],
+      lines: [{ id: 'ab', x1: 200, y1: 160, x2: 700, y2: 160, color: '#000' }],
+      lineWidth: 7.5,
+      outlineWidth: 10,
+    }
+    const wrapper = mount(CanvasPrintLayer, { props: { ...layerProps(true), bubbles }, global, attachTo: document.body })
+    expect(wrapper.findAll('.print-bubbles circle').map(c => c.attributes('r'))).toEqual(['20', '30'])
+    expect(wrapper.findAll('.print-bubbles line')).toHaveLength(1)
+    expect(wrapper.findAll('.node-card')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
   it("styles the cards as the canvas does at that zoom, without selection or hover", () => {
     const print = src('canvas/composables/util/useCanvasPrint.ts')
     expect(print).toMatch(/useCanvasNodeStyle\(\{[\s\S]*?isSemanticZoomCollapsed: computed\(\(\) => seen\.value\.collapsed\)[\s\S]*?selectedNodeIds: computed\(\(\) => \[\]\)/)
-    expect(src('canvas/GraphCanvas.vue')).toMatch(/useCanvasPrint\(\{[^\n]*isSemanticZoomCollapsed, scale,/)
+    expect(src('canvas/GraphCanvas.vue')).toMatch(/useCanvasPrint\(\{[^\n]*isSemanticZoomCollapsed, isLODMode, getLODRadius, scale,/)
   })
 
   it('shows the edge labels the canvas shows at that zoom', () => {

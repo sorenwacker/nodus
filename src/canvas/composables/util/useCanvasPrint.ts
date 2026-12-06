@@ -16,7 +16,8 @@ import { useEdgeRouting } from '../edges/useEdgeRouting'
 import { useEdgeVisibility } from '../edges/useEdgeVisibility'
 import { useCanvasNodeStyle } from '../nodes/useCanvasNodeStyle'
 import { BORDER_SCREEN_PX } from '../viewport/useStyleScale'
-import { EDGE_SCREEN_WIDTH } from '../edges/useEdgeStyling'
+import { edgeWidthAtZoom } from '../edges/useEdgeStyling'
+import { printBubbles } from '../../utils/printBubbles'
 import type { Node, Edge } from '../../../types'
 
 export interface UseCanvasPrintContext {
@@ -35,6 +36,9 @@ export interface UseCanvasPrintContext {
   currentTheme: Ref<string>
   /** The canvas's level of detail and the zoom it follows, so the page shows what is seen */
   isSemanticZoomCollapsed: ComputedRef<boolean>
+  /** Whether the canvas draws bubbles, and a bubble's radius */
+  isLODMode: ComputedRef<boolean>
+  getLODRadius: (nodeId: string) => number
   fontScale: ComputedRef<number>
   scale: Ref<number>
   edgeLabelZoomThreshold: ComputedRef<number>
@@ -62,10 +66,17 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   // to keep them thin on screen, which on a full-size page made them several
   // times too thick (PRODUCT_DESIGN.md > Printing the canvas)
   const nodeBorderWidth = computed(() => BORDER_SCREEN_PX)
-  const edgeStrokeWidth = computed(() => EDGE_SCREEN_WIDTH)
+  const edgeStrokeWidth = computed(() => edgeWidthAtZoom(1))
 
-  // The canvas's own routing over the printed cards, in card mode whatever
-  // the zoom, so the edges run as they do between cards on the canvas
+  // The canvas's level of detail when Print or Export was chosen, kept for the
+  // whole action: a zoom while the page is laid out or saved does not change it
+  const seen = ref({ collapsed: false, bubbles: false, zoom: 1 })
+  function takeDetailFromCanvas() {
+    seen.value = { collapsed: ctx.isSemanticZoomCollapsed.value, bubbles: ctx.isLODMode.value, zoom: ctx.scale.value }
+  }
+
+  // The canvas's own routing over the printed cards, so the edges run as they
+  // do on the canvas: between cards, or straight between bubbles
   const printStore = {
     get nodeLayoutVersion() { return ctx.drawnStore.nodeLayoutVersion },
     get nodes() { return printedNodes.value },
@@ -79,13 +90,13 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
     focusNodeId: ref(null),
     isMassiveGraph: computed(() => false),
     isHugeGraph: computed(() => false),
-    isLODMode: computed(() => false),
+    isLODMode: computed(() => seen.value.bubbles),
     globalEdgeStyle: ctx.globalEdgeStyle,
     edgeStyleMap: ctx.edgeStyleMap,
     getNodeHeight: ctx.getNodeHeight,
   })
   // Drawn as the canvas draws them, with no hover or selection lit
-  const { visibleEdgeLines: printEdges } = useEdgeVisibility({
+  const { visibleEdgeLines: printEdges, canvasEdges } = useEdgeVisibility({
     edgeLines,
     totalEdgeCount: computed(() => printedEdges.value.length),
     visibleNodeIds: computed(() => new Set(printedNodes.value.map(n => n.id))),
@@ -109,12 +120,12 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   // cards near the screen
   const content = ref<Record<string, string>>({})
 
-  // The canvas's level of detail when Print or Export was chosen, kept for the
-  // whole action: a zoom while the page is laid out or saved does not change it
-  const seen = ref({ collapsed: false, zoom: 1 })
-  function takeDetailFromCanvas() {
-    seen.value = { collapsed: ctx.isSemanticZoomCollapsed.value, zoom: ctx.scale.value }
-  }
+  // Bubble mode prints the canvas's bubbles, sized for the zoom they were seen at
+  const bubbles = computed(() =>
+    seen.value.bubbles
+      ? printBubbles({ nodes: printedNodes.value, edges: canvasEdges.value, radiusOf: ctx.getLODRadius, zoom: seen.value.zoom })
+      : null
+  )
 
   // A card's style on the page: the canvas's at that zoom, collapsed to its
   // title when the canvas was, with nothing selected, hovered or resized
@@ -193,6 +204,7 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
       collapsed: computed(() => seen.value.collapsed),
       nodeBorderWidth,
       edgeStrokeWidth,
+      bubbles,
       zoom: computed(() => seen.value.zoom),
       edgeLabelZoomThreshold: ctx.edgeLabelZoomThreshold,
     }),

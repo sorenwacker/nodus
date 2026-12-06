@@ -116,7 +116,7 @@ const cyberHighlightColors: Record<string, string> = {
 }
 
 // Stroke width constants
-export const EDGE_SCREEN_WIDTH = 1.5 // Target screen pixels
+const EDGE_SCREEN_WIDTH = 1.5 // Target screen pixels
 const HIGHLIGHTED_STROKE_MULTIPLIER = 1.4
 
 // Link type to color mapping for semantic edges (dark/light variants)
@@ -170,14 +170,16 @@ const NEON_TO_LIGHT_COLORS: Record<string, string> = {
   '#ffaa00': '#a16207', // orange -> amber
 }
 
+/** An edge's width in canvas units at a zoom, so it is about EDGE_SCREEN_WIDTH px on screen */
+export function edgeWidthAtZoom(scale: number): number {
+  return Math.max(0.5, Math.min(30, EDGE_SCREEN_WIDTH / scale))
+}
+
 export function useEdgeStyling(ctx: UseEdgeStylingContext): UseEdgeStylingReturn {
   const { store, selectedEdgeId, currentTheme, scale, workspaceId } = ctx
 
-  // Edge stroke width - constant 1px on screen at any zoom level
-  const edgeStrokeWidth = computed(() => {
-    const canvasWidth = EDGE_SCREEN_WIDTH / scale.value
-    return Math.max(0.5, Math.min(30, canvasWidth))
-  })
+  // Edge stroke width - constant on screen at any zoom level
+  const edgeStrokeWidth = computed(() => edgeWidthAtZoom(scale.value))
 
   // Edge style options
   const edgeStyles: EdgeStyleOption[] = [

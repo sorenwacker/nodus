@@ -13,6 +13,8 @@ import CanvasEdgesSVG from './CanvasEdgesSVG.vue'
 import type { Node } from '../../types'
 import type { VisibleEdgeLine } from '../composables/edges/useEdgeVisibility'
 import type { CaptureFrame } from '../../lib/drawingExport'
+import type { PrintBubbles } from '../utils/printBubbles'
+import { BUBBLE_STYLE } from '../utils/bubbleRadius'
 
 const props = defineProps<{
   nodes: Node[]
@@ -32,6 +34,8 @@ const props = defineProps<{
   nodeBorderWidth: number
   zoom: number
   edgeLabelZoomThreshold: number
+  /** The canvas's bubbles, when it showed bubble mode; null for cards */
+  bubbles?: PrintBubbles | null
   /** Where the drawing sits in the window while an export captures it; null otherwise */
   captureFrame: CaptureFrame | null
 }>()
@@ -67,47 +71,73 @@ const contentTransform = computed(() => {
       >
         <foreignObject x="0" y="0" :width="drawingSize.width" :height="drawingSize.height">
           <div class="print-content" :style="{ transform: contentTransform }">
-            <CanvasEdgesSVG
-              :edges="edges"
-              :simplified="false"
-              :edge-stroke-width="edgeStrokeWidth"
-              :edge-label-size="edgeLabelSize"
-              :zoom="zoom"
-              :edge-label-zoom-threshold="edgeLabelZoomThreshold"
-              :lasso-points="[]"
-              :is-lasso-selecting="false"
-              :current-theme="currentTheme"
-              :highlight-color="highlightColor"
-              :is-creating-edge="false"
-              :edge-preview-start="null"
-              :edge-preview-end="{ x: 0, y: 0 }"
-            />
-            <div class="nodes-layer" :style="{ '--node-border-width': `${nodeBorderWidth}px` }">
-              <CanvasNodeCard
-                v-for="node in nodes"
-                :key="node.id"
-                :node="node"
-                :style="cardStyle(node)"
-                :is-selected="false"
-                :is-dragging="false"
-                :is-resizing="false"
-                :is-editing="false"
-                :is-collapsed="collapsed"
-                :is-neighborhood-mode="false"
-                :is-neighborhood-focus="false"
-                :is-neighbor-highlighted="false"
-                :show-thumbnail="showThumbnail"
-                :thumbnail-src="thumbnails[node.id]"
-                :rendered-content="renderedContent[node.id] || ''"
-                :editing-title-id="null"
-                edit-title=""
-                edit-content=""
-                :show-node-search="false"
-                node-search-query=""
-                :node-search-match-count="0"
-                :node-search-index="0"
+            <svg v-if="bubbles" class="print-bubbles" width="1" height="1">
+              <line
+                v-for="line in bubbles.lines"
+                :key="line.id"
+                :x1="line.x1"
+                :y1="line.y1"
+                :x2="line.x2"
+                :y2="line.y2"
+                :stroke="line.color"
+                :stroke-width="bubbles.lineWidth"
+                :stroke-opacity="BUBBLE_STYLE.edgeOpacity"
+                stroke-linecap="round"
               />
-            </div>
+              <circle
+                v-for="circle in bubbles.circles"
+                :key="circle.id"
+                :cx="circle.cx"
+                :cy="circle.cy"
+                :r="circle.r"
+                :fill="circle.fill"
+                :stroke="BUBBLE_STYLE.outline"
+                :stroke-width="bubbles.outlineWidth"
+              />
+            </svg>
+            <template v-else>
+              <CanvasEdgesSVG
+                :edges="edges"
+                :simplified="false"
+                :edge-stroke-width="edgeStrokeWidth"
+                :edge-label-size="edgeLabelSize"
+                :zoom="zoom"
+                :edge-label-zoom-threshold="edgeLabelZoomThreshold"
+                :lasso-points="[]"
+                :is-lasso-selecting="false"
+                :current-theme="currentTheme"
+                :highlight-color="highlightColor"
+                :is-creating-edge="false"
+                :edge-preview-start="null"
+                :edge-preview-end="{ x: 0, y: 0 }"
+              />
+              <div class="nodes-layer" :style="{ '--node-border-width': `${nodeBorderWidth}px` }">
+                <CanvasNodeCard
+                  v-for="node in nodes"
+                  :key="node.id"
+                  :node="node"
+                  :style="cardStyle(node)"
+                  :is-selected="false"
+                  :is-dragging="false"
+                  :is-resizing="false"
+                  :is-editing="false"
+                  :is-collapsed="collapsed"
+                  :is-neighborhood-mode="false"
+                  :is-neighborhood-focus="false"
+                  :is-neighbor-highlighted="false"
+                  :show-thumbnail="showThumbnail"
+                  :thumbnail-src="thumbnails[node.id]"
+                  :rendered-content="renderedContent[node.id] || ''"
+                  :editing-title-id="null"
+                  edit-title=""
+                  edit-content=""
+                  :show-node-search="false"
+                  node-search-query=""
+                  :node-search-match-count="0"
+                  :node-search-index="0"
+                />
+              </div>
+            </template>
           </div>
         </foreignObject>
       </svg>
@@ -133,6 +163,13 @@ const contentTransform = computed(() => {
 #nodus-print .node-card {
   animation: none;
   will-change: auto;
+}
+
+#nodus-print .print-bubbles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
 }
 
 #nodus-print .print-content {

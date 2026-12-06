@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { computed, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
-import type { Node } from '../types'
+import type { Node, Edge } from '../types'
 
 const seen: Array<{ collapsed: boolean; zoom: number }> = []
 let duringCapture: () => void = () => {}
@@ -20,13 +20,15 @@ vi.mock('@tauri-apps/api/core', () => ({
 let detail: () => { collapsed: boolean; zoom: number } = () => ({ collapsed: false, zoom: 0 })
 
 const card = { id: 'a', title: 'A', node_type: 'note', markdown_content: 'Body', canvas_x: 0, canvas_y: 0, width: 200, height: 120, color_theme: null } as Node
+const other = { ...card, id: 'b', title: 'B', canvas_x: 1000, color_theme: '#ff0000' } as Node
+const link = { id: 'ab', source_node_id: 'a', target_node_id: 'b', label: null, color: null, directed: true, link_type: 'related' } as unknown as Edge
 
-async function setUp(zoomedOut = false) {
+async function setUp(zoomedOut = false, bubbles = false) {
   const { useCanvasPrint } = await import('../canvas/composables/util/useCanvasPrint')
   const scale = ref(zoomedOut ? 0.2 : 1)
   const collapsed = ref(zoomedOut)
   const print = useCanvasPrint({
-    drawnStore: { filteredNodes: [card], filteredEdges: [], nodeLayoutVersion: 0, getNode: () => card },
+    drawnStore: { filteredNodes: bubbles ? [card, other] : [card], filteredEdges: bubbles ? [link] : [], nodeLayoutVersion: 0, getNode: id => (id === 'b' ? other : card) },
     globalEdgeStyle: ref('orthogonal'),
     edgeStyleMap: ref({}),
     getNodeHeight: () => 120,
@@ -41,6 +43,8 @@ async function setUp(zoomedOut = false) {
     reportFailure: e => { throw new Error(e) },
     reportExportFailure: e => { throw new Error(e) },
     isSemanticZoomCollapsed: computed(() => collapsed.value),
+    isLODMode: computed(() => bubbles),
+    getLODRadius: id => (id === 'b' ? 30 : 10),
     fontScale: computed(() => 1),
     scale,
     edgeLabelZoomThreshold: computed(() => 0.5),
@@ -92,5 +96,34 @@ describe('the level of detail printed', () => {
     const { exportDrawing } = await setUp()
     await exportDrawing([], 'png')
     expect(seen).toEqual([{ collapsed: false, zoom: 1 }])
+  })
+})
+
+describe('bubble mode', () => {
+  beforeEach(() => {
+    seen.length = 0
+    setActivePinia(createPinia())
+  })
+
+  it('prints bubbles when the canvas showed bubbles: circles sized as on screen, straight edges between centres', async () => {
+    const print = await setUp(true, true)
+    duringCapture = () => {}
+    await print.exportDrawing([], 'png')
+    const bubbles = print.printLayer.bubbles!
+    // The 10-unit radius is under 4 screen px at 0.2, so it is raised to 4 / 0.2
+    expect(bubbles.circles).toEqual([
+      { id: 'a', cx: 100, cy: 60, r: 20, fill: '#3b82f6' },
+      { id: 'b', cx: 1100, cy: 60, r: 30, fill: '#ff0000' },
+    ])
+    expect(bubbles.lines).toEqual([{ id: 'ab', x1: 100, y1: 60, x2: 1100, y2: 60, color: '#000' }])
+    expect(bubbles.lineWidth).toBeCloseTo(7.5)
+    expect(bubbles.outlineWidth).toBeCloseTo(10)
+  })
+
+  it('prints cards when the canvas showed cards', async () => {
+    const print = await setUp(true, false)
+    duringCapture = () => {}
+    await print.exportDrawing([], 'png')
+    expect(print.printLayer.bubbles).toBeNull()
   })
 })
