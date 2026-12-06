@@ -101,6 +101,13 @@ defineProps<{
   overflow: visible;
 }
 
+/* The canvas fades a card in from transparent; these appear the moment the
+   page is printed, out of sight, where the fade may never run */
+#nodus-print .node-card {
+  animation: none;
+  will-change: auto;
+}
+
 #nodus-print .print-content {
   position: absolute;
   top: 0;
