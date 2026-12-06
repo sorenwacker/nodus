@@ -1,0 +1,78 @@
+/**
+ * The page's level of detail is the canvas's at the moment Print or Export is
+ * chosen (PRODUCT_DESIGN.md > Printing the canvas): a zoom while the page is
+ * laid out, captured or saved does not change it.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { computed, ref } from 'vue'
+import { setActivePinia, createPinia } from 'pinia'
+import type { Node } from '../types'
+
+const seen: Array<{ collapsed: boolean; nodeBorderWidth: number; zoom: number }> = []
+let duringCapture: () => void = () => {}
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(async () => {
+    duringCapture()
+    seen.push({ ...detail() })
+  }),
+}))
+
+let detail: () => { collapsed: boolean; nodeBorderWidth: number; zoom: number } = () => ({ collapsed: false, nodeBorderWidth: 0, zoom: 0 })
+
+const card = { id: 'a', title: 'A', node_type: 'note', markdown_content: 'Body', canvas_x: 0, canvas_y: 0, width: 200, height: 120, color_theme: null } as Node
+
+async function setUp() {
+  const { useCanvasPrint } = await import('../canvas/composables/util/useCanvasPrint')
+  const scale = ref(1)
+  const collapsed = ref(false)
+  const border = ref(2)
+  const print = useCanvasPrint({
+    drawnStore: { filteredNodes: [card], filteredEdges: [], nodeLayoutVersion: 0, getNode: () => card },
+    globalEdgeStyle: ref('orthogonal'),
+    edgeStyleMap: ref({}),
+    getNodeHeight: () => 120,
+    edgeStrokeWidth: computed(() => 2),
+    highlightColor: computed(() => '#000'),
+    selectedColor: computed(() => '#000'),
+    getEdgeColor: () => '#000',
+    getEdgeHighlightColor: () => '#000',
+    currentTheme: ref('light'),
+    renderCard: c => c ?? '',
+    renderTypstMath: async () => {},
+    renderMermaidDiagrams: async () => {},
+    reportFailure: e => { throw new Error(e) },
+    reportExportFailure: e => { throw new Error(e) },
+    isSemanticZoomCollapsed: computed(() => collapsed.value),
+    nodeBorderWidth: computed(() => border.value),
+    fontScale: computed(() => 1),
+    scale,
+    edgeLabelZoomThreshold: computed(() => 0.5),
+  })
+  detail = () => ({ collapsed: print.printLayer.collapsed, nodeBorderWidth: print.printLayer.nodeBorderWidth, zoom: print.printLayer.zoom })
+  // The canvas zooms out past the collapse threshold once the action has started
+  duringCapture = () => {
+    scale.value = 0.2
+    collapsed.value = true
+    border.value = 10
+  }
+  return print
+}
+
+describe('the level of detail printed', () => {
+  beforeEach(() => {
+    seen.length = 0
+    setActivePinia(createPinia())
+  })
+
+  it('is the one seen when Print was chosen', async () => {
+    const { printToPdf } = await setUp()
+    await printToPdf([])
+    expect(seen).toEqual([{ collapsed: false, nodeBorderWidth: 2, zoom: 1 }])
+  })
+
+  it('is the one seen when Export was chosen', async () => {
+    const { exportDrawing } = await setUp()
+    await exportDrawing([], 'png')
+    expect(seen).toEqual([{ collapsed: false, nodeBorderWidth: 2, zoom: 1 }])
+  })
+})

@@ -103,15 +103,22 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   // cards near the screen
   const content = ref<Record<string, string>>({})
 
-  // A card's style on the page: the canvas's at its current zoom, collapsed
-  // to its title when the canvas is, with nothing selected, hovered or resized
+  // The canvas's level of detail when Print or Export was chosen, kept for the
+  // whole action: a zoom while the page is laid out or saved does not change it
+  const seen = ref({ collapsed: false, nodeBorderWidth: 2, zoom: 1 })
+  function takeDetailFromCanvas() {
+    seen.value = { collapsed: ctx.isSemanticZoomCollapsed.value, nodeBorderWidth: ctx.nodeBorderWidth.value, zoom: ctx.scale.value }
+  }
+
+  // A card's style on the page: the canvas's at that zoom, collapsed to its
+  // title when the canvas was, with nothing selected, hovered or resized
   const { getNodeStyle: cardStyle } = useCanvasNodeStyle({
     fontScale: ctx.fontScale,
     resizingNode: ref(null),
     resizePreview: ref({ x: 0, y: 0, width: 0, height: 0 }),
     nodeZOrder: ref(new Map()),
-    nodeBorderWidth: ctx.nodeBorderWidth,
-    isSemanticZoomCollapsed: ctx.isSemanticZoomCollapsed,
+    nodeBorderWidth: computed(() => seen.value.nodeBorderWidth),
+    isSemanticZoomCollapsed: computed(() => seen.value.collapsed),
     selectedNodeIds: computed(() => []),
     highlightedNodeIds: computed(() => new Set<string>()),
     currentTheme: ctx.currentTheme,
@@ -129,6 +136,7 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
 
   /** Lay out the given cards, or every drawn card when none is given, with their content */
   async function layOut(nodeIds: string[]): Promise<void> {
+    takeDetailFromCanvas()
     printedIds.value = [...nodeIds]
     content.value = Object.fromEntries(printedNodes.value.map(n => [n.id, ctx.renderCard(n.markdown_content, n)]))
     await nextTick()
@@ -176,9 +184,9 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
       cardStyle,
       renderedContent: content,
       captureFrame,
-      collapsed: ctx.isSemanticZoomCollapsed,
-      nodeBorderWidth: ctx.nodeBorderWidth,
-      zoom: ctx.scale,
+      collapsed: computed(() => seen.value.collapsed),
+      nodeBorderWidth: computed(() => seen.value.nodeBorderWidth),
+      zoom: computed(() => seen.value.zoom),
       edgeLabelZoomThreshold: ctx.edgeLabelZoomThreshold,
     }),
   }
