@@ -26,6 +26,12 @@ const props = defineProps<{
   highlightColor: string
   showThumbnail: boolean
   thumbnails: Record<string, string | null | undefined>
+  /** The canvas's level of detail at its current zoom: title-only cards when collapsed */
+  collapsed: boolean
+  /** The canvas's card border and zoom, for the border width and which edge labels show */
+  nodeBorderWidth: number
+  zoom: number
+  edgeLabelZoomThreshold: number
   /** Where the drawing sits in the window while an export captures it; null otherwise */
   captureFrame: CaptureFrame | null
 }>()
@@ -66,8 +72,8 @@ const contentTransform = computed(() => {
               :simplified="false"
               :edge-stroke-width="edgeStrokeWidth"
               :edge-label-size="edgeLabelSize"
-              :zoom="1"
-              :edge-label-zoom-threshold="0"
+              :zoom="zoom"
+              :edge-label-zoom-threshold="edgeLabelZoomThreshold"
               :lasso-points="[]"
               :is-lasso-selecting="false"
               :current-theme="currentTheme"
@@ -76,7 +82,7 @@ const contentTransform = computed(() => {
               :edge-preview-start="null"
               :edge-preview-end="{ x: 0, y: 0 }"
             />
-            <div class="nodes-layer" style="--node-border-width: 2px">
+            <div class="nodes-layer" :style="{ '--node-border-width': `${nodeBorderWidth}px` }">
               <CanvasNodeCard
                 v-for="node in nodes"
                 :key="node.id"
@@ -86,7 +92,7 @@ const contentTransform = computed(() => {
                 :is-dragging="false"
                 :is-resizing="false"
                 :is-editing="false"
-                :is-collapsed="false"
+                :is-collapsed="collapsed"
                 :is-neighborhood-mode="false"
                 :is-neighborhood-focus="false"
                 :is-neighbor-highlighted="false"

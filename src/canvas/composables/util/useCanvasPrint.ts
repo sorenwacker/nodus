@@ -14,7 +14,7 @@ import { nodesToPrint, edgesToPrint, printPage } from '../../../lib/printPage'
 import { fittedRect, exportPixelWidth, type CaptureFrame, type DrawingFormat } from '../../../lib/drawingExport'
 import { useEdgeRouting } from '../edges/useEdgeRouting'
 import { useEdgeVisibility } from '../edges/useEdgeVisibility'
-import { getNodeBackground } from '../../utils/nodeColors'
+import { useCanvasNodeStyle } from '../nodes/useCanvasNodeStyle'
 import type { Node, Edge } from '../../../types'
 
 export interface UseCanvasPrintContext {
@@ -32,6 +32,12 @@ export interface UseCanvasPrintContext {
   getEdgeColor: (edge: { link_type: string; color?: string | null }) => string
   getEdgeHighlightColor: (colorTheme: string | null) => string
   currentTheme: Ref<string>
+  /** The canvas's level of detail and the zoom it follows, so the page shows what is seen */
+  isSemanticZoomCollapsed: ComputedRef<boolean>
+  nodeBorderWidth: ComputedRef<number>
+  fontScale: ComputedRef<number>
+  scale: Ref<number>
+  edgeLabelZoomThreshold: ComputedRef<number>
   /** How the canvas renders a card's content */
   renderCard: (content: string | null, node: Node) => string
   renderTypstMath: () => Promise<void>
@@ -97,24 +103,19 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   // cards near the screen
   const content = ref<Record<string, string>>({})
 
-  /** A card's style on the page: as an expanded, unselected card */
-  function cardStyle(node: Node): Record<string, string> {
-    const isTag = node.node_type === 'tag'
-    const style: Record<string, string> = {
-      '--zoom-scale': '1',
-      transform: `translate(${node.canvas_x}px, ${node.canvas_y}px)`,
-      transformOrigin: '0 0',
-      width: isTag ? 'fit-content' : `${node.width || 200}px`,
-      height: isTag ? 'fit-content' : `${node.height || 120}px`,
-      borderWidth: '2px',
-    }
-    const background = getNodeBackground(node.color_theme ?? null, ctx.currentTheme.value)
-    if (background) {
-      style.background = background
-      if (isTag) style.borderColor = background
-    }
-    return style
-  }
+  // A card's style on the page: the canvas's at its current zoom, collapsed
+  // to its title when the canvas is, with nothing selected, hovered or resized
+  const { getNodeStyle: cardStyle } = useCanvasNodeStyle({
+    fontScale: ctx.fontScale,
+    resizingNode: ref(null),
+    resizePreview: ref({ x: 0, y: 0, width: 0, height: 0 }),
+    nodeZOrder: ref(new Map()),
+    nodeBorderWidth: ctx.nodeBorderWidth,
+    isSemanticZoomCollapsed: ctx.isSemanticZoomCollapsed,
+    selectedNodeIds: computed(() => []),
+    highlightedNodeIds: computed(() => new Set<string>()),
+    currentTheme: ctx.currentTheme,
+  })
 
   function setPageSize(width: number, height: number) {
     let el = document.getElementById(PAGE_STYLE_ID)
@@ -168,6 +169,17 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   return {
     printToPdf,
     exportDrawing,
-    printLayer: reactive({ nodes: printedNodes, edges: printEdges, page, cardStyle, renderedContent: content, captureFrame }),
+    printLayer: reactive({
+      nodes: printedNodes,
+      edges: printEdges,
+      page,
+      cardStyle,
+      renderedContent: content,
+      captureFrame,
+      collapsed: ctx.isSemanticZoomCollapsed,
+      nodeBorderWidth: ctx.nodeBorderWidth,
+      zoom: ctx.scale,
+      edgeLabelZoomThreshold: ctx.edgeLabelZoomThreshold,
+    }),
   }
 }

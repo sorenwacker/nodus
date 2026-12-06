@@ -113,7 +113,7 @@ describe('the printed drawing', () => {
     const wrapper = mount(CanvasPrintLayer, {
       props: {
         nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
-        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null,
+        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null, collapsed: false, nodeBorderWidth: 2, zoom: 1, edgeLabelZoomThreshold: 0,
       },
       global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
       attachTo: document.body,
@@ -133,7 +133,7 @@ describe('the printed drawing', () => {
     const wrapper = mount(CanvasPrintLayer, {
       props: {
         nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
-        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null,
+        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null, collapsed: false, nodeBorderWidth: 2, zoom: 1, edgeLabelZoomThreshold: 0,
       },
       global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
       attachTo: document.body,
@@ -143,6 +143,37 @@ describe('the printed drawing', () => {
     expect(box.style.height).toBe('')
     expect(src('canvas/components/CanvasPrintLayer.vue')).toMatch(/@media screen[\s\S]*#nodus-print \{[^}]*width: 100vw;[^}]*height: 100vh;/)
     wrapper.unmount()
+  })
+})
+
+describe('the level of detail', () => {
+  const layerProps = (collapsed: boolean) => ({
+    nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
+    currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null,
+    collapsed, nodeBorderWidth: 6, zoom: 0.3, edgeLabelZoomThreshold: 0.5,
+  })
+  const global = { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } }
+
+  it("is the canvas's at its current zoom: title-only cards when zoomed out, full cards when zoomed in", async () => {
+    const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
+    const zoomedOut = mount(CanvasPrintLayer, { props: layerProps(true), global, attachTo: document.body })
+    expect(zoomedOut.findAll('.node-card.collapsed')).toHaveLength(2)
+    expect((zoomedOut.find('.nodes-layer').element as HTMLElement).style.getPropertyValue('--node-border-width')).toBe('6px')
+    zoomedOut.unmount()
+    const zoomedIn = mount(CanvasPrintLayer, { props: layerProps(false), global, attachTo: document.body })
+    expect(zoomedIn.findAll('.node-card.collapsed')).toHaveLength(0)
+    zoomedIn.unmount()
+  })
+
+  it("styles the cards as the canvas does at that zoom, without selection or hover", () => {
+    const print = src('canvas/composables/util/useCanvasPrint.ts')
+    expect(print).toMatch(/useCanvasNodeStyle\(\{[\s\S]*?isSemanticZoomCollapsed: ctx\.isSemanticZoomCollapsed[\s\S]*?selectedNodeIds: computed\(\(\) => \[\]\)/)
+    expect(src('canvas/GraphCanvas.vue')).toMatch(/useCanvasPrint\(\{[^\n]*isSemanticZoomCollapsed, nodeBorderWidth,/)
+  })
+
+  it('shows the edge labels the canvas shows at that zoom', () => {
+    const layer = src('canvas/components/CanvasPrintLayer.vue')
+    expect(layer).toMatch(/<CanvasEdgesSVG[\s\S]*?:zoom="zoom"[\s\S]*?:edge-label-zoom-threshold="edgeLabelZoomThreshold"/)
   })
 })
 

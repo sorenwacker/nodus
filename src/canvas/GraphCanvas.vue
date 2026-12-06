@@ -1517,7 +1517,7 @@ const { visibleEdgeLines, canvasEdges, hiddenEdges } = useEdgeVisibility({
   getEdgeHighlightColor,
   getNode: store.getNode,
 })
-const { printToPdf, exportDrawing, printLayer } = useCanvasPrint({ drawnStore, globalEdgeStyle, edgeStyleMap, getNodeHeight, edgeStrokeWidth, highlightColor, selectedColor, colorEdgesBySource, hideWikilinkEdges, hideStorylineEdges, getEdgeColor, getEdgeHighlightColor, currentTheme, renderCard: contentRenderer.renderCardMarkdown, renderTypstMath, renderMermaidDiagrams, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error'), reportExportFailure: error => showToast?.(t('canvas.exportFailed', { error }), 'error') })
+const { printToPdf, exportDrawing, printLayer } = useCanvasPrint({ drawnStore, isSemanticZoomCollapsed, nodeBorderWidth, scale, fontScale: computed(() => displayStore.fontScale), edgeLabelZoomThreshold: computed(() => displayStore.edgeLabelZoomThreshold), globalEdgeStyle, edgeStyleMap, getNodeHeight, edgeStrokeWidth, highlightColor, selectedColor, colorEdgesBySource, hideWikilinkEdges, hideStorylineEdges, getEdgeColor, getEdgeHighlightColor, currentTheme, renderCard: contentRenderer.renderCardMarkdown, renderTypstMath, renderMermaidDiagrams, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error'), reportExportFailure: error => showToast?.(t('canvas.exportFailed', { error }), 'error') })
 
 // Color operations composable - node color updates
 const { updateSelectedNodesColor } = useColorOperations({
