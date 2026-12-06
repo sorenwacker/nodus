@@ -31,6 +31,14 @@ async fn render_typst_math(math: String, display_mode: bool) -> Result<String, S
     .map_err(|e| e.to_string())?
 }
 
+/// Open the system print dialog for the window's page: the canvas print
+/// layer is all that shows when printing (PRODUCT_DESIGN.md > Printing the
+/// canvas)
+#[tauri::command]
+fn print_page(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.print().map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn compile_typst_pdf(source: String) -> Result<Vec<u8>, String> {
     tauri::async_runtime::spawn_blocking(move || typst_render::compile_to_pdf(&source))
@@ -336,6 +344,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            print_page,
             commands::check_for_newer_release,
             commands::get_api_keys,
             commands::set_api_key,

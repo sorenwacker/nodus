@@ -82,6 +82,7 @@ import CanvasStatusBar from './components/CanvasStatusBar.vue'
 import CanvasControls from './components/CanvasControls.vue'
 import CanvasEdgeFilters from './components/CanvasEdgeFilters.vue'
 import CanvasContextMenu from './components/CanvasContextMenu.vue'
+import CanvasPrintLayer from './components/CanvasPrintLayer.vue'
 import ExportDialog from '../components/ExportDialog.vue'
 import CanvasEdgePanel from './components/CanvasEdgePanel.vue'
 import CanvasLLMBar from './components/CanvasLLMBar.vue'
@@ -756,7 +757,6 @@ function openExportForSelection(nodeIds: string[]) {
     .map(id => store.nodes.find(n => n.id === id))
     .filter((n): n is Node => n !== undefined)
 }
-const { printToPdf } = useCanvasPrint({ getNodes: () => store.filteredNodes, getEdges: () => store.filteredEdges, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error') })
 // Context menu composable
 const contextMenu = useContextMenu({
   getSelectedNodeIds: () => store.selectedNodeIds,
@@ -1517,6 +1517,7 @@ const { visibleEdgeLines, canvasEdges, hiddenEdges } = useEdgeVisibility({
   getEdgeHighlightColor,
   getNode: store.getNode,
 })
+const { printToPdf, printLayer } = useCanvasPrint({ drawnStore, globalEdgeStyle, edgeStyleMap, getNodeHeight, edgeStrokeWidth, highlightColor, selectedColor, colorEdgesBySource, hideWikilinkEdges, hideStorylineEdges, getEdgeColor, getEdgeHighlightColor, currentTheme, renderCard: contentRenderer.renderCardMarkdown, renderTypstMath, renderMermaidDiagrams, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error') })
 
 // Color operations composable - node color updates
 const { updateSelectedNodesColor } = useColorOperations({
@@ -2015,6 +2016,7 @@ defineExpose({
       />
 
       <!-- Context Menu -->
+      <CanvasPrintLayer v-bind="printLayer" :current-theme="currentTheme" :edge-stroke-width="edgeStrokeWidth" :edge-label-size="edgeLabelSize" :highlight-color="highlightColor" :show-thumbnail="showImageThumbnail" :thumbnails="nodeFirstImage" />
       <CanvasContextMenu
         :visible="contextMenuVisible"
         :position="contextMenuPosition"

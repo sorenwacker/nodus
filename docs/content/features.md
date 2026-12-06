@@ -521,13 +521,13 @@ Export canvas as Typst document for further editing.
 Generate PDFs directly using Typst compilation.
 
 ### Print to PDF
-Save the canvas as a picture on one PDF page.
+Print the canvas as it looks, as one page.
 
-1. Select the nodes to print, or select none to print every node of the workspace.
-2. Select "Print to PDF" in the canvas controls, or right-click a node and select "Print to PDF".
-3. Choose where to save the file.
+1. Select the cards to print, or select none to print every card on the canvas.
+2. Select "Print to PDF" in the canvas controls, or right-click a card and select "Print to PDF".
+3. In the print dialog, choose "Save as PDF" (or a printer).
 
-**Result:** a single vector page as large as the printed nodes, showing each as a card with its title and content, joined by the edges that run between them. Selection and hover highlights are not printed, and the light theme's colours are used. Math, images and diagrams are printed as their source text.
+**Result:** one page as large as the printed cards, showing them as the canvas draws them - the same content, math, diagrams and colours - joined by the same routed edges. Selection and hover highlights are not printed. The PDF is vector, so text can be searched and copied.
 
 ### Markdown Export
 Export nodes as standard Markdown files.

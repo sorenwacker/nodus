@@ -1,0 +1,123 @@
+<script setup lang="ts">
+/**
+ * The page "Print to PDF" prints: the printed cards and their edges as the
+ * canvas draws them, at full size (PRODUCT_DESIGN.md > Printing the canvas).
+ *
+ * Laid out off screen, so diagrams measure their text as on the canvas, and
+ * alone in the window when printing.
+ */
+import CanvasNodeCard from './CanvasNodeCard.vue'
+import CanvasEdgesSVG from './CanvasEdgesSVG.vue'
+import type { Node } from '../../types'
+import type { VisibleEdgeLine } from '../composables/edges/useEdgeVisibility'
+
+defineProps<{
+  nodes: Node[]
+  edges: VisibleEdgeLine[]
+  page: { left: number; top: number; width: number; height: number }
+  cardStyle: (node: Node) => Record<string, string>
+  renderedContent: Record<string, string>
+  currentTheme: string
+  edgeStrokeWidth: number
+  edgeLabelSize: number
+  highlightColor: string
+  showThumbnail: boolean
+  thumbnails: Record<string, string | null | undefined>
+}>()
+</script>
+
+<template>
+  <Teleport to="body">
+    <div v-if="nodes.length > 0" id="nodus-print" :style="{ width: `${page.width}px`, height: `${page.height}px` }">
+      <div class="print-content" :style="{ transform: `translate(${-page.left}px, ${-page.top}px)` }">
+        <CanvasEdgesSVG
+          :edges="edges"
+          :simplified="false"
+          :edge-stroke-width="edgeStrokeWidth"
+          :edge-label-size="edgeLabelSize"
+          :zoom="1"
+          :edge-label-zoom-threshold="0"
+          :lasso-points="[]"
+          :is-lasso-selecting="false"
+          :current-theme="currentTheme"
+          :highlight-color="highlightColor"
+          :is-creating-edge="false"
+          :edge-preview-start="null"
+          :edge-preview-end="{ x: 0, y: 0 }"
+        />
+        <div class="nodes-layer" style="--node-border-width: 2px">
+          <CanvasNodeCard
+            v-for="node in nodes"
+            :key="node.id"
+            :node="node"
+            :style="cardStyle(node)"
+            :is-selected="false"
+            :is-dragging="false"
+            :is-resizing="false"
+            :is-editing="false"
+            :is-collapsed="false"
+            :is-neighborhood-mode="false"
+            :is-neighborhood-focus="false"
+            :is-neighbor-highlighted="false"
+            :show-thumbnail="showThumbnail"
+            :thumbnail-src="thumbnails[node.id]"
+            :rendered-content="renderedContent[node.id] || ''"
+            :editing-title-id="null"
+            edit-title=""
+            edit-content=""
+            :show-node-search="false"
+            node-search-query=""
+            :node-search-match-count="0"
+            :node-search-index="0"
+          />
+        </div>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<style>
+#nodus-print {
+  background: var(--bg-canvas);
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+#nodus-print .print-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+}
+
+/* Laid out at full size but out of sight: hidden with display: none, a
+   diagram could not measure its text */
+@media screen {
+  #nodus-print {
+    position: fixed;
+    top: 0;
+    left: -1000000px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media print {
+  body > *:not(#nodus-print) {
+    display: none !important;
+  }
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  #nodus-print {
+    position: relative;
+  }
+}
+</style>

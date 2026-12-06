@@ -494,16 +494,15 @@ Every provider answers the question the same way, through one shared probe:
 
 ### Printing the canvas
 
-**Required behavior:** "Print to PDF" produces a picture of the canvas, where document export produces a text. It prints the selected nodes, or every node of the workspace when nothing is selected, and not merely the nodes on screen.
+**Required behavior:** "Print to PDF" prints the canvas as the canvas draws it. It prints the selected cards, or every card the canvas draws when nothing is selected (a collapsed tag's notes stay folded away), and not merely the cards on screen. An earlier version drew its own picture with Typst: content as plain text in a serif face and every edge a straight line, so the page did not show what the user saw.
 
-- One page, sized to the bounding box of the printed nodes plus a margin, with one canvas unit as one point. A fixed paper size would shrink a large graph until nothing could be read; a page of the graph's own size is printed or scaled by whatever opens it.
-- The page is vector: text stays sharp and can be searched and copied.
-- Each node is drawn as a card at its stored position and size, whatever the zoom level or bubble mode shows, with its title and as much of its content as fits; the rest is clipped, as on the canvas. A tag node is drawn with its title alone.
-- Only edges with both ends among the printed nodes are drawn; an edge to a node that is not printed would point at nothing. An edge is a straight line from border to border, with an arrowhead when it is directed and a label when it has one. Routed paths are not used: they avoid nodes that may not be printed, and they exist only for the part of the canvas that is on screen.
-- No interaction state is printed: no selection border, hover highlight, dimming, grid or overlay. Colours are those of the light theme, with a node's own colour as its tint, whichever theme is active. A card whose colour is dark gets light text. The typeface is the one the compiler carries, a serif, not the canvas typeface.
-- Content is printed as text. Headings, bold, italic, code and list items keep their formatting; quote markers, rules and the separator row of a table are left out; math, images, diagrams and table rows appear as their source.
-- The page is compiled, by the backend compiler that document export uses, before the save dialog opens, so a page that cannot be produced leaves no file behind.
-- The action is in the context menu of a node, for the nodes the menu acts on, and in the canvas controls, for the selection or else for all nodes.
+- The cards are the canvas's own card component, at their stored position and size, with the content the card shows: the same rendered Markdown, math, diagrams, colours and typeface, clipped where the card clips it. They are drawn as cards whatever the zoom level or bubble mode shows.
+- The edges are routed by the canvas's own routing, in card mode, over the printed cards, and drawn by the canvas's edge layer in the canvas's edge style, with the same colours, arrowheads and labels. An edge with an end that is not printed is left out, since it would point at nothing.
+- No interaction state is printed: no selection, hover highlight, dimming, grid, panel or overlay. The colours are those of the active theme.
+- One page, sized to the bounding box of the printed cards plus a 40 px margin, with one canvas unit as one CSS pixel. A fixed paper size would shrink a large graph until nothing could be read.
+- The page is handed to the system's print dialog (the webview's print), where "Save as PDF" produces a vector PDF: text stays sharp and can be searched and copied.
+- The printed page is a layer of its own, kept off screen and laid out at full size, so diagrams measure their text as they do on the canvas. When printing, everything else in the window is hidden.
+- The action is in the context menu of a card, for the cards the menu acts on, and in the canvas controls, for the selection or else for all cards.
 
 ### Document export
 

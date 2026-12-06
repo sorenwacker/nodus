@@ -257,6 +257,7 @@ export function useContentRenderer(options: UseContentRendererOptions) {
 
     // Methods
     renderMarkdown,
+    renderCardMarkdown,
     renderTypstMath,
     renderMermaidDiagrams,
     updateRenderedContent,
