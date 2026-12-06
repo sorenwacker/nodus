@@ -52,6 +52,7 @@ import {
   restoreNode as restoreNodeFn,
 } from './nodes/crud'
 import { getNodeHistory, restoreNodeVersion as restoreNodeVersionFn } from './nodes/history'
+import { rememberEdgeLayers } from './nodes/edgeLayers'
 
 import {
   createEdge as createEdgeFn,
@@ -119,6 +120,7 @@ export const useNodesStore = defineStore('nodes', () => {
   // Create store instances
   const stores = createStoreInstances()
   const { storylinesStore, edgesStore, workspaceStore } = stores
+  rememberEdgeLayers(state, () => workspaceStore.currentWorkspaceId)
 
   // Create computed properties
   const computed = createComputedProperties(state, stores)
@@ -505,17 +507,6 @@ export const useNodesStore = defineStore('nodes', () => {
     tagNodesComposable.createTagEdges(nodeId, tagNames)
   const getTagNodes = () => tagNodesComposable.getTagNodes()
 
-  // Listen for tag nodes setting change
-  /**
-   * The tag setting is a view preference: it shows or hides tag nodes, and
-   * never creates or destroys them. It used to delete every tag node when
-   * switched off, which made a control that reads as "show" silently
-   * destructive (docs/content/features.md > Tags).
-   */
-  const handleTagNodesChange = (e: Event) => {
-    showTagEdges.value = Boolean((e as CustomEvent).detail)
-  }
-  window.addEventListener('nodus-tag-nodes-change', handleTagNodesChange)
   // The load-time body scan finishes after initialize returns; when it has
   // written tags, those nodes still need their edges
   window.addEventListener('nodus-tags-backfilled', () => syncTagEdgesIfEnabled())

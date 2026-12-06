@@ -6,7 +6,7 @@
  */
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { canvasStorage, perfStorage, tagStorage } from '../../lib/storage'
+import { canvasStorage, perfStorage } from '../../lib/storage'
 import { useNodesStore } from '../../stores/nodes'
 import { repairTagNodes as runRepair } from '../../composables/tagNodeRepair'
 
@@ -29,7 +29,6 @@ const radialStyle = ref<'compact' | 'spacious'>(canvasStorage.getRadialStyle())
 const zoomMode = ref<'scroll' | 'pinch'>(canvasStorage.getZoomMode())
 
 // Tag Settings
-const showTagNodes = ref(tagStorage.getShowTagNodes())
 
 // Diagnostics
 const showPerfOverlay = ref(perfStorage.getShowPerfOverlay())
@@ -87,15 +86,8 @@ async function repairTagNodes() {
   }
 }
 
-// Save Tag settings
-function saveTagSettings() {
-  tagStorage.setShowTagNodes(showTagNodes.value)
-  window.dispatchEvent(new CustomEvent('nodus-tag-nodes-change', { detail: showTagNodes.value }))
-}
-
 // Auto-save on changes
 watch([gridSnap, gridSize, edgeStyle, edgeHideThreshold, edgeLabelSize, hideWikilinkEdges, hideStorylineEdges, radialStyle, zoomMode], saveCanvasSettings)
-watch(showTagNodes, saveTagSettings)
 
 // Reload settings when workspace changes (radialStyle is global, not reloaded)
 watch(workspaceId, (newId) => {
@@ -259,7 +251,7 @@ watch(workspaceId, (newId) => {
 
     <div class="setting-group">
       <label class="checkbox-label">
-        <input v-model="showTagNodes" type="checkbox" />
+        <input v-model="store.showTagEdges" type="checkbox" />
         {{ t('settings.showTagNodes') }}
       </label>
       <span class="hint">{{ t('settings.showTagNodesHint') }}</span>

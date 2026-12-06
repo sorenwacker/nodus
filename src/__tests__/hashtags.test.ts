@@ -302,18 +302,13 @@ describe('Hashtag extraction on node creation', () => {
 })
 
 describe('Tag Storage', () => {
-  it('should store and retrieve showTagNodes setting', async () => {
+  // The global setting is only read now, as the starting point of a
+  // workspace with no layers saved (PRODUCT_DESIGN.md > Edge layers per workspace)
+  it('reads the earlier global showTagNodes setting', async () => {
     const { tagStorage } = await import('../lib/storage')
-
-    // Default should be false
+    localStorage.removeItem('nodus_show_tag_nodes')
     expect(tagStorage.getShowTagNodes()).toBe(false)
-
-    // Set to true
-    tagStorage.setShowTagNodes(true)
+    localStorage.setItem('nodus_show_tag_nodes', 'true')
     expect(tagStorage.getShowTagNodes()).toBe(true)
-
-    // Set back to false
-    tagStorage.setShowTagNodes(false)
-    expect(tagStorage.getShowTagNodes()).toBe(false)
   })
 })

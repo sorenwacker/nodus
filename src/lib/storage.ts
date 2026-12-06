@@ -453,11 +453,31 @@ export const perfStorage = {
 }
 
 export const tagStorage = {
+  /** The tag layer setting from before it was kept per workspace; a workspace with none saved starts from it */
   getShowTagNodes(): boolean {
     return localStorage.getItem(KEYS.showTagNodes) === 'true'
   },
-  setShowTagNodes(value: boolean): void {
-    localStorage.setItem(KEYS.showTagNodes, String(value))
+}
+
+/** The edge layers a workspace shows (PRODUCT_DESIGN.md > Edge layers per workspace) */
+export interface EdgeLayers {
+  manual: boolean
+  storyline: boolean
+  wikilink: boolean
+  tag: boolean
+}
+
+export const edgeLayerStorage = {
+  get(workspaceId: string): Partial<EdgeLayers> | null {
+    try {
+      const value = JSON.parse(localStorage.getItem(`nodus_edge_layers_${workspaceId}`) || 'null')
+      return value && typeof value === 'object' ? value : null
+    } catch {
+      return null
+    }
+  },
+  set(workspaceId: string, layers: EdgeLayers): void {
+    localStorage.setItem(`nodus_edge_layers_${workspaceId}`, JSON.stringify(layers))
   },
 }
 

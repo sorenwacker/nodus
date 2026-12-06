@@ -4,7 +4,9 @@
  * The flag that hides them was initialised to true on every launch, ignoring
  * the setting the user had chosen, so switching tag nodes off worked until the
  * app restarted and then all of them came back
- * (docs/content/features.md > Tags).
+ * (docs/content/features.md > Tags). The choice is now saved per workspace
+ * (edge-layers-per-workspace.test.ts); the global setting written before that
+ * is the starting point of a workspace with none saved.
  */
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createState } from '../stores/nodes/state'
@@ -18,15 +20,9 @@ describe('tag display preference', () => {
     expect(createState().showTagEdges.value).toBe(false)
   })
 
-  it('honours a choice made in an earlier session', () => {
-    tagStorage.setShowTagNodes(true)
+  it('honours the global choice made before layers were kept per workspace', () => {
+    localStorage.setItem('nodus_show_tag_nodes', 'true')
     expect(createState().showTagEdges.value).toBe(true)
-  })
-
-  it('hides them again when the choice is reversed', () => {
-    tagStorage.setShowTagNodes(true)
-    tagStorage.setShowTagNodes(false)
-    expect(createState().showTagEdges.value).toBe(false)
   })
 
   it('leaves the other edge filters showing by default', () => {
