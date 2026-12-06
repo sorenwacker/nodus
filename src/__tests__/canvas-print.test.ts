@@ -124,6 +124,26 @@ describe('the printed drawing', () => {
     expect(content.namespaceURI).toBe('http://www.w3.org/1999/xhtml')
     wrapper.unmount()
   })
+
+  it('takes its box from the stylesheet, so the paper or the window it is fitted to wins', async () => {
+    // A size written inline from the page outranked the 100vw x 100vh rules:
+    // the drawing was never scaled, and printing cut it off at the first
+    // sheet while an export captured one window-sized piece of it
+    const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
+    const wrapper = mount(CanvasPrintLayer, {
+      props: {
+        nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
+        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, capturing: false,
+      },
+      global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
+      attachTo: document.body,
+    })
+    const box = wrapper.find('#nodus-print').element as HTMLElement
+    expect(box.style.width).toBe('')
+    expect(box.style.height).toBe('')
+    expect(src('canvas/components/CanvasPrintLayer.vue')).toMatch(/@media screen[\s\S]*#nodus-print \{[^}]*width: 100vw;[^}]*height: 100vh;/)
+    wrapper.unmount()
+  })
 })
 
 describe('where the action is', () => {

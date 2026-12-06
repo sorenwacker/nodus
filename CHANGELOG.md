@@ -5,7 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Fixed
-- Print to PDF prints every card. The printed cards played the canvas's fade-in, which starts transparent, at the moment of printing and out of sight, so cards came out faint or missing
+- Print to PDF prints every card on one sheet of the chosen paper. The page's size was written on the element and outranked the fit-to-paper rule, so the graph was not scaled and was cut off after the first sheet. The printed cards also no longer play the canvas's fade-in, which starts transparent
 - Which edge layers are shown (manual, storyline, wikilink, tag) is remembered for each workspace and holds across a restart. The manual, storyline and wikilink toggles reset on every launch and applied to all workspaces; the tag layer was saved globally, and only from the Settings checkbox
 - A printed canvas fits on the paper the print dialog uses: the page is one vector drawing that scales to the paper, keeping its proportions. Where the dialog ignored the page size, everything beyond the first sheet was cut off
 - Print to PDF prints the canvas as it is drawn: the cards with the content they show, including math and diagrams, and the edges routed as on the canvas, through the system print dialog ("Save as PDF"). It printed its own Typst picture, with content as plain serif text and every edge a straight line

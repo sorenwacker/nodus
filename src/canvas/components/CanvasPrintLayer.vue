@@ -31,7 +31,7 @@ defineProps<{
 
 <template>
   <Teleport to="body">
-    <div v-if="nodes.length > 0" id="nodus-print" :class="{ capturing }" :style="{ width: `${page.width}px`, height: `${page.height}px` }">
+    <div v-if="nodes.length > 0" id="nodus-print" :class="{ capturing }">
       <!-- One SVG drawing, so whatever paper the print dialog uses scales the
            whole page to fit, keeping its proportions -->
       <svg
@@ -120,13 +120,17 @@ defineProps<{
   transform-origin: 0 0;
 }
 
-/* Laid out at full size but out of sight: hidden with display: none, a
-   diagram could not measure its text */
+/* Out of sight, but laid out: hidden with display: none, a diagram could not
+   measure its text. The cards lay out at full size inside the foreignObject
+   whatever this box is; the box only sets what the drawing is fitted to, and
+   is never written inline, where it would outrank the paper and the window */
 @media screen {
   #nodus-print {
     position: fixed;
     top: 0;
     left: -1000000px;
+    width: 100vw;
+    height: 100vh;
     visibility: hidden;
     pointer-events: none;
   }
