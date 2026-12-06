@@ -2326,6 +2326,14 @@ The scan read the whole body. A Mermaid diagram styles its nodes with colour cod
 - The withdrawal is limited to the open workspace, whose edges are loaded, so a tag and its edge leave together. It runs before the pass that connects tags, so that pass does not connect a tag about to be withdrawn.
 - A tag added by hand that the text also holds only inside code is withdrawn as well; the two cannot be told apart from the stored data.
 
+### Edge layers per workspace
+
+**Required behavior:** Which edge layers the canvas draws - manual, storyline, wikilink and tag - is remembered for each workspace and holds across a restart. The manual, storyline and wikilink toggles were kept in memory only, so they reset on every launch and applied to every workspace alike; the tag layer was saved by the Settings checkbox alone, once for all workspaces, and the canvas's own tag toggle saved nothing.
+
+- The four layers are saved together for the open workspace whenever one is switched, from the canvas's edge filters or from the Settings > Canvas tag checkbox, which switch the same value.
+- Opening a workspace restores its layers. A workspace with none saved shows the manual, storyline and wikilink layers, and the tag layer as the earlier global tag setting had it.
+- The layers are a view choice: they never create or delete a node or an edge, and MCP clients read the graph whatever is drawn (MCP reads are independent of the canvas layers).
+
 ### Collapsing a tag
 
 **Required behavior:** A tag node can be collapsed: the notes carrying the tag are no longer drawn, and the tag node stands for them with its links to the rest of the canvas. A workspace of a few hundred notes showed every one of them, or one neighbourhood at a time; nothing folded a group away while keeping its connections visible (Lanum, *Visualizing Graph Data*, ch. 8.2; Ware, *Information Visualization*, ch. 10, elision).
