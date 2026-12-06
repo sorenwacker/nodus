@@ -168,7 +168,7 @@ describe('the level of detail', () => {
   it("styles the cards as the canvas does at that zoom, without selection or hover", () => {
     const print = src('canvas/composables/util/useCanvasPrint.ts')
     expect(print).toMatch(/useCanvasNodeStyle\(\{[\s\S]*?isSemanticZoomCollapsed: computed\(\(\) => seen\.value\.collapsed\)[\s\S]*?selectedNodeIds: computed\(\(\) => \[\]\)/)
-    expect(src('canvas/GraphCanvas.vue')).toMatch(/useCanvasPrint\(\{[^\n]*isSemanticZoomCollapsed, nodeBorderWidth,/)
+    expect(src('canvas/GraphCanvas.vue')).toMatch(/useCanvasPrint\(\{[^\n]*isSemanticZoomCollapsed, scale,/)
   })
 
   it('shows the edge labels the canvas shows at that zoom', () => {

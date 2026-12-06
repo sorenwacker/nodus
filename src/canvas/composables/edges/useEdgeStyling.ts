@@ -116,7 +116,7 @@ const cyberHighlightColors: Record<string, string> = {
 }
 
 // Stroke width constants
-const EDGE_SCREEN_WIDTH = 1.5 // Target screen pixels
+export const EDGE_SCREEN_WIDTH = 1.5 // Target screen pixels
 const HIGHLIGHTED_STROKE_MULTIPLIER = 1.4
 
 // Link type to color mapping for semantic edges (dark/light variants)

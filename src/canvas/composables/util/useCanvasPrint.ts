@@ -15,6 +15,8 @@ import { fittedRect, exportPixelWidth, type CaptureFrame, type DrawingFormat } f
 import { useEdgeRouting } from '../edges/useEdgeRouting'
 import { useEdgeVisibility } from '../edges/useEdgeVisibility'
 import { useCanvasNodeStyle } from '../nodes/useCanvasNodeStyle'
+import { BORDER_SCREEN_PX } from '../viewport/useStyleScale'
+import { EDGE_SCREEN_WIDTH } from '../edges/useEdgeStyling'
 import type { Node, Edge } from '../../../types'
 
 export interface UseCanvasPrintContext {
@@ -23,7 +25,6 @@ export interface UseCanvasPrintContext {
   globalEdgeStyle: Ref<string>
   edgeStyleMap: Ref<Record<string, string>>
   getNodeHeight: (node: { height?: number; markdown_content: string | null }, respectCollapse?: boolean) => number
-  edgeStrokeWidth: ComputedRef<number>
   highlightColor: ComputedRef<string>
   selectedColor: ComputedRef<string>
   colorEdgesBySource?: Ref<boolean>
@@ -34,7 +35,6 @@ export interface UseCanvasPrintContext {
   currentTheme: Ref<string>
   /** The canvas's level of detail and the zoom it follows, so the page shows what is seen */
   isSemanticZoomCollapsed: ComputedRef<boolean>
-  nodeBorderWidth: ComputedRef<number>
   fontScale: ComputedRef<number>
   scale: Ref<number>
   edgeLabelZoomThreshold: ComputedRef<number>
@@ -57,6 +57,12 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
     printedIds.value ? nodesToPrint(ctx.drawnStore.filteredNodes, printedIds.value) : []
   )
   const printedEdges = computed(() => edgesToPrint(printedNodes.value, ctx.drawnStore.filteredEdges))
+
+  // Lines at their 100 % zoom widths: the canvas widens them as it zooms out
+  // to keep them thin on screen, which on a full-size page made them several
+  // times too thick (PRODUCT_DESIGN.md > Printing the canvas)
+  const nodeBorderWidth = computed(() => BORDER_SCREEN_PX)
+  const edgeStrokeWidth = computed(() => EDGE_SCREEN_WIDTH)
 
   // The canvas's own routing over the printed cards, in card mode whatever
   // the zoom, so the edges run as they do between cards on the canvas
@@ -90,7 +96,7 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
     colorEdgesBySource: ctx.colorEdgesBySource,
     hideWikilinkEdges: ctx.hideWikilinkEdges,
     hideStorylineEdges: ctx.hideStorylineEdges,
-    edgeStrokeWidth: ctx.edgeStrokeWidth,
+    edgeStrokeWidth,
     highlightColor: ctx.highlightColor,
     selectedColor: ctx.selectedColor,
     getEdgeColor: ctx.getEdgeColor,
@@ -105,9 +111,9 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
 
   // The canvas's level of detail when Print or Export was chosen, kept for the
   // whole action: a zoom while the page is laid out or saved does not change it
-  const seen = ref({ collapsed: false, nodeBorderWidth: 2, zoom: 1 })
+  const seen = ref({ collapsed: false, zoom: 1 })
   function takeDetailFromCanvas() {
-    seen.value = { collapsed: ctx.isSemanticZoomCollapsed.value, nodeBorderWidth: ctx.nodeBorderWidth.value, zoom: ctx.scale.value }
+    seen.value = { collapsed: ctx.isSemanticZoomCollapsed.value, zoom: ctx.scale.value }
   }
 
   // A card's style on the page: the canvas's at that zoom, collapsed to its
@@ -117,7 +123,7 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
     resizingNode: ref(null),
     resizePreview: ref({ x: 0, y: 0, width: 0, height: 0 }),
     nodeZOrder: ref(new Map()),
-    nodeBorderWidth: computed(() => seen.value.nodeBorderWidth),
+    nodeBorderWidth,
     isSemanticZoomCollapsed: computed(() => seen.value.collapsed),
     selectedNodeIds: computed(() => []),
     highlightedNodeIds: computed(() => new Set<string>()),
@@ -185,7 +191,8 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
       renderedContent: content,
       captureFrame,
       collapsed: computed(() => seen.value.collapsed),
-      nodeBorderWidth: computed(() => seen.value.nodeBorderWidth),
+      nodeBorderWidth,
+      edgeStrokeWidth,
       zoom: computed(() => seen.value.zoom),
       edgeLabelZoomThreshold: ctx.edgeLabelZoomThreshold,
     }),

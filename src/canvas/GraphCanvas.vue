@@ -1517,7 +1517,7 @@ const { visibleEdgeLines, canvasEdges, hiddenEdges } = useEdgeVisibility({
   getEdgeHighlightColor,
   getNode: store.getNode,
 })
-const { printToPdf, exportDrawing, printLayer } = useCanvasPrint({ drawnStore, isSemanticZoomCollapsed, nodeBorderWidth, scale, fontScale: computed(() => displayStore.fontScale), edgeLabelZoomThreshold: computed(() => displayStore.edgeLabelZoomThreshold), globalEdgeStyle, edgeStyleMap, getNodeHeight, edgeStrokeWidth, highlightColor, selectedColor, colorEdgesBySource, hideWikilinkEdges, hideStorylineEdges, getEdgeColor, getEdgeHighlightColor, currentTheme, renderCard: contentRenderer.renderCardMarkdown, renderTypstMath, renderMermaidDiagrams, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error'), reportExportFailure: error => showToast?.(t('canvas.exportFailed', { error }), 'error') })
+const { printToPdf, exportDrawing, printLayer } = useCanvasPrint({ drawnStore, isSemanticZoomCollapsed, scale, fontScale: computed(() => displayStore.fontScale), edgeLabelZoomThreshold: computed(() => displayStore.edgeLabelZoomThreshold), globalEdgeStyle, edgeStyleMap, getNodeHeight, highlightColor, selectedColor, colorEdgesBySource, hideWikilinkEdges, hideStorylineEdges, getEdgeColor, getEdgeHighlightColor, currentTheme, renderCard: contentRenderer.renderCardMarkdown, renderTypstMath, renderMermaidDiagrams, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error'), reportExportFailure: error => showToast?.(t('canvas.exportFailed', { error }), 'error') })
 
 // Color operations composable - node color updates
 const { updateSelectedNodesColor } = useColorOperations({
@@ -2016,7 +2016,7 @@ defineExpose({
       />
 
       <!-- Context Menu -->
-      <CanvasPrintLayer v-bind="printLayer" :current-theme="currentTheme" :edge-stroke-width="edgeStrokeWidth" :edge-label-size="edgeLabelSize" :highlight-color="highlightColor" :show-thumbnail="showImageThumbnail" :thumbnails="nodeFirstImage" />
+      <CanvasPrintLayer v-bind="printLayer" :current-theme="currentTheme" :edge-label-size="edgeLabelSize" :highlight-color="highlightColor" :show-thumbnail="showImageThumbnail" :thumbnails="nodeFirstImage" />
       <CanvasContextMenu
         :visible="contextMenuVisible"
         :position="contextMenuPosition"
