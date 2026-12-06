@@ -7,12 +7,14 @@
  * in the window when printing, and over the window while an export captures
  * it (PRODUCT_DESIGN.md > Exporting the canvas as PNG or PDF).
  */
+import { computed } from 'vue'
 import CanvasNodeCard from './CanvasNodeCard.vue'
 import CanvasEdgesSVG from './CanvasEdgesSVG.vue'
 import type { Node } from '../../types'
 import type { VisibleEdgeLine } from '../composables/edges/useEdgeVisibility'
+import type { CaptureFrame } from '../../lib/drawingExport'
 
-defineProps<{
+const props = defineProps<{
   nodes: Node[]
   edges: VisibleEdgeLine[]
   page: { left: number; top: number; width: number; height: number }
@@ -24,25 +26,41 @@ defineProps<{
   highlightColor: string
   showThumbnail: boolean
   thumbnails: Record<string, string | null | undefined>
-  /** Shown over the window while an export captures it */
-  capturing: boolean
+  /** Where the drawing sits in the window while an export captures it; null otherwise */
+  captureFrame: CaptureFrame | null
 }>()
+
+// Printing scales the drawing to the paper by the SVG viewBox, the one scale
+// that adapts to a paper the page cannot know. On screen WebKit leaves the
+// cards and edges inside the SVG unscaled, so a capture scales them with a CSS
+// transform instead, at one SVG unit to one window pixel
+// (PRODUCT_DESIGN.md > Exporting the canvas as PNG or PDF)
+const drawingSize = computed(() =>
+  props.captureFrame
+    ? { width: props.captureFrame.windowWidth, height: props.captureFrame.windowHeight }
+    : { width: props.page.width, height: props.page.height }
+)
+const contentTransform = computed(() => {
+  const toPage = `translate(${-props.page.left}px, ${-props.page.top}px)`
+  const frame = props.captureFrame
+  return frame ? `translate(${frame.x}px, ${frame.y}px) scale(${frame.scale}) ${toPage}` : toPage
+})
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="nodes.length > 0" id="nodus-print" :class="{ capturing }">
+    <div v-if="nodes.length > 0" id="nodus-print" :class="{ capturing: captureFrame !== null }">
       <!-- One SVG drawing, so whatever paper the print dialog uses scales the
            whole page to fit, keeping its proportions -->
       <svg
         class="print-page"
-        :viewBox="`0 0 ${page.width} ${page.height}`"
+        :viewBox="`0 0 ${drawingSize.width} ${drawingSize.height}`"
         width="100%"
         height="100%"
         preserveAspectRatio="xMidYMid meet"
       >
-        <foreignObject x="0" y="0" :width="page.width" :height="page.height">
-          <div class="print-content" :style="{ transform: `translate(${-page.left}px, ${-page.top}px)` }">
+        <foreignObject x="0" y="0" :width="drawingSize.width" :height="drawingSize.height">
+          <div class="print-content" :style="{ transform: contentTransform }">
             <CanvasEdgesSVG
               :edges="edges"
               :simplified="false"

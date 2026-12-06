@@ -85,8 +85,8 @@ describe('the printed layer', () => {
   })
 
   it('scales to fit whatever paper the print dialog uses, keeping its proportions', () => {
-    expect(layer).toMatch(/<svg[^>]*:viewBox="`0 0 \$\{page\.width\} \$\{page\.height\}`"[^>]*preserveAspectRatio="xMidYMid meet"/)
-    expect(layer).toMatch(/<foreignObject[^>]*:width="page\.width"[^>]*:height="page\.height"/)
+    expect(layer).toMatch(/<svg[^>]*:viewBox="`0 0 \$\{drawingSize\.width\} \$\{drawingSize\.height\}`"[^>]*preserveAspectRatio="xMidYMid meet"/)
+    expect(layer).toMatch(/<foreignObject[^>]*:width="drawingSize\.width"[^>]*:height="drawingSize\.height"/)
     expect(layer).toMatch(/@media print[\s\S]*#nodus-print[\s\S]*width: 100vw;[\s\S]*height: 100vh;/)
   })
 
@@ -113,7 +113,7 @@ describe('the printed drawing', () => {
     const wrapper = mount(CanvasPrintLayer, {
       props: {
         nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
-        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, capturing: false,
+        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null,
       },
       global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
       attachTo: document.body,
@@ -133,7 +133,7 @@ describe('the printed drawing', () => {
     const wrapper = mount(CanvasPrintLayer, {
       props: {
         nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
-        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, capturing: false,
+        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null,
       },
       global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
       attachTo: document.body,

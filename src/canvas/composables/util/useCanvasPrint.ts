@@ -11,7 +11,7 @@
 import { computed, nextTick, reactive, ref, type ComputedRef, type Ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { nodesToPrint, edgesToPrint, printPage } from '../../../lib/printPage'
-import { fittedRect, exportPixelWidth, type DrawingFormat } from '../../../lib/drawingExport'
+import { fittedRect, exportPixelWidth, type CaptureFrame, type DrawingFormat } from '../../../lib/drawingExport'
 import { useEdgeRouting } from '../edges/useEdgeRouting'
 import { useEdgeVisibility } from '../edges/useEdgeVisibility'
 import { getNodeBackground } from '../../utils/nodeColors'
@@ -147,19 +147,20 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   }
 
   // The layer is over the window from the capture until the save dialog closes
-  const capturing = ref(false)
+  const captureFrame = ref<CaptureFrame | null>(null)
 
   /** Save the given cards, or every drawn card, as a PNG or a PDF the web view captures */
   async function exportDrawing(nodeIds: string[], format: DrawingFormat): Promise<void> {
     try {
       await layOut(nodeIds)
-      capturing.value = true
+      const rect = fittedRect(page.value, { width: window.innerWidth, height: window.innerHeight })
+      captureFrame.value = { x: rect.x, y: rect.y, scale: rect.width / page.value.width, windowWidth: window.innerWidth, windowHeight: window.innerHeight }
       await nextTick()
-      await invoke('export_drawing', { rect: fittedRect(page.value, { width: window.innerWidth, height: window.innerHeight }), pixelWidth: exportPixelWidth(page.value), format })
+      await invoke('export_drawing', { rect, pixelWidth: exportPixelWidth(page.value), format })
     } catch (e) {
       ctx.reportExportFailure(e instanceof Error ? e.message : String(e))
     } finally {
-      capturing.value = false
+      captureFrame.value = null
     }
   }
 
@@ -167,6 +168,6 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   return {
     printToPdf,
     exportDrawing,
-    printLayer: reactive({ nodes: printedNodes, edges: printEdges, page, cardStyle, renderedContent: content, capturing }),
+    printLayer: reactive({ nodes: printedNodes, edges: printEdges, page, cardStyle, renderedContent: content, captureFrame }),
   }
 }

@@ -6,6 +6,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
+import { createPinia } from 'pinia'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import en from '../i18n/locales/en.json'
@@ -84,13 +85,39 @@ describe('the capture', () => {
   const layer = src('canvas/components/CanvasPrintLayer.vue')
 
   it('shows the drawing over the whole window on the canvas background while it is captured and saved', () => {
-    expect(layer).toMatch(/:class="\{ capturing \}"/)
+    expect(layer).toMatch(/:class="\{ capturing: captureFrame !== null \}"/)
     expect(layer).toMatch(/#nodus-print\.capturing \{[^}]*left: 0;[^}]*width: 100vw;[^}]*height: 100vh;[^}]*visibility: visible;/)
-    expect(print).toMatch(/capturing\.value = true[\s\S]*invoke\('export_drawing'[\s\S]*finally \{\s*capturing\.value = false/)
+    expect(print).toMatch(/captureFrame\.value = \{[\s\S]*invoke\('export_drawing'[\s\S]*finally \{\s*captureFrame\.value = null/)
+  })
+
+  it('scales the drawing into the window with a CSS transform, since WebKit leaves the cards unscaled by the SVG viewBox on screen', async () => {
+    const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
+    const { printPage } = await import('../lib/printPage')
+    const card = (id: string, x: number, y: number) => ({ id, title: id, node_type: 'note', markdown_content: '', canvas_x: x, canvas_y: y, width: 200, height: 120, color_theme: null }) as never
+    const nodes = [card('a', 0, 0), card('b', 1800, 2900)]
+    const page = printPage(nodes)
+    const props = {
+      nodes, edges: [], page, cardStyle: () => ({}), renderedContent: {},
+      currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {},
+    }
+    const global = { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } }
+    const frame = { x: 450, y: 20, scale: 0.25, windowWidth: 1500, windowHeight: 900 }
+
+    const captured = mount(CanvasPrintLayer, { props: { ...props, captureFrame: frame }, global, attachTo: document.body })
+    expect(captured.find('svg.print-page').attributes('viewBox')).toBe('0 0 1500 900')
+    expect((captured.find('.print-content').element as HTMLElement).style.transform).toBe(
+      `translate(450px, 20px) scale(0.25) translate(${-page.left}px, ${-page.top}px)`
+    )
+    captured.unmount()
+
+    const printed = mount(CanvasPrintLayer, { props: { ...props, captureFrame: null }, global, attachTo: document.body })
+    expect(printed.find('svg.print-page').attributes('viewBox')).toBe(`0 0 ${page.width} ${page.height}`)
+    printed.unmount()
   })
 
   it('hands the backend the region, the PNG width and the format; the backend captures and saves', () => {
-    expect(print).toMatch(/invoke\('export_drawing', \{ rect: fittedRect\(page\.value, \{ width: window\.innerWidth, height: window\.innerHeight \}\), pixelWidth: exportPixelWidth\(page\.value\), format \}\)/)
+    expect(print).toMatch(/const rect = fittedRect\(page\.value, \{ width: window\.innerWidth, height: window\.innerHeight \}\)/)
+    expect(print).toMatch(/invoke\('export_drawing', \{ rect, pixelWidth: exportPixelWidth\(page\.value\), format \}\)/)
   })
 
   it("is the web view's own snapshot and PDF capture, saved through the backend's save dialog", () => {

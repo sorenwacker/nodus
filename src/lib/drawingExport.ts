@@ -12,6 +12,15 @@ export const MAX_EXPORT_PIXELS = 8192
 
 type Size = { width: number; height: number }
 
+/** Where the drawing sits in the window during a capture, and its scale */
+export interface CaptureFrame {
+  x: number
+  y: number
+  scale: number
+  windowWidth: number
+  windowHeight: number
+}
+
 /** Where the drawing sits when scaled to fit the window, centred, proportions kept */
 export function fittedRect(page: Size, viewport: Size): { x: number; y: number; width: number; height: number } {
   const scale = Math.min(viewport.width / page.width, viewport.height / page.height)
