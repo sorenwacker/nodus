@@ -75,6 +75,10 @@ describe('the printed layer', () => {
     expect(layer).toContain('<CanvasEdgesSVG')
   })
 
+  it('prints every card opaque: no fade-in, which starts transparent, and no compositing layer per card', () => {
+    expect(layer).toMatch(/#nodus-print \.node-card \{[^}]*animation: none;[^}]*will-change: auto;/)
+  })
+
   it('prints no interaction state', () => {
     expect(layer).toMatch(/:is-selected="false"/)
     expect(print).toMatch(/hoveredNodeId: ref\(null\)/)
