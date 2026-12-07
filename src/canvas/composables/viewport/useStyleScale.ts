@@ -18,7 +18,7 @@ import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 export const STYLE_SCALE_STEP = 1.5
 
 /** The on-screen width a card border aims for, in px */
-const BORDER_SCREEN_PX = 2
+export const BORDER_SCREEN_PX = 2
 
 /** The step of the scale ladder nearest to `scale` */
 export function quantiseScale(scale: number): number {

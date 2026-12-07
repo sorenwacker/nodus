@@ -1517,7 +1517,7 @@ const { visibleEdgeLines, canvasEdges, hiddenEdges } = useEdgeVisibility({
   getEdgeHighlightColor,
   getNode: store.getNode,
 })
-const { printToPdf, printLayer } = useCanvasPrint({ drawnStore, globalEdgeStyle, edgeStyleMap, getNodeHeight, edgeStrokeWidth, highlightColor, selectedColor, colorEdgesBySource, hideWikilinkEdges, hideStorylineEdges, getEdgeColor, getEdgeHighlightColor, currentTheme, renderCard: contentRenderer.renderCardMarkdown, renderTypstMath, renderMermaidDiagrams, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error') })
+const { printToPdf, exportDrawing, printLayer } = useCanvasPrint({ drawnStore, isSemanticZoomCollapsed, isLODMode, getLODRadius, scale, fontScale: computed(() => displayStore.fontScale), edgeLabelZoomThreshold: computed(() => displayStore.edgeLabelZoomThreshold), globalEdgeStyle, edgeStyleMap, getNodeHeight, highlightColor, selectedColor, colorEdgesBySource, hideWikilinkEdges, hideStorylineEdges, getEdgeColor, getEdgeHighlightColor, currentTheme, renderCard: contentRenderer.renderCardMarkdown, renderTypstMath, renderMermaidDiagrams, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error'), reportExportFailure: error => showToast?.(t('canvas.exportFailed', { error }), 'error') })
 
 // Color operations composable - node color updates
 const { updateSelectedNodesColor } = useColorOperations({
@@ -1948,7 +1948,7 @@ defineExpose({
         :highlight-all-edges="highlightAllEdges" :color-edges-by-source="colorEdgesBySource"
         :bubble-mode-active="isBubbleModeForced"
         :physics-active="physics.active.value" :physics-available="physics.available.value" :smart-layout-available="llmEnabled" @toggle-physics="physics.toggle()"
-        @print-to-pdf="printToPdf(store.selectedNodeIds)" @zoom-in="zoomIn"
+        @print-to-pdf="printToPdf(store.selectedNodeIds)" @export-drawing="exportDrawing(store.selectedNodeIds, $event)" @zoom-in="zoomIn"
         @zoom-out="zoomOut"
         @fit-to-content="fitToContent"
         @toggle-grid-lock="gridLockEnabled = !gridLockEnabled" @layout="autoLayoutNodes" @smart-layout="llmTools.executeLLMTool('smart_layout', {})"
@@ -2016,7 +2016,7 @@ defineExpose({
       />
 
       <!-- Context Menu -->
-      <CanvasPrintLayer v-bind="printLayer" :current-theme="currentTheme" :edge-stroke-width="edgeStrokeWidth" :edge-label-size="edgeLabelSize" :highlight-color="highlightColor" :show-thumbnail="showImageThumbnail" :thumbnails="nodeFirstImage" />
+      <CanvasPrintLayer v-bind="printLayer" :current-theme="currentTheme" :edge-label-size="edgeLabelSize" :highlight-color="highlightColor" :show-thumbnail="showImageThumbnail" :thumbnails="nodeFirstImage" />
       <CanvasContextMenu
         :visible="contextMenuVisible"
         :position="contextMenuPosition"
@@ -2036,7 +2036,7 @@ defineExpose({
         @zoom-to-node="zoomToNodeDefault"
         @open-link-picker="openLinkPicker"
         @delete-nodes="deleteSelectedNodes(contextMenu.affectedNodeIds.value)" @toggle-pin="togglePin(contextMenu.affectedNodeIds.value)" @toggle-collapse="contextMenuNodeId && collapsedTags.toggle(contextMenuNodeId)"
-        @export-selection="openExportForSelection(contextMenu.affectedNodeIds.value)" @print-to-pdf="printToPdf(contextMenu.affectedNodeIds.value)"
+        @export-selection="openExportForSelection(contextMenu.affectedNodeIds.value)" @print-to-pdf="printToPdf(contextMenu.affectedNodeIds.value)" @export-drawing="exportDrawing(contextMenu.affectedNodeIds.value, $event)"
         @read-node="contextMenuNodeId && displayStore.readNode(contextMenuNodeId)"
         @add-to-storyline="addNodeToStoryline"
         @create-storyline="createStorylineFromNode"
