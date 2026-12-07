@@ -42,7 +42,7 @@ pub struct McpConnection {
 
 impl McpConnection {
     fn send_text(&self, text: String) {
-        let _ = self.sender.send(Message::Text(text));
+        let _ = self.sender.send(Message::Text(text.into()));
     }
 }
 
@@ -411,7 +411,7 @@ pub async fn send_response(
     }
 
     conn.sender
-        .send(Message::Text(response.to_string()))
+        .send(Message::Text(response.to_string().into()))
         .map_err(|e| e.to_string())
 }
 
@@ -549,7 +549,7 @@ async fn handle_connection(
     while let Some(msg) = ws_receiver.next().await {
         match msg {
             Ok(Message::Text(text)) => {
-                let text_str: String = text;
+                let text_str: String = text.to_string();
                 // Parse JSON-RPC request
                 match serde_json::from_str::<JsonRpcRequest>(&text_str) {
                     Ok(request) => {
