@@ -4,6 +4,8 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+## [1.7.0-rc.9] - 2026-12-07
+
 ### Fixed
 - Bubble mode, and the page printed from it, left out the edge kinds hidden in Settings ("Hide wikilink edges", "Hide storyline edges"); it drew them anyway
 - Edges cross one another less: the router takes a detour of a few lanes rather than cut across another edge, which it did wherever that saved a step. On a 26-card workspace, crossings among the labelled edges fell from 32 to 21
