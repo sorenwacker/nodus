@@ -42,6 +42,15 @@ export interface UseCanvasPrintContext {
   fontScale: ComputedRef<number>
   scale: Ref<number>
   edgeLabelZoomThreshold: ComputedRef<number>
+  /** What the canvas highlights, printed as seen */
+  highlight: {
+    selectedNodeIds: ComputedRef<string[]>
+    hoveredNodeId: Ref<string | null>
+    selectedEdge: Ref<string | null>
+    highlightedEdgeIds: ComputedRef<Set<string>>
+    highlightedNodeIds: ComputedRef<Set<string>>
+    highlightAllEdges?: Ref<boolean>
+  }
   /** How the canvas renders a card's content */
   renderCard: (content: string | null, node: Node) => string
   renderTypstMath: () => Promise<void>
@@ -68,11 +77,28 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   const nodeBorderWidth = computed(() => BORDER_SCREEN_PX)
   const edgeStrokeWidth = computed(() => edgeWidthAtZoom(1))
 
-  // The canvas's level of detail when Print or Export was chosen, kept for the
-  // whole action: a zoom while the page is laid out or saved does not change it
-  const seen = ref({ collapsed: false, bubbles: false, zoom: 1 })
+  // The canvas's level of detail and highlighting when Print or Export was
+  // chosen, kept for the whole action: a zoom or a click while the page is
+  // laid out or saved does not change it
+  const nothingLit = { selected: [] as string[], hovered: null as string | null, edge: null as string | null, edges: new Set<string>(), nodes: new Set<string>(), all: false }
+  const seen = ref({ collapsed: false, bubbles: false, zoom: 1, lit: nothingLit })
+  const litHovered = ref<string | null>(null)
+  const litEdge = ref<string | null>(null)
+  const litAll = ref(false)
   function takeDetailFromCanvas() {
-    seen.value = { collapsed: ctx.isSemanticZoomCollapsed.value, bubbles: ctx.isLODMode.value, zoom: ctx.scale.value }
+    const h = ctx.highlight
+    const lit = {
+      selected: [...h.selectedNodeIds.value],
+      hovered: h.hoveredNodeId.value,
+      edge: h.selectedEdge.value,
+      edges: new Set(h.highlightedEdgeIds.value),
+      nodes: new Set(h.highlightedNodeIds.value),
+      all: h.highlightAllEdges?.value ?? false,
+    }
+    seen.value = { collapsed: ctx.isSemanticZoomCollapsed.value, bubbles: ctx.isLODMode.value, zoom: ctx.scale.value, lit }
+    litHovered.value = lit.hovered
+    litEdge.value = lit.edge
+    litAll.value = lit.all
   }
 
   // The canvas's own routing over the printed cards, so the edges run as they
@@ -95,15 +121,16 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
     edgeStyleMap: ctx.edgeStyleMap,
     getNodeHeight: ctx.getNodeHeight,
   })
-  // Drawn as the canvas draws them, with no hover or selection lit
+  // Drawn as the canvas draws them, lit as they were
   const { visibleEdgeLines: printEdges, canvasEdges } = useEdgeVisibility({
     edgeLines,
     totalEdgeCount: computed(() => printedEdges.value.length),
     visibleNodeIds: computed(() => new Set(printedNodes.value.map(n => n.id))),
-    hoveredNodeId: ref(null),
-    selectedNodeIds: ref([]),
-    selectedEdge: ref(null),
-    highlightedEdgeIds: computed(() => new Set<string>()),
+    hoveredNodeId: litHovered,
+    selectedNodeIds: computed(() => seen.value.lit.selected),
+    selectedEdge: litEdge,
+    highlightedEdgeIds: computed(() => seen.value.lit.edges),
+    highlightAllEdges: litAll,
     colorEdgesBySource: ctx.colorEdgesBySource,
     hideWikilinkEdges: ctx.hideWikilinkEdges,
     hideStorylineEdges: ctx.hideStorylineEdges,
@@ -120,15 +147,17 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   // cards near the screen
   const content = ref<Record<string, string>>({})
 
-  // Bubble mode prints the canvas's bubbles, sized for the zoom they were seen at
-  const bubbles = computed(() =>
-    seen.value.bubbles
-      ? printBubbles({ nodes: printedNodes.value, edges: canvasEdges.value, radiusOf: ctx.getLODRadius, zoom: seen.value.zoom })
-      : null
-  )
+  // Bubble mode prints the canvas's bubbles, sized for the zoom they were seen
+  // at and highlighted as they were
+  const bubbles = computed(() => {
+    if (!seen.value.bubbles) return null
+    const { selected, hovered, nodes, edges } = seen.value.lit
+    const lit = { selected: new Set(selected), hovered, neighbours: nodes, edges, color: ctx.highlightColor.value }
+    return printBubbles({ nodes: printedNodes.value, edges: canvasEdges.value, radiusOf: ctx.getLODRadius, zoom: seen.value.zoom, lit })
+  })
 
   // A card's style on the page: the canvas's at that zoom, collapsed to its
-  // title when the canvas was, with nothing selected, hovered or resized
+  // title when the canvas was, highlighted as it was, and not being resized
   const { getNodeStyle: cardStyle } = useCanvasNodeStyle({
     fontScale: ctx.fontScale,
     resizingNode: ref(null),
@@ -136,8 +165,8 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
     nodeZOrder: ref(new Map()),
     nodeBorderWidth,
     isSemanticZoomCollapsed: computed(() => seen.value.collapsed),
-    selectedNodeIds: computed(() => []),
-    highlightedNodeIds: computed(() => new Set<string>()),
+    selectedNodeIds: computed(() => seen.value.lit.selected),
+    highlightedNodeIds: computed(() => seen.value.lit.nodes),
     currentTheme: ctx.currentTheme,
   })
 
@@ -207,6 +236,9 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
       bubbles,
       zoom: computed(() => seen.value.zoom),
       edgeLabelZoomThreshold: ctx.edgeLabelZoomThreshold,
+      selectedNodeIds: computed(() => seen.value.lit.selected),
+      highlightedNodeIds: computed(() => seen.value.lit.nodes),
+      highlightAllEdges: litAll,
     }),
   }
 }
