@@ -7,7 +7,7 @@ import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import type { Node } from '../../types'
 import type { LivePositions } from '../composables/layout/useLivePhysics'
 import { NODE_DEFAULTS } from '../constants'
-import { screenFloorRadius, MIN_DRAW_RADIUS_PX, MIN_HIT_RADIUS_PX, BUBBLE_STYLE } from '../utils/bubbleRadius'
+import { screenFloorRadius, MIN_DRAW_RADIUS_PX, MIN_HIT_RADIUS_PX, BUBBLE_STYLE, bubbleLook, bubbleEdgeLook, type BubbleLook } from '../utils/bubbleRadius'
 
 /** Just what drawing a straight edge needs; avoids importing the edge module. */
 export interface LODEdge {
@@ -121,14 +121,14 @@ function renderFrame() {
     // its normal weight.
     const live = props.livePositions
     for (const edge of props.edges) {
-      const isLit = lit.has(edge.id)
       // While the simulation runs, an edge is a straight line between centres
       const s = live?.index.get(edge.source)
       const t = live?.index.get(edge.target)
       const moving = live && s !== undefined && t !== undefined
-      ctx.globalAlpha = isLit ? 1 : anyLit ? 0.12 : BUBBLE_STYLE.edgeOpacity
-      ctx.strokeStyle = isLit ? props.highlightColor : edge.color
-      ctx.lineWidth = isLit ? width * 2.2 : width
+      const look = bubbleEdgeLook(lit.has(edge.id), anyLit, width, edge.color, props.highlightColor)
+      ctx.globalAlpha = look.opacity
+      ctx.strokeStyle = look.color
+      ctx.lineWidth = look.width
       ctx.beginPath()
       if (moving) {
         ctx.moveTo(live.xy[2 * s], live.xy[2 * s + 1])
@@ -142,75 +142,35 @@ function renderFrame() {
     ctx.globalAlpha = 1
   }
 
-  // Separate nodes into layers for proper z-ordering
-  const regularNodes: Node[] = []
-  const highlightedNodes: Node[] = []
-  const selectedNodes: Node[] = []
-
+  // Drawn in layers: plain, then neighbours, then selected and hovered on top.
+  // Never below a visible size on screen: a node without edges has the
+  // smallest canvas radius and vanished when zoomed out
+  const layers: Array<Array<{ node: Node; look: BubbleLook }>> = [[], [], []]
   for (const node of props.nodes) {
-    const isSelected = selectedSet.value.has(node.id)
-    const isHighlighted = props.highlightedNodeIds.has(node.id)
-    const isHovered = props.hoveredNodeId === node.id
-
-    if (isSelected || isHovered) {
-      selectedNodes.push(node)
-    } else if (isHighlighted) {
-      highlightedNodes.push(node)
-    } else {
-      regularNodes.push(node)
-    }
+    const look = bubbleLook(screenFloorRadius(props.getLODRadius(node.id), props.scale, MIN_DRAW_RADIUS_PX), props.scale, {
+      selected: selectedSet.value.has(node.id),
+      hovered: props.hoveredNodeId === node.id,
+      highlighted: props.highlightedNodeIds.has(node.id),
+      dragging: props.draggingNodeId === node.id,
+    })
+    layers[look.layer].push({ node, look })
   }
-
-  // Draw in layers: regular -> highlighted -> selected (on top)
-  const drawNode = (node: Node) => {
-    // Never below a visible size on screen: a node without edges has the
-    // smallest canvas radius and vanished when zoomed out
-    const r = screenFloorRadius(props.getLODRadius(node.id), props.scale, MIN_DRAW_RADIUS_PX)
+  for (const { node, look } of layers.flat()) {
     const { x: cx, y: cy } = centreOf(node)
-    const isSelected = selectedSet.value.has(node.id)
-    const isDragging = props.draggingNodeId === node.id
-    const isHovered = props.hoveredNodeId === node.id
-    const isHighlighted = props.highlightedNodeIds.has(node.id)
-
-    // Highlight ring for neighbors
-    if (isHighlighted && !isSelected) {
-      ctx!.beginPath()
-      ctx!.arc(cx, cy, r + 8, 0, Math.PI * 2)
-      ctx!.fillStyle = 'rgba(59, 130, 246, 0.3)'
-      ctx!.fill()
-      ctx!.beginPath()
-      ctx!.arc(cx, cy, r + 5, 0, Math.PI * 2)
-      ctx!.fillStyle = 'rgba(59, 130, 246, 0.5)'
-      ctx!.fill()
+    for (const ring of look.rings) {
+      ctx.beginPath()
+      ctx.arc(cx, cy, ring.r, 0, Math.PI * 2)
+      ctx.fillStyle = ring.fill
+      ctx.fill()
     }
-
-    // Selection or hover ring
-    if (isSelected || isHovered) {
-      ctx!.beginPath()
-      ctx!.arc(cx, cy, r + 6, 0, Math.PI * 2)
-      ctx!.fillStyle = isSelected ? 'rgba(59, 130, 246, 0.5)' : 'rgba(59, 130, 246, 0.3)'
-      ctx!.fill()
-    }
-
-    // Main circle - slightly larger for highlighted/selected
-    const radiusMultiplier = isDragging ? 1.15 : (isSelected || isHighlighted) ? 1.08 : 1
-    ctx!.beginPath()
-    ctx!.arc(cx, cy, r * radiusMultiplier, 0, Math.PI * 2)
-    ctx!.fillStyle = node.color_theme || BUBBLE_STYLE.fill
-    ctx!.fill()
-
-    // Border
-    const borderColor = isSelected ? '#3b82f6' : isHovered ? '#60a5fa' : isHighlighted ? '#60a5fa' : BUBBLE_STYLE.outline
-    const borderWidth = (isSelected || isHovered || isHighlighted) ? 3 / props.scale : BUBBLE_STYLE.outlinePx / props.scale
-    ctx!.strokeStyle = borderColor
-    ctx!.lineWidth = borderWidth
-    ctx!.stroke()
+    ctx.beginPath()
+    ctx.arc(cx, cy, look.r, 0, Math.PI * 2)
+    ctx.fillStyle = node.color_theme || BUBBLE_STYLE.fill
+    ctx.fill()
+    ctx.strokeStyle = look.stroke
+    ctx.lineWidth = look.strokeWidth
+    ctx.stroke()
   }
-
-  // Draw layers in order
-  for (const node of regularNodes) drawNode(node)
-  for (const node of highlightedNodes) drawNode(node)
-  for (const node of selectedNodes) drawNode(node)
 
   ctx.restore()
 }
