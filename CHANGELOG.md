@@ -5,6 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- The card preview and the hover tooltip open to the right of the agent toggle while the agent panel is folded. They opened over it, so the panel could not be unfolded while a card was previewed
 - In bubble mode the status bar counts the edges drawn and reports none hidden. It counted the card-mode edges, which the hover threshold hides, and read "0/2053 edges, 2053 edges hidden" while every edge was drawn
 - Print to PDF and Export in the canvas controls take the whole graph, whatever is selected, and show it highlighted as the canvas shows it: the selected cards outlined, their edges lit and the rest dimmed, in bubble mode too. With a card selected, only that card was printed or exported, without its highlighting. A card's context menu still acts on that card or its selection
 - Print to PDF prints every card on one sheet of the chosen paper. The page's size was written on the element and outranked the fit-to-paper rule, so the graph was not scaled and was cut off after the first sheet. The printed cards also no longer play the canvas's fade-in, which starts transparent

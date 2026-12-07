@@ -85,6 +85,13 @@
   border-color: var(--primary-color);
 }
 
+/* While the panel is folded, overlays opening in this corner start to the
+   right of the toggle: drawn above it, the card preview covered it and the
+   panel could not be unfolded (PRODUCT_DESIGN.md > Chat transcript) */
+:has(> .agent-toggle-corner.folded) {
+  --agent-toggle-clearance: 38px;
+}
+
 /* Active while the panel is open, inactive while folded: a toggle that
    highlights when its panel is closed says the opposite of the truth
    (PRODUCT_DESIGN.md > Chat transcript) */
