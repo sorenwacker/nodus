@@ -65,6 +65,14 @@ const MAX_EXPANSIONS = 40_000
 const PASS_BUDGET = 600_000
 
 /**
+ * Lanes tried, nearest the middle first, for the run across of a route that
+ * goes out, across and in again before searching; enough to cover the gap
+ * between two rows of cards, few enough that a long edge does not scan
+ * hundreds of lanes it would search anyway.
+ */
+const Z_LANES = 8
+
+/**
  * Lane pitch by canvas extent. A canvas wider than a few thousand pixels is
  * only ever looked at zoomed out, where a 24 px pitch is as fine as the eye
  * can tell, and the grid has a quarter of the cells.
@@ -363,9 +371,9 @@ export class MazeRouter {
   }
 
   /**
-   * The cells of a straight or L-shaped run from start to goal over free,
-   * unused lanes that leaves and arrives straight on, marked as used; null
-   * when no such run exists.
+   * The cells of a straight, L-shaped or Z-shaped run from start to goal over
+   * free, unused lanes that leaves and arrives straight on, marked as used;
+   * null when no such run exists.
    */
   private directCells(
     start: { c: number; r: number },
@@ -378,6 +386,22 @@ export class MazeRouter {
     const legs: Array<Array<{ c: number; r: number }>> = []
     if (start.c === goal.c || start.r === goal.r) legs.push([start, goal])
     legs.push(horizontalFirst ? [start, { c: goal.c, r: start.r }, goal] : [start, { c: start.c, r: goal.r }, goal])
+    // Out, across and in again, when both ends face the same way: the run
+    // across on the free lane nearest the middle. The weighted search dived
+    // toward the target here and climbed back (PRODUCT_DESIGN.md > Edge
+    // Routing (PCB-Style))
+    if (startDir === goalDir && start.c !== goal.c && start.r !== goal.r) {
+      const from = horizontalFirst ? start.c : start.r
+      const to = horizontalFirst ? goal.c : goal.r
+      const middle = Math.round((from + to) / 2)
+      for (let k = 0; k <= Math.min(Math.abs(to - from), Z_LANES); k++) {
+        const m = middle + (k % 2 ? 1 : -1) * Math.ceil(k / 2)
+        if (m <= Math.min(from, to) || m >= Math.max(from, to)) continue
+        legs.push(horizontalFirst
+          ? [start, { c: m, r: start.r }, { c: m, r: goal.r }, goal]
+          : [start, { c: start.c, r: m }, { c: goal.c, r: m }, goal])
+      }
+    }
     for (const pts of legs) {
       const cells: number[] = []
       const bits: number[] = []

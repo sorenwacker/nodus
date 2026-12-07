@@ -5,7 +5,8 @@
  * The baseline was re-recorded when the maze router took over the
  * orthogonal and diagonal styles (PRODUCT_DESIGN.md > Edge Routing
  * (PCB-Style)); since then it guards every style's routes again. Re-recorded
- * when crossing another trace became dearer than two bends
+ * when edges whose ends face the same way first try a route out, across and
+ * in again, and when crossing another trace became dearer than two bends
  * (PRODUCT_DESIGN.md > Edge Routing (PCB-Style)).
  */
 import { describe, it, expect } from 'vitest'
@@ -63,4 +64,4 @@ describe('edge routing', () => {
   })
 })
 
-const BASELINE = '85462cdf538a880accb14c43ae86876a0fc2288dd0aebaa0c75f8a3d8e0869dd'
+const BASELINE = 'c3479f390d258a6f2abcba780e89d22f80a55391bed0f6a4265396b155de9283'

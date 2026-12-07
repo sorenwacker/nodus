@@ -4,6 +4,7 @@
  */
 import dagre from 'dagre'
 import { compactRanks, type RankedNode } from './rankCompaction'
+import { labelRowHeight, labelWidth } from '../routing/labelPlacement'
 
 export interface LayoutNode {
   id: string
@@ -16,6 +17,7 @@ export interface LayoutNode {
 export interface LayoutEdge {
   source: string
   target: string
+  label?: string | null
 }
 
 export interface HierarchicalLayoutOptions {
@@ -33,6 +35,54 @@ export interface HierarchicalLayoutOptions {
   align?: 'UL' | 'UR' | 'DL' | 'DR'
   /** Algorithm for ranking: network-simplex, tight-tree, longest-path */
   ranker?: 'network-simplex' | 'tight-tree' | 'longest-path'
+  /**
+   * The size edge labels are drawn at, in canvas units, at the lowest zoom
+   * that shows them; a gap labelled edges cross gets room for their labels.
+   * 0 leaves every gap at nodeSpacingY
+   */
+  labelFontSize?: number
+}
+
+/**
+ * Where each rank's centre goes along the rank axis: consecutive ranks
+ * nodeSpacingY apart, plus room for the labels of the edges crossing the gap
+ * (PRODUCT_DESIGN.md > Hierarchical layout spacing). Ranks are keyed by the
+ * rounded centre dagre gave them.
+ */
+function rankCentres(
+  ranked: RankedNode[],
+  extentOf: (id: string) => number,
+  edges: LayoutEdge[],
+  gap: number,
+  fontSize: number,
+  horizontal: boolean
+): Map<number, number> {
+  const keys = [...new Set(ranked.map(n => Math.round(n.rankPos)))].sort((a, b) => a - b)
+  const indexOf = new Map(keys.map((k, i) => [k, i]))
+  const rankIndex = new Map(ranked.map(n => [n.id, indexOf.get(Math.round(n.rankPos))!]))
+  const extent = keys.map(() => 0)
+  for (const n of ranked) {
+    const i = rankIndex.get(n.id)!
+    extent[i] = Math.max(extent[i], extentOf(n.id))
+  }
+  // The room each gap needs for the labels of the edges crossing it
+  const room = keys.map(() => 0)
+  if (fontSize > 0) {
+    for (const e of edges) {
+      const a = rankIndex.get(e.source)
+      const b = rankIndex.get(e.target)
+      if (!e.label || a === undefined || b === undefined || a === b) continue
+      const need = Math.round(horizontal ? labelWidth(e.label, fontSize) : 2 * labelRowHeight(fontSize))
+      for (let i = Math.min(a, b); i < Math.max(a, b); i++) room[i] = Math.max(room[i], need)
+    }
+  }
+  const centres = new Map<number, number>()
+  let centre = keys[0] ?? 0
+  keys.forEach((key, i) => {
+    if (i > 0) centre += extent[i - 1] / 2 + gap + room[i - 1] + extent[i] / 2
+    centres.set(key, centre)
+  })
+  return centres
 }
 
 /**
@@ -53,6 +103,7 @@ export function applyHierarchicalLayout(
     centerY: optionCenterY,
     align,
     ranker = 'network-simplex',
+    labelFontSize = 0,
   } = options
 
   if (nodes.length === 0) {
@@ -118,6 +169,8 @@ export function applyHierarchicalLayout(
       : { id, rankPos: d.y, pos: d.x, size: d.width }
   })
   const compacted = compactRanks(ranked, edges, nodeSpacingX)
+  const extentOf = (id: string) => (horizontal ? g.node(id).width : g.node(id).height)
+  const rankCentre = rankCentres(ranked, extentOf, edges, nodeSpacingY, labelFontSize, horizontal)
 
   // Extract positions
   const positions = new Map<string, { x: number; y: number }>()
@@ -128,8 +181,9 @@ export function applyHierarchicalLayout(
     if (nodeData) {
       // dagre returns center positions, convert to top-left
       const centre = compacted.get(nodeId)!
-      const x = (horizontal ? nodeData.x : centre) - nodeData.width / 2
-      const y = (horizontal ? centre : nodeData.y) - nodeData.height / 2
+      const across = rankCentre.get(Math.round(horizontal ? nodeData.x : nodeData.y))!
+      const x = (horizontal ? across : centre) - nodeData.width / 2
+      const y = (horizontal ? centre : across) - nodeData.height / 2
       positions.set(nodeId, { x, y })
 
       minX = Math.min(minX, x)

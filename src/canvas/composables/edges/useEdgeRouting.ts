@@ -35,6 +35,8 @@ export interface EdgeLine {
   labelX: number
   labelY: number
   path: string
+  /** The edge as a polyline, for placing its label along it; null for a curve (PRODUCT_DESIGN.md > Placing an edge label) */
+  points?: { x: number; y: number }[] | null
   style: string
   strokeWidth: number
   hitX1: number
@@ -224,6 +226,7 @@ export function useEdgeRouting(ctx: UseEdgeRoutingContext): UseEdgeRoutingReturn
             labelX: (x1 + x2) / 2,
             labelY: (y1 + y2) / 2,
             path,
+            points: [{ x: x1, y: y1 }, { x: x2, y: y2 }],
             style: 'straight',
             strokeWidth: 1,
             hitX1: x1,
@@ -689,6 +692,7 @@ export function useEdgeRouting(ctx: UseEdgeRoutingContext): UseEdgeRoutingReturn
           labelX,
           labelY,
           path,
+          points: routed?.path && edgeStyle !== 'curved' && edgeStyle !== 'hyperbolic' ? routed.path : null,
           style: edgeStyle,
           strokeWidth,
           hitX1: startPort.x,
