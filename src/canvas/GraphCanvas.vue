@@ -1498,8 +1498,8 @@ const { edgeLines } = useEdgeRouting({
 })
 
 // Edge visibility composable - filters edges and pre-computes rendering properties
-const { visibleEdgeLines, canvasEdges, hiddenEdges } = useEdgeVisibility({
-  edgeLines,
+const { visibleEdgeLines, canvasEdges, hiddenEdges, drawnEdgeCount } = useEdgeVisibility({
+  edgeLines, isLODMode,
   totalEdgeCount: computed(() => drawnStore.filteredEdges.length),
   visibleNodeIds,
   hoveredNodeId,
@@ -1978,7 +1978,7 @@ defineExpose({
       <CanvasStatusBar
         :visible-node-count="visibleNodes.length"
         :total-node-count="drawnStore.filteredNodes.length"
-        :visible-edge-count="visibleEdgeLines.length"
+        :visible-edge-count="drawnEdgeCount"
         :total-edge-count="drawnStore.filteredEdges.length" :hidden-edges="hiddenEdges"
         :is-layouting="isLayouting"
         :is-large-graph="isLargeGraph"
