@@ -37,6 +37,8 @@
       "askPlaceholder": "Ask AI to update this note...",
       "processing": "Processing...",
       "fitContent": "Fit node to content",
+      "dashedBorder": "Dashed border",
+      "solidBorder": "Solid border",
       "untitled": "Untitled",
       "connections": "connections",
       "setDate": "Set date",

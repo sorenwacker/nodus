@@ -85,6 +85,19 @@ async fn run_add_column_migration(pool: &DbPool, sql: &str) -> Result<(), Databa
     Ok(())
 }
 
+/// There is no comment node type: a comment is a note with a comment header
+/// (PRODUCT_DESIGN.md > Anchored nodes). Nodes that still carry the type become
+/// notes with the dashed border the type used to draw, so they look as before.
+/// Their text is not touched. Returns how many were converted.
+async fn comment_type_to_dashed_notes(pool: &DbPool) -> Result<u64, DatabaseError> {
+    let done = sqlx::query(
+        "UPDATE nodes SET node_type = 'note', border_style = 'dashed' WHERE node_type = 'comment'",
+    )
+    .execute(pool)
+    .await?;
+    Ok(done.rows_affected())
+}
+
 /// True if the edges table's unique constraint covers (source, target, link_type),
 /// i.e. migration 008 has been applied (or the table was created with 001 in its
 /// current form).
@@ -231,6 +244,16 @@ pub(crate) async fn run_migrations(pool: &DbPool) -> Result<(), DatabaseError> {
 
     // Pinned cards keep their position (PRODUCT_DESIGN.md > Pinned cards)
     run_add_column_migration(pool, include_str!("../../migrations/015_pinned_nodes.sql")).await?;
+    // A dashed border is a card style (PRODUCT_DESIGN.md > Card border style)
+    run_add_column_migration(
+        pool,
+        include_str!("../../migrations/017_card_border_style.sql"),
+    )
+    .await?;
+    let converted = comment_type_to_dashed_notes(pool).await?;
+    if converted > 0 {
+        println!("{converted} nodes of the former comment type are notes with a dashed border");
+    }
     // Earlier versions of a node (docs/content/PRODUCT_DESIGN.md > Node history)
     sqlx::query(include_str!("../../migrations/016_node_history.sql"))
         .execute(pool)
@@ -289,6 +312,27 @@ mod tests {
             created_at,
             directed: true,
         }
+    }
+
+    #[tokio::test]
+    async fn a_node_of_the_former_comment_type_becomes_a_dashed_note_with_its_text_kept() {
+        let pool = memory_pool().await;
+        run_migrations(&pool).await.expect("migrations");
+        sqlx::query("INSERT INTO nodes (id, title, markdown_content, node_type, created_at, updated_at) VALUES ('r1', 'R1', 'Risk text', 'comment', 0, 0)")
+            .execute(&pool)
+            .await
+            .expect("insert comment");
+        run_migrations(&pool).await.expect("upgrade");
+        let (node_type, border, content): (String, Option<String>, Option<String>) =
+            sqlx::query_as(
+                "SELECT node_type, border_style, markdown_content FROM nodes WHERE id = 'r1'",
+            )
+            .fetch_one(&pool)
+            .await
+            .expect("node");
+        assert_eq!(node_type, "note");
+        assert_eq!(border.as_deref(), Some("dashed"));
+        assert_eq!(content.as_deref(), Some("Risk text"));
     }
 
     #[tokio::test]
@@ -714,6 +758,7 @@ mod tests {
             color_theme: None,
             is_collapsed: false,
             is_pinned: false,
+            border_style: None,
             tags: None,
             workspace_id: None,
             checksum: None,

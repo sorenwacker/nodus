@@ -11,10 +11,12 @@ All notable changes to Nodus are documented in this file.
 - Print to PDF prints the canvas as it is drawn: the cards with the content they show, including math and diagrams, and the edges routed as on the canvas, through the system print dialog ("Save as PDF"). It printed its own Typst picture, with content as plain serif text and every edge a straight line
 
 ### Added
+- A card can have a dashed border: select cards and use the dashed-border button in the colour bar. The style is stored with the card, shown when printed and exported, and available to the agent's and MCP's `create_node` as `border_style`
 - A tag node can be collapsed from its context menu: the notes carrying the tag are no longer drawn, and the tag node stands for them, showing how many it holds, with one edge to each card linked to them, labelled with how many edges it stands for. Expand brings every note back where it was; selecting a hidden note expands its tag. Only the drawing changes: search, the agent, MCP and exports see every note, and the collapsed tags are remembered per workspace
 - MCP `create_node` takes `near`, the id of a node, and the agent's `create_node` takes `near` as a node's title: the new card is placed beside that node
 
 ### Changed
+- There is no comment node type. A storyline comment is a normal note recognised by its comment header. Nodes of the former type become notes with a dashed border, so they look as before, and now show their titles; agents and MCP can no longer create the type
 - Dependencies are on their latest versions: pinia 4, marked 18, vite 8, vitest 5, eslint 10, jsdom 31, Tauri 2.13 with its plugins (gtk 0.19, webkit2gtk 3), and the MCP client's SDK, ws and Node types. TypeScript is 6.0, the newest that vue-tsc and typescript-eslint accept; TypeScript 7 has no JavaScript API for them. ESLint 10's new rules found 8 re-thrown errors that dropped their cause and 12 assignments never read, all fixed
 - A card created by MCP or the agent without coordinates takes the first free spot near where it would have gone and never lands on another card. MCP put every such card at (100, 100), one on top of the other
 - Dependencies are updated to their newest versions within the current major and minor ranges: npm packages including vue 3.5.47 and mermaid 12.4.1, and the Rust crates including tauri 2.12.7. Tauri stays on 2.12, because 2.13 needs newer plugin crates and is a separate upgrade

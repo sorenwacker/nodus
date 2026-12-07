@@ -106,6 +106,22 @@ export function setNodePositionsInMemory(
 }
 
 /**
+ * Give a card a dashed border, or a solid one with null
+ * (PRODUCT_DESIGN.md > Card border style).
+ */
+export async function setNodeBorderStyle(deps: NodeStoreDependencies, id: string, style: 'dashed' | null): Promise<void> {
+  const node = deps.state.nodes.value.find(n => n.id === id)
+  if (!node) return
+  node.border_style = style
+  node.updated_at = Date.now()
+  try {
+    await invoke('update_node_border_style', { id, style })
+  } catch (e) {
+    console.error('Failed to update border style:', e)
+  }
+}
+
+/**
  * Pin or unpin a card. Pinned, it keeps its position through every layout,
  * physics and drag until it is unpinned (PRODUCT_DESIGN.md > Pinned cards).
  */

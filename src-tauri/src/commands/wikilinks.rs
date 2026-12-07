@@ -526,6 +526,7 @@ mod tests {
                 tags: None,
                 workspace_id: None,
                 color_theme: None,
+                border_style: None,
             },
         )
         .await

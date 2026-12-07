@@ -38,6 +38,9 @@ pub struct CreateNodeInput {
     pub tags: Option<Vec<String>>,
     pub workspace_id: Option<String>,
     pub color_theme: Option<String>,
+    /// `solid` (or empty) or `dashed` (PRODUCT_DESIGN.md > Card border style)
+    #[serde(default)]
+    pub border_style: Option<String>,
 }
 
 #[tauri::command]
@@ -60,13 +63,18 @@ pub(crate) async fn create_node_impl(
     if let Some(path) = &input.file_path {
         super::validate_path_in_vaults_of(pool, std::path::Path::new(path)).await?;
     }
+    let node_type = input.node_type.unwrap_or_else(|| "note".to_string());
+    if node_type == "comment" {
+        return Err(COMMENT_IS_NOT_A_TYPE.to_string());
+    }
+    let border_style = border_style_of(input.border_style.as_deref())?;
     let now = chrono::Utc::now().timestamp();
     let node = Node {
         id: uuid::Uuid::new_v4().to_string(),
         title: input.title,
         file_path: input.file_path,
         markdown_content: input.markdown_content,
-        node_type: input.node_type.unwrap_or_else(|| "note".to_string()),
+        node_type,
         canvas_x: input.canvas_x,
         canvas_y: input.canvas_y,
         width: input.width.unwrap_or(200.0),
@@ -75,6 +83,7 @@ pub(crate) async fn create_node_impl(
         color_theme: input.color_theme,
         is_collapsed: false,
         is_pinned: false,
+        border_style,
         tags: input.tags.map(|t| serde_json::to_string(&t).unwrap()),
         workspace_id: input.workspace_id,
         checksum: None,
@@ -121,6 +130,30 @@ pub(crate) async fn create_node_impl(
 pub async fn update_node_position(id: String, x: f64, y: f64) -> Result<(), String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
     database::nodes::update_position(pool, &id, x, y)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Refusal for the former comment type (PRODUCT_DESIGN.md > Anchored nodes)
+const COMMENT_IS_NOT_A_TYPE: &str =
+    "comment is not a node type: a comment is a note with a comment header; use border_style dashed to set a card apart";
+
+/// A border style as stored: `None` for solid, `Some("dashed")` for dashed;
+/// anything else is refused (PRODUCT_DESIGN.md > Card border style)
+pub(crate) fn border_style_of(style: Option<&str>) -> Result<Option<String>, String> {
+    match style.map(str::trim) {
+        None | Some("") | Some("solid") => Ok(None),
+        Some("dashed") => Ok(Some("dashed".to_string())),
+        Some(other) => Err(format!("Unknown border style: {other} (solid or dashed)")),
+    }
+}
+
+/// Give a card a solid or dashed border (PRODUCT_DESIGN.md > Card border style)
+#[tauri::command]
+pub async fn update_node_border_style(id: String, style: Option<String>) -> Result<(), String> {
+    let style = border_style_of(style.as_deref())?;
+    let pool = database::get_pool().map_err(|e| e.to_string())?;
+    database::nodes::update_border_style(pool, &id, style.as_deref())
         .await
         .map_err(|e| e.to_string())
 }
@@ -464,6 +497,47 @@ mod tests {
         pool
     }
 
+    #[test]
+    fn a_border_style_is_solid_or_dashed() {
+        assert_eq!(border_style_of(None), Ok(None));
+        assert_eq!(border_style_of(Some("solid")), Ok(None));
+        assert_eq!(border_style_of(Some("")), Ok(None));
+        assert_eq!(
+            border_style_of(Some("dashed")),
+            Ok(Some("dashed".to_string()))
+        );
+        assert!(border_style_of(Some("dotted")).is_err());
+    }
+
+    #[tokio::test]
+    async fn comment_is_refused_as_a_node_type_and_a_dashed_border_is_stored() {
+        let pool = memory_pool().await;
+        let refused = create_node_impl(
+            &pool,
+            CreateNodeInput {
+                node_type: Some("comment".to_string()),
+                ..create_input("C", None)
+            },
+        )
+        .await;
+        assert!(refused.unwrap_err().contains("comment is not a node type"));
+
+        let created = create_node_impl(
+            &pool,
+            CreateNodeInput {
+                border_style: Some("dashed".to_string()),
+                ..create_input("D", None)
+            },
+        )
+        .await
+        .unwrap();
+        let stored = database::nodes::get_by_id(&pool, &created.id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(stored.border_style.as_deref(), Some("dashed"));
+    }
+
     async fn insert_workspace(pool: &DbPool, id: &str, vault_path: &str, sync_enabled: bool) {
         let workspace = database::workspaces::Workspace {
             id: id.to_string(),
@@ -499,6 +573,7 @@ mod tests {
             color_theme: None,
             is_collapsed: false,
             is_pinned: false,
+            border_style: None,
             tags: None,
             workspace_id: workspace_id.map(|w| w.to_string()),
             checksum: None,
@@ -531,6 +606,7 @@ mod tests {
             tags: None,
             workspace_id: None,
             color_theme: None,
+            border_style: None,
         }
     }
 

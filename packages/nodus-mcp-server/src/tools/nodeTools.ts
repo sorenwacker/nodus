@@ -35,7 +35,12 @@ export const NODE_TOOLS: McpToolDeclaration[] = [
         },
         node_type: {
           type: 'string',
-          description: 'Node type: note, comment, character, location, citation, term, item. Default: note.',
+          description: 'Node type: note, character, location, citation, term, item. Default: note. There is no comment type: a comment is a note.',
+        },
+        border_style: {
+          type: 'string',
+          enum: ['solid', 'dashed'],
+          description: 'Border of the card: solid (default) or dashed, to set it apart, e.g. a risk or an open point. A look only; it does not change the type.',
         },
         date: {
           type: 'string',

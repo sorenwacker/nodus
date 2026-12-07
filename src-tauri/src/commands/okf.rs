@@ -559,6 +559,7 @@ mod tests {
             color_theme: None,
             is_collapsed: false,
             is_pinned: false,
+            border_style: None,
             tags: Some("[\"alpha\",\"beta\"]".to_string()),
             workspace_id: None,
             checksum: None,

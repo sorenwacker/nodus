@@ -18,6 +18,8 @@ pub struct Node {
     pub color_theme: Option<String>,
     pub is_collapsed: bool,
     pub is_pinned: bool,
+    /// Empty for a solid border, `dashed` for a dashed one (PRODUCT_DESIGN.md > Card border style)
+    pub border_style: Option<String>,
     pub tags: Option<String>,
     pub workspace_id: Option<String>,
     pub checksum: Option<String>,
@@ -129,8 +131,8 @@ pub async fn create_many(pool: &DbPool, nodes: &[Node]) -> Result<(), DatabaseEr
             INSERT INTO nodes (id, title, file_path, markdown_content, node_type,
                 canvas_x, canvas_y, width, height, z_index,
                 color_theme, is_collapsed, tags, workspace_id, checksum,
-                created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                created_at, updated_at, border_style)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             "#,
         )
         .bind(&node.id)
@@ -150,6 +152,7 @@ pub async fn create_many(pool: &DbPool, nodes: &[Node]) -> Result<(), DatabaseEr
         .bind(&node.checksum)
         .bind(node.created_at)
         .bind(node.updated_at)
+        .bind(&node.border_style)
         .execute(&mut *tx)
         .await?;
     }
@@ -230,6 +233,21 @@ pub async fn restore(pool: &DbPool, id: &str) -> Result<(), DatabaseError> {
 pub async fn update_pinned(pool: &DbPool, id: &str, pinned: bool) -> Result<(), DatabaseError> {
     sqlx::query("UPDATE nodes SET is_pinned = ? WHERE id = ?")
         .bind(pinned)
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Set a card's border style: `None` for solid, `Some("dashed")` for dashed
+/// (PRODUCT_DESIGN.md > Card border style)
+pub async fn update_border_style(
+    pool: &DbPool,
+    id: &str,
+    style: Option<&str>,
+) -> Result<(), DatabaseError> {
+    sqlx::query("UPDATE nodes SET border_style = ? WHERE id = ?")
+        .bind(style)
         .bind(id)
         .execute(pool)
         .await?;

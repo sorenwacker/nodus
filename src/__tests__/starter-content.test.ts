@@ -35,9 +35,10 @@ describe('starter content demos all features', () => {
     }
   })
 
-  it('covers all six entity node types', () => {
+  it('covers the citation and every entity node type, and no comment type, which does not exist', () => {
     const types = new Set(configs.map(c => c.node_type).filter(Boolean))
-    for (const t of ['citation', 'comment', 'character', 'location', 'term', 'item']) {
+    expect(types.has('comment')).toBe(false)
+    for (const t of ['citation', 'character', 'location', 'term', 'item']) {
       expect(types.has(t), `node_type ${t} missing`).toBe(true)
     }
   })

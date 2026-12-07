@@ -173,6 +173,7 @@ pub fn transform_into_workspace(
                 color_theme,
                 is_collapsed: false,
                 is_pinned: false,
+                border_style: None,
                 tags: None,
                 workspace_id: options.workspace_id.clone(),
                 checksum: None,
@@ -226,6 +227,7 @@ pub fn transform_into_workspace(
                 color_theme: Some("#9333ea".to_string()), // Purple for classes
                 is_collapsed: false,
                 is_pinned: false,
+                border_style: None,
                 tags: None,
                 workspace_id: options.workspace_id.clone(),
                 checksum: None,

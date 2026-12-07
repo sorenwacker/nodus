@@ -46,7 +46,7 @@ export async function createStorylineComment(input: StorylineCommentInput): Prom
   const title = commentAnchorTitle(text, store.nodes.map(n => n.title))
   const node = await store.createNode({
     title,
-    node_type: 'comment',
+    node_type: 'note',
     markdown_content: createCommentContent(text, commentType),
     canvas_x: 0,
     canvas_y: 0,

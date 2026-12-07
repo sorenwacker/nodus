@@ -9,6 +9,7 @@ import { resolveWikilink } from '../lib/wikilink'
 import Icon from './Icon.vue'
 import MarkdownContent from './MarkdownContent.vue'
 import type { Node } from '../types'
+import { isComment } from '../composables/useCommentMeta'
 
 const props = defineProps<{
   nodes: Node[]
@@ -65,7 +66,8 @@ function scanRenderedLinks() {
     const nodeIdx = parseInt(section.getAttribute('data-node-index') || '0', 10)
     if (nodeIdx < start || nodeIdx > end) return
     // Comment nodes don't typically have substantive references
-    if (props.nodes[nodeIdx]?.node_type === 'comment') return
+    const at = props.nodes[nodeIdx]
+    if (at && isComment(at)) return
 
     section.querySelectorAll<HTMLElement>('a.wikilink').forEach((link, linkIdx) => {
       const target = link.dataset.target

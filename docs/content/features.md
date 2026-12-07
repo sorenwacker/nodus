@@ -18,7 +18,6 @@ Bubble mode draws cards as circles. The canvas switches to it on its own when mo
 |------|-------------|
 | **Note** | General purpose markdown notes |
 | **Citation** | Academic references with DOI support |
-| **Comment** | Annotations and commentary |
 | **Character** | Entity node for people/characters |
 | **Location** | Entity node for places |
 | **Term** | Entity node for definitions/concepts |
@@ -595,3 +594,11 @@ Press `?` on the canvas for the full list.
 | **Cyber** | Neon cyan/magenta aesthetic |
 
 Node colors can be customized individually.
+
+### Dashed border
+Give a card a dashed border to set it apart, for example to mark risks or open points.
+
+1. Select the cards.
+2. In the colour bar, select the dashed-border button.
+
+**Result:** the cards are drawn with a dashed border, on the canvas and when printed or exported. Select the button again, with all of them selected, to give them a solid border. The border style has no meaning of its own: it does not change the card's type, and a comment in a storyline is a normal note.

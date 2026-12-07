@@ -18,7 +18,7 @@ import {
   renderPendingContent,
 } from '../services/MarkdownRenderService'
 import { COMMENT_STYLES } from '../types'
-import { parseCommentMeta } from '../composables/useCommentMeta'
+import { parseCommentMeta, isComment } from '../composables/useCommentMeta'
 import NodePicker from './NodePicker.vue'
 import NodeHistoryPanel from './NodeHistoryPanel.vue'
 import type { NodeVersion } from '../types'
@@ -171,7 +171,7 @@ const anchoredComments = computed(() => {
   const linked = extractWikilinks(content)
   if (linked.size === 0) return []
   return store.filteredNodes.filter(
-    n => n.node_type === 'comment' && linked.has(n.title.toLowerCase())
+    n => isComment(n) && linked.has(n.title.toLowerCase())
   )
 })
 

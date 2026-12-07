@@ -37,6 +37,12 @@
 }
 
 /* Neighborhood mode transitions - only animate opacity, not transform (conflicts with drag) */
+/* A card's border style is its own; it means nothing else
+   (PRODUCT_DESIGN.md > Card border style) */
+.node-card.dashed-border {
+  border-style: dashed;
+}
+
 .node-card.neighborhood-mode {
   transition: opacity 0.3s ease-out;
 }

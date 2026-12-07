@@ -5,7 +5,7 @@ import Icon from './Icon.vue'
 import NodePicker from './NodePicker.vue'
 import type { Node, CommentType } from '../types'
 import { COMMENT_STYLES } from '../types'
-import { parseCommentMeta } from '../composables/useCommentMeta'
+import { parseCommentMeta, isComment } from '../composables/useCommentMeta'
 import { usePointerReorder, moveItem } from '../composables/usePointerReorder'
 
 const { t } = useI18n()
@@ -266,12 +266,12 @@ function onDragLeave() {
               active: activeIndex === index,
               dragging: draggingNodeIndex === index,
               'drag-over': dragOverIndex === index,
-              'is-comment': node.node_type === 'comment',
-              'is-resolved': node.node_type === 'comment' && getCommentMeta(node).meta.resolved
+              'is-comment': isComment(node),
+              'is-resolved': isComment(node) && getCommentMeta(node).meta.resolved
             }"
             :style="[
               node.color_theme ? { background: getNodeBackground(node.color_theme) } : {},
-              node.node_type === 'comment' ? { '--comment-color': getCommentStyle(node).color } : {}
+              isComment(node) ? { '--comment-color': getCommentStyle(node).color } : {}
             ]"
             @pointerdown="readonly || onPointerDown($event, index)"
             @click="handleNodeClick(index)"
@@ -281,11 +281,11 @@ function onDragLeave() {
             <div v-if="!readonly" class="drag-handle">
               <Icon name="drag" :size="compact ? 10 : 12" />
             </div>
-            <span v-if="node.node_type === 'comment'" class="node-order comment-icon" :style="{ background: getCommentStyle(node).color }">
+            <span v-if="isComment(node)" class="node-order comment-icon" :style="{ background: getCommentStyle(node).color }">
               <Icon :name="getCommentStyle(node).icon" :size="compact ? 10 : 12" />
             </span>
             <span v-else class="node-order">{{ index + 1 }}</span>
-            <span class="node-title">{{ node.node_type === 'comment' ? getCommentDisplayText(node) : node.title }}</span>
+            <span class="node-title">{{ isComment(node) ? getCommentDisplayText(node) : node.title }}</span>
             <button
               v-if="!compact"
               class="expand-btn"
