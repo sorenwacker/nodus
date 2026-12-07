@@ -9,6 +9,11 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # vue-tsc and typescript-eslint have no TypeScript 7 support yet; the
+      # update fails to install (development.md > Continuous integration)
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       npm:
         patterns:
