@@ -14,6 +14,7 @@ jobs:
     name: Validate R2 Credentials
     if: ${{ !contains(github.ref_name, 'rc') && !contains(github.ref_name, 'alpha') && !contains(github.ref_name, 'beta') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       # From Ubuntu's signed archive, in a step without credentials
       # (development.md > Continuous integration and releases)
@@ -35,6 +36,7 @@ jobs:
   test:
     name: Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     outputs:
       # This tag's CHANGELOG section, used as the release body
       notes: ${{ steps.notes.outputs.body }}
@@ -201,6 +203,7 @@ jobs:
             target: x86_64-pc-windows-msvc
 
     runs-on: ${{ matrix.platform }}
+    timeout-minutes: 90
 
     steps:
       - uses: actions/checkout@v7
@@ -275,6 +278,7 @@ jobs:
     # passes down through release and no candidate gets checksums
     if: ${{ !cancelled() && needs.release.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Publish SHA256SUMS.txt
         env:
@@ -293,6 +297,7 @@ jobs:
     needs: [release, checksums]
     if: ${{ !contains(github.ref_name, 'rc') && !contains(github.ref_name, 'alpha') && !contains(github.ref_name, 'beta') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Download release assets
         env:
@@ -347,6 +352,7 @@ jobs:
   cleanup-r2:
     needs: upload-r2
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       # From Ubuntu's signed archive, in a step without credentials
       # (development.md > Continuous integration and releases)
@@ -387,6 +393,7 @@ jobs:
   trigger-website:
     needs: [upload-r2, cleanup-r2]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Trigger sorenwacker.net update
         env:

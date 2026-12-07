@@ -25,6 +25,7 @@ interface Step {
 interface Job {
   env?: Record<string, string>
   steps?: Step[]
+  'timeout-minutes'?: number
 }
 
 const workflows = readdirSync(WORKFLOWS)
@@ -43,6 +44,17 @@ const steps = workflows.flatMap(w =>
 const usesSecret = (env?: Record<string, string>) => Object.values(env ?? {}).some(v => String(v).includes('secrets.'))
 
 describe('the workflows', () => {
+  // A hung job otherwise runs for GitHub's six-hour default, holding up the
+  // pull request it gates (development.md > Continuous integration and releases)
+  it('give every job a time limit of at most two hours', () => {
+    const unbounded = workflows.flatMap(w =>
+      Object.entries(w.parsed.jobs)
+        .filter(([, j]) => !(Number(j['timeout-minutes']) > 0 && Number(j['timeout-minutes']) <= 120))
+        .map(([job]) => `${w.file} ${job}`)
+    )
+    expect(unbounded).toEqual([])
+  })
+
   it('never pipe a download into a shell', () => {
     const piped = steps.filter(s => /\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b/.test(s.step.run ?? ''))
     expect(piped.map(s => s.where)).toEqual([])
