@@ -23,7 +23,7 @@ tokio = { version = "1.0", features = ["full"] }
 sqlx = { version = "0.9", features = ["runtime-tokio", "sqlite"] }
 
 # File watching
-notify = "8.2"
+notify = "9.0"
 fs2 = "0.4"
 
 # PDF extraction

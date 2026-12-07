@@ -47,10 +47,6 @@ updates:
       # (development.md > Continuous integration)
       - dependency-name: oxiri
         versions: [">= 0.3"]
-      # notify 9's Linux watcher hung the Rust tests: watch and unwatch of a
-      # temporary folder never returned (development.md > Continuous integration)
-      - dependency-name: notify
-        versions: [">= 9"]
     groups:
       cargo:
         patterns:
