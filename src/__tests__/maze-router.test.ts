@@ -131,6 +131,25 @@ describe('maze router', () => {
     }
   })
 
+  // A row of cards above one card, as a hierarchical layout leaves them: the
+  // weighted search dropped the left edge to the target's height, climbed back
+  // and dropped again, with nothing in the way (PRODUCT_DESIGN.md > Edge
+  // Routing (PCB-Style))
+  it('does not double back between two rows when nothing is in the way', () => {
+    const card = (id: string, x: number, y: number) => ({ id, canvas_x: x, canvas_y: y, width: 200, height: 120 })
+    const nodes = [card('a', 163, 963), card('b', 387, 963), card('c', 611, 963), card('d', 835, 963), card('e', 1059, 963), card('below', 611, 1193)]
+    const edges = [
+      { id: 'from-b', source_node_id: 'b', target_node_id: 'below' },
+      { id: 'from-c', source_node_id: 'c', target_node_id: 'below' },
+      { id: 'from-d', source_node_id: 'd', target_node_id: 'below' },
+    ]
+    for (const style of ['orthogonal', 'diagonal'] as const) {
+      const path = routeAllEdges(edges, nodes, new Map(nodes.map(n => [n.id, n])), style).get('from-b')!.path
+      const climbs = path.slice(1).filter((p, i) => p.y < path[i].y - 0.5)
+      expect(climbs, `${style}: ${JSON.stringify(path)}`).toEqual([])
+    }
+  })
+
   it('keeps parallel traces on separate lanes when the gutters have room', () => {
     // A 12 px lane pitch with a 6 px keep-out gives a 40 px gutter two lanes,
     // a 60 px gutter four and an 80 px gutter six. Three hubs with nine edges
