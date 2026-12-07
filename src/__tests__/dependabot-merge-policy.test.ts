@@ -87,6 +87,16 @@ describe('Dependabot holds back what the build cannot take', () => {
     if (rioTakesOxiri) expect(holdsOxiri).toBe(true)
   })
 
+  // notify 9's Linux watcher hung CI: watching and unwatching a temporary
+  // folder never returned (development.md > Continuous integration and releases)
+  it('keeps notify below 9, whose Linux watcher hangs', () => {
+    const manifest = readFileSync(resolve(root, 'src-tauri/Cargo.toml'), 'utf8')
+    expect(manifest).toMatch(/^notify = "8\./m)
+    const cargo = config.updates.find(u => u['package-ecosystem'] === 'cargo')!
+    const held = (cargo.ignore ?? []).find(i => i['dependency-name'] === 'notify') as { versions?: string[] } | undefined
+    expect(held?.versions).toEqual(['>= 9'])
+  })
+
   // A range starting at a prerelease makes later prereleases eligible updates
   it('proposes no prereleases, since package.json ranges name stable versions', () => {
     for (const manifest of ['package.json', 'packages/nodus-mcp-server/package.json']) {
