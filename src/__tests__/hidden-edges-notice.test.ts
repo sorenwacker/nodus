@@ -73,6 +73,35 @@ describe('hidden edges', () => {
     expect(visibility(2053, { bubbles: true, hideAbove: 900 }).hiddenEdges.value).toBeNull()
   })
 
+  // The Settings switches choose which kinds of edge exist, in every mode
+  it('leaves out the edge kinds Settings hides in bubble mode too', () => {
+    const edges = [
+      ...lines(3),
+      { ...lines(1)[0], id: 'wiki', link_type: 'wikilink' },
+      { ...lines(1)[0], id: 'story', storyline_id: 's1' },
+    ] as EdgeLine[]
+    const v = useEdgeVisibility({
+      edgeLines: computed(() => edges),
+      totalEdgeCount: computed(() => edges.length),
+      visibleNodeIds: computed(() => new Set<string>()),
+      hoveredNodeId: ref(null),
+      selectedNodeIds: ref([]),
+      selectedEdge: ref(null),
+      highlightedEdgeIds: computed(() => new Set<string>()),
+      hideWikilinkEdges: ref(true),
+      hideStorylineEdges: ref(true),
+      edgeStrokeWidth: computed(() => 1),
+      highlightColor: computed(() => '#fff'),
+      selectedColor: computed(() => '#fff'),
+      getEdgeColor: () => '#888',
+      getEdgeHighlightColor: () => '#fff',
+      getNode: () => undefined,
+      isLODMode: computed(() => true),
+    })
+    expect(v.canvasEdges.value.map(e => e.id)).toEqual(['e0', 'e1', 'e2'])
+    expect(v.drawnEdgeCount.value).toBe(3)
+  })
+
   it('counts the card-mode edges drawn outside bubble mode', () => {
     expect(visibility(978).drawnEdgeCount.value).toBe(0)
     expect(visibility(300).drawnEdgeCount.value).toBe(300)

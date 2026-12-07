@@ -174,20 +174,20 @@ export function useEdgeVisibility(ctx: UseEdgeVisibilityContext): UseEdgeVisibil
     if (!live) cullingIds.value = ids
   })
 
+  // The edges of the kinds Settings keeps. The switches choose which kinds of
+  // edge exist on the canvas, so cards and bubbles both start from this list
+  // (PRODUCT_DESIGN.md > Showing edges only around the focus)
+  const keptEdges = computed((): EdgeLine[] => {
+    let edges = edgeLines.value
+    if (hideWikilinkEdges.value) edges = edges.filter(e => e.link_type !== 'wikilink')
+    if (hideStorylineEdges.value) edges = edges.filter(e => !e.storyline_id)
+    return edges
+  })
+
   // The edges the settings and the viewport let through, before the focus rule
   const candidateEdges = computed((): EdgeLine[] => {
-    let edges = edgeLines.value
+    let edges = keptEdges.value
     const visIds = cullingIds.value
-
-    // Filter out wikilink edges if user setting is enabled
-    if (hideWikilinkEdges.value) {
-      edges = edges.filter(e => e.link_type !== 'wikilink')
-    }
-
-    // Filter out storyline edges if user setting is enabled
-    if (hideStorylineEdges.value) {
-      edges = edges.filter(e => !e.storyline_id)
-    }
 
     // For small graphs, show all edges regardless of viewport visibility
     // Only filter by viewport for larger graphs to improve performance
@@ -407,7 +407,7 @@ export function useEdgeVisibility(ctx: UseEdgeVisibilityContext): UseEdgeVisibil
    * (PRODUCT_DESIGN.md > Showing edges only around the focus).
    */
   const canvasEdges = computed((): CanvasEdge[] =>
-    edgeLines.value.map(e => ({
+    keptEdges.value.map(e => ({
       id: e.id,
       source: e.source_node_id,
       target: e.target_node_id,
