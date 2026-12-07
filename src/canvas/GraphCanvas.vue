@@ -1948,7 +1948,7 @@ defineExpose({
         :highlight-all-edges="highlightAllEdges" :color-edges-by-source="colorEdgesBySource"
         :bubble-mode-active="isBubbleModeForced"
         :physics-active="physics.active.value" :physics-available="physics.available.value" :smart-layout-available="llmEnabled" @toggle-physics="physics.toggle()"
-        @print-to-pdf="printToPdf(store.selectedNodeIds)" @export-drawing="exportDrawing(store.selectedNodeIds, $event)" @zoom-in="zoomIn"
+        @print-to-pdf="printToPdf([])" @export-drawing="exportDrawing([], $event)" @zoom-in="zoomIn"
         @zoom-out="zoomOut"
         @fit-to-content="fitToContent"
         @toggle-grid-lock="gridLockEnabled = !gridLockEnabled" @layout="autoLayoutNodes" @smart-layout="llmTools.executeLLMTool('smart_layout', {})"

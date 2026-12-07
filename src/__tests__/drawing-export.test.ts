@@ -73,10 +73,13 @@ describe('where it is offered', () => {
     expect(controls).toMatch(/v-if="canExport"[^>]*class="export-pdf"[\s\S]*?emit\('exportDrawing', 'pdf'\)/)
   })
 
-  it('is wired to one function in the canvas, for the menu cards or the selection', () => {
+  // The controls export the whole graph: a card selected only to read it
+  // made the PNG hold that one card
+  it('is wired to one function in the canvas, for the menu cards or the whole graph', () => {
     const canvas = src('canvas/GraphCanvas.vue')
     expect(canvas).toMatch(/@export-drawing="exportDrawing\(contextMenu\.affectedNodeIds\.value, \$event\)"/)
-    expect(canvas).toMatch(/@export-drawing="exportDrawing\(store\.selectedNodeIds, \$event\)"/)
+    expect(canvas).toMatch(/@export-drawing="exportDrawing\(\[\], \$event\)"/)
+    expect(canvas).not.toMatch(/exportDrawing\(store\.selectedNodeIds/)
   })
 })
 

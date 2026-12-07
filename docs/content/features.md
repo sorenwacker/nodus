@@ -522,18 +522,16 @@ Generate PDFs directly using Typst compilation.
 ### Print to PDF
 Print the canvas as it looks, as one page.
 
-1. Select the cards to print, or select none to print every card on the canvas.
-2. Select "Print to PDF" in the canvas controls, or right-click a card and select "Print to PDF".
-3. In the print dialog, choose "Save as PDF" (or a printer).
+1. Select "Print to PDF" in the canvas controls to print every card on the canvas, or right-click a card and select "Print to PDF" to print that card, or the selection it belongs to.
+2. In the print dialog, choose "Save as PDF" (or a printer).
 
 **Result:** one page as large as the printed cards (scaled to fit when the dialog uses a paper size), showing them as the canvas draws them at the current zoom - zoomed in, full cards with content, math, diagrams and colours; zoomed out, title-only cards; in bubble mode, the circles and straight edges - joined by the same routed edges, with lines between cards at their 100 % zoom width. Selection and hover highlights are not printed. The PDF is vector, so text can be searched and copied.
 
 ### Export as PNG or PDF
 Save the canvas as a picture (PNG) or a vector page (PDF), without the print dialog. Available on macOS; on Windows and Linux the two items are not shown.
 
-1. Select the cards to export, or select none to export every card on the canvas.
-2. Select "Export as PNG" or "Export as PDF" in the canvas controls, or right-click a card and select one of them.
-3. In the save dialog, choose where to save the file.
+1. Select "Export as PNG" or "Export as PDF" in the canvas controls to export every card on the canvas, or right-click a card and select one of them to export that card, or the selection it belongs to.
+2. In the save dialog, choose where to save the file.
 
 **Result:** the same drawing Print to PDF prints, on the canvas background. While the save dialog is open, the window shows the drawing being saved. The PNG has two pixels per canvas unit, up to 8192 pixels on its longer side. The PDF is one page in the drawing's proportions, and its text can be searched and copied.
 

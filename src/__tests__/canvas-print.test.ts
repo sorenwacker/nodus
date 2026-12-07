@@ -214,7 +214,10 @@ describe('where the action is', () => {
   it('is wired to one function in the canvas', () => {
     const canvas = src('canvas/GraphCanvas.vue')
     expect(canvas).toMatch(/@print-to-pdf="printToPdf\(contextMenu\.affectedNodeIds\.value\)"/)
-    expect(canvas).toMatch(/@print-to-pdf="printToPdf\(store\.selectedNodeIds\)"/)
+    // The controls print the whole graph: a card selected only to read it
+    // made the page hold that one card
+    expect(canvas).toMatch(/@print-to-pdf="printToPdf\(\[\]\)"/)
+    expect(canvas).not.toMatch(/printToPdf\(store\.selectedNodeIds\)/)
     expect(canvas).toContain('<CanvasPrintLayer')
   })
 })
