@@ -9,6 +9,7 @@
   },
   "canvas": {
     "printFailed": "Die Leinwand konnte nicht gedruckt werden: {error}",
+    "exportFailed": "Die Leinwand konnte nicht exportiert werden: {error}",
     "radialNeedsCentre": "Wählen Sie einen Knoten als Mittelpunkt des radialen Layouts aus",
     "agent": {
       "placeholder": "Frage zum Graph stellen...",
@@ -106,6 +107,8 @@
       "physics": "Physikmodus - Der sichtbare Graph ordnet sich beim Ziehen selbst an (P)",
       "physicsUnavailable": "Physikmodus - Nur im Blasenmodus, außerhalb der Nachbarschaftsansicht, mit bis zu 2000 sichtbaren Knoten",
       "printToPdf": "Als PDF drucken - Die ausgewählten oder alle Knoten auf einer Seite",
+      "exportPng": "Als PNG exportieren - Die ausgewählten oder alle Knoten als Bild",
+      "exportPdf": "Als PDF exportieren - Die ausgewählten oder alle Knoten als Vektorseite",
       "neighborhoodDepth": "Nachbarschaftstiefe (Schritte)",
       "hop": "Schritt",
       "hops": "Schritte",
@@ -833,6 +836,8 @@
     "readNode": "Knoten lesen",
     "exportSelection": "Auswahl exportieren ...",
     "printToPdf": "Als PDF drucken",
+    "exportPng": "Als PNG exportieren",
+    "exportPdf": "Als PDF exportieren",
     "defaultWorkspace": "Standard"
   },
   "reader": {

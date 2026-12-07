@@ -69,8 +69,8 @@ describe('the printed layer', () => {
     expect(layer).toMatch(/:rendered-content="renderedContent\[node\.id\]/)
   })
 
-  it("routes edges with the canvas's own routing in card mode, whatever the zoom", () => {
-    expect(print).toMatch(/useEdgeRouting\(\{[\s\S]*?isLODMode: computed\(\(\) => false\)/)
+  it("routes edges with the canvas's own routing, in the mode the canvas showed: between cards, or straight between bubbles", () => {
+    expect(print).toMatch(/useEdgeRouting\(\{[\s\S]*?isLODMode: computed\(\(\) => seen\.value\.bubbles\)/)
     expect(print).toMatch(/useEdgeVisibility\(\{/)
     expect(layer).toContain('<CanvasEdgesSVG')
   })
@@ -85,8 +85,8 @@ describe('the printed layer', () => {
   })
 
   it('scales to fit whatever paper the print dialog uses, keeping its proportions', () => {
-    expect(layer).toMatch(/<svg[^>]*:viewBox="`0 0 \$\{page\.width\} \$\{page\.height\}`"[^>]*preserveAspectRatio="xMidYMid meet"/)
-    expect(layer).toMatch(/<foreignObject[^>]*:width="page\.width"[^>]*:height="page\.height"/)
+    expect(layer).toMatch(/<svg[^>]*:viewBox="`0 0 \$\{drawingSize\.width\} \$\{drawingSize\.height\}`"[^>]*preserveAspectRatio="xMidYMid meet"/)
+    expect(layer).toMatch(/<foreignObject[^>]*:width="drawingSize\.width"[^>]*:height="drawingSize\.height"/)
     expect(layer).toMatch(/@media print[\s\S]*#nodus-print[\s\S]*width: 100vw;[\s\S]*height: 100vh;/)
   })
 
@@ -113,7 +113,7 @@ describe('the printed drawing', () => {
     const wrapper = mount(CanvasPrintLayer, {
       props: {
         nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
-        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {},
+        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null, collapsed: false, nodeBorderWidth: 2, zoom: 1, edgeLabelZoomThreshold: 0,
       },
       global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
       attachTo: document.body,
@@ -123,6 +123,72 @@ describe('the printed drawing', () => {
     const content = wrapper.find('foreignObject .print-content').element
     expect(content.namespaceURI).toBe('http://www.w3.org/1999/xhtml')
     wrapper.unmount()
+  })
+
+  it('takes its box from the stylesheet, so the paper or the window it is fitted to wins', async () => {
+    // A size written inline from the page outranked the 100vw x 100vh rules:
+    // the drawing was never scaled, and printing cut it off at the first
+    // sheet while an export captured one window-sized piece of it
+    const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
+    const wrapper = mount(CanvasPrintLayer, {
+      props: {
+        nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
+        currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null, collapsed: false, nodeBorderWidth: 2, zoom: 1, edgeLabelZoomThreshold: 0,
+      },
+      global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
+      attachTo: document.body,
+    })
+    const box = wrapper.find('#nodus-print').element as HTMLElement
+    expect(box.style.width).toBe('')
+    expect(box.style.height).toBe('')
+    expect(src('canvas/components/CanvasPrintLayer.vue')).toMatch(/@media screen[\s\S]*#nodus-print \{[^}]*width: 100vw;[^}]*height: 100vh;/)
+    wrapper.unmount()
+  })
+})
+
+describe('the level of detail', () => {
+  const layerProps = (collapsed: boolean) => ({
+    nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
+    currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null,
+    collapsed, nodeBorderWidth: 6, zoom: 0.3, edgeLabelZoomThreshold: 0.5,
+  })
+  const global = { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } }
+
+  it("is the canvas's at its current zoom: title-only cards when zoomed out, full cards when zoomed in", async () => {
+    const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
+    const zoomedOut = mount(CanvasPrintLayer, { props: layerProps(true), global, attachTo: document.body })
+    expect(zoomedOut.findAll('.node-card.collapsed')).toHaveLength(2)
+    expect((zoomedOut.find('.nodes-layer').element as HTMLElement).style.getPropertyValue('--node-border-width')).toBe('6px')
+    zoomedOut.unmount()
+    const zoomedIn = mount(CanvasPrintLayer, { props: layerProps(false), global, attachTo: document.body })
+    expect(zoomedIn.findAll('.node-card.collapsed')).toHaveLength(0)
+    zoomedIn.unmount()
+  })
+
+  it('is bubbles when the canvas showed bubbles: circles and straight lines, no cards', async () => {
+    const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
+    const bubbles = {
+      circles: [{ id: 'a', cx: 200, cy: 160, r: 20, fill: '#3b82f6' }, { id: 'b', cx: 700, cy: 160, r: 30, fill: '#ff0000' }],
+      lines: [{ id: 'ab', x1: 200, y1: 160, x2: 700, y2: 160, color: '#000' }],
+      lineWidth: 7.5,
+      outlineWidth: 10,
+    }
+    const wrapper = mount(CanvasPrintLayer, { props: { ...layerProps(true), bubbles }, global, attachTo: document.body })
+    expect(wrapper.findAll('.print-bubbles circle').map(c => c.attributes('r'))).toEqual(['20', '30'])
+    expect(wrapper.findAll('.print-bubbles line')).toHaveLength(1)
+    expect(wrapper.findAll('.node-card')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it("styles the cards as the canvas does at that zoom, without selection or hover", () => {
+    const print = src('canvas/composables/util/useCanvasPrint.ts')
+    expect(print).toMatch(/useCanvasNodeStyle\(\{[\s\S]*?isSemanticZoomCollapsed: computed\(\(\) => seen\.value\.collapsed\)[\s\S]*?selectedNodeIds: computed\(\(\) => \[\]\)/)
+    expect(src('canvas/GraphCanvas.vue')).toMatch(/useCanvasPrint\(\{[^\n]*isSemanticZoomCollapsed, isLODMode, getLODRadius, scale,/)
+  })
+
+  it('shows the edge labels the canvas shows at that zoom', () => {
+    const layer = src('canvas/components/CanvasPrintLayer.vue')
+    expect(layer).toMatch(/<CanvasEdgesSVG[\s\S]*?:zoom="zoom"[\s\S]*?:edge-label-zoom-threshold="edgeLabelZoomThreshold"/)
   })
 })
 

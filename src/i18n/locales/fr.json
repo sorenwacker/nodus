@@ -9,6 +9,7 @@
   },
   "canvas": {
     "printFailed": "Impossible d'imprimer le canevas : {error}",
+    "exportFailed": "Impossible d'exporter le canevas : {error}",
     "radialNeedsCentre": "Sélectionnez un nœud comme centre de la disposition radiale",
     "agent": {
       "placeholder": "Poser une question sur le graphe...",
@@ -109,6 +110,8 @@
       "physics": "Mode physique - Le graphe visible s'organise pendant que vous déplacez (P)",
       "physicsUnavailable": "Mode physique - En mode bulles uniquement, hors de la vue de voisinage, jusqu'à 2000 nœuds visibles",
       "printToPdf": "Imprimer en PDF - Les nœuds sélectionnés, ou tous, sur une page",
+      "exportPng": "Exporter en PNG - Les nœuds sélectionnés, ou tous, en image",
+      "exportPdf": "Exporter en PDF - Les nœuds sélectionnés, ou tous, en page vectorielle",
       "help": "Aide - Raccourcis clavier et utilisation"
     },
     "search": {
@@ -833,6 +836,8 @@
     "readNode": "Lire le nœud",
     "exportSelection": "Exporter la sélection...",
     "printToPdf": "Imprimer en PDF",
+    "exportPng": "Exporter en PNG",
+    "exportPdf": "Exporter en PDF",
     "defaultWorkspace": "Par défaut"
   },
   "reader": {

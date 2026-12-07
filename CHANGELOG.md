@@ -5,13 +5,15 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Fixed
-- Print to PDF prints every card. The printed cards played the canvas's fade-in, which starts transparent, at the moment of printing and out of sight, so cards came out faint or missing
+- Print to PDF prints every card on one sheet of the chosen paper. The page's size was written on the element and outranked the fit-to-paper rule, so the graph was not scaled and was cut off after the first sheet. The printed cards also no longer play the canvas's fade-in, which starts transparent
 - Which edge layers are shown (manual, storyline, wikilink, tag) is remembered for each workspace and holds across a restart. The manual, storyline and wikilink toggles reset on every launch and applied to all workspaces; the tag layer was saved globally, and only from the Settings checkbox
 - A printed canvas fits on the paper the print dialog uses: the page is one vector drawing that scales to the paper, keeping its proportions. Where the dialog ignored the page size, everything beyond the first sheet was cut off
 - Print to PDF prints the canvas as it is drawn: the cards with the content they show, including math and diagrams, and the edges routed as on the canvas, through the system print dialog ("Save as PDF"). It printed its own Typst picture, with content as plain serif text and every edge a straight line
 
 ### Added
 - A card can have a dashed border: select cards and use the dashed-border button in the colour bar. The style is stored with the card, shown when printed and exported, and available to the agent's and MCP's `create_node` as `border_style`
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - A tag node can be collapsed from its context menu: the notes carrying the tag are no longer drawn, and the tag node stands for them, showing how many it holds, with one edge to each card linked to them, labelled with how many edges it stands for. Expand brings every note back where it was; selecting a hidden note expands its tag. Only the drawing changes: search, the agent, MCP and exports see every note, and the collapsed tags are remembered per workspace
 - MCP `create_node` takes `near`, the id of a node, and the agent's `create_node` takes `near` as a node's title: the new card is placed beside that node
 
@@ -58,6 +60,8 @@ All notable changes to Nodus are documented in this file.
 ## [1.7.0-rc.4] - 2026-12-02
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Settings > Zotero > Library searches the library, a collection or the trash, and imports chosen items as citation nodes; items already in the workspace are marked
 - MCP clients and the in-app agent can read the Zotero library and import from it: `zotero_list_collections`, `zotero_search_items`, `zotero_get_item`, `import_zotero_items`
 - Zotero items can be created directly: `zotero_create_item` for MCP clients and the in-app agent, and "New item" in Settings > Zotero > Library. Any Zotero item type works, so a dataset or software release can be recorded as such; a DOI already in the library is refused and the existing item named
@@ -89,6 +93,8 @@ All notable changes to Nodus are documented in this file.
 ## [1.7.0-rc.1] - 2026-11-21
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Node history: the fullscreen editor's History button lists the earlier versions of a card, shows each one rendered, and restores the chosen one as a single undo step. A version is kept by every write that replaces a card's title or content, from the editor, the agent, MCP clients or the vault file alike; writes within ten minutes of the last kept version extend it, a change from another source is kept at once, and a hundred versions per card are kept
 - Cards can be pinned from the context menu: a pinned card keeps its position through every layout, physics and drag until it is unpinned, and shows a small pin
 - A canvas control colours every edge by the card it leaves, with twelve palette colours for uncoloured cards and a card's own colour where it has one, so a bundle of traces can be followed to where it goes; remembered per workspace
@@ -111,6 +117,8 @@ All notable changes to Nodus are documented in this file.
 Summary of 1.6.0-rc.1 to rc.15; the candidate sections in CHANGELOG.md give the detail and the measurements behind each change.
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Smart layout arranges a workspace as a tree built from each note's kind and its connections, so related notes land in one region without drawing edges first. The log states how a run ended, and one Undo restores every position
 - Physics mode (`P`) keeps a force simulation running in bubble mode, in a Web Worker on up to 2000 visible nodes; positions are stored once, when the simulation rests or the mode ends
 - Print to PDF of the selected nodes, or of the whole workspace, as one vector page
@@ -144,6 +152,8 @@ Summary of 1.6.0-rc.1 to rc.15; the candidate sections in CHANGELOG.md give the 
 ## [1.6.0-rc.15] - 2026-10-21
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Smart layout arranges the notes of a workspace as a tree built from each note's kind and its connections, so related notes land in one region without edges having to be drawn first. A run uses a few model calls rather than one per 15 notes, and the log states how the run ended
 - The workspace list can be sorted by last use, by name or by creation date, from a menu next to the filter field. The choice is remembered, and last use covers every workspace that has been opened from the list, not only the latest eight
 
@@ -154,6 +164,8 @@ Summary of 1.6.0-rc.1 to rc.15; the candidate sections in CHANGELOG.md give the 
 ## [1.6.0-rc.14] - 2026-10-12
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Print to PDF: the selected nodes, or every node of the workspace when nothing is selected, as one vector page sized to the printed nodes. Each node is drawn as a card at its stored position with its title and the content that fits; only edges between printed nodes are drawn
 - A test message in Settings > AI: an editable prompt sent through the same queue, provider, streaming and retries as agent work. The panel shows the reply as it streams, then the time to the first byte, the total time, the length and the attempt count, or the failure text the agent would have shown, so a provider that passes the status check but cannot finish an answer is found there and not in a run
 - The agent has a `read_node` tool that returns one note's full content by title, in every mode. Asked what a note was about, the agent had found it by search and then had no way to read it except reading the whole graph in one request, which the provider's gateway timed out on
@@ -209,6 +221,8 @@ Summary of 1.6.0-rc.1 to rc.15; the candidate sections in CHANGELOG.md give the 
 ## [1.6.0-rc.10] - 2026-10-01
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Physics mode (`P`, or the atom button in the canvas controls) keeps a force simulation running in bubble mode: connected nodes pull together, the others make room, and a dragged bubble pulls its connections along. It runs in a Web Worker on up to 2000 visible nodes, one step per painted frame, and the bubble canvas paints circles and straight edges from the worker's position array, so nothing is written to the store or routed while nodes move. Positions are stored once, when the simulation rests, when the mode is switched off or when bubble mode is left; one Undo restores them. A layout command, Undo or a change from another window ends the mode without storing its copy of the positions
 - The status bar says when a threshold hides edges, with the count and which threshold, so edges never disappear without explanation
 
@@ -325,6 +339,8 @@ A codebase review ran over the whole project and its findings were worked throug
 ## [1.6.0-rc.3] - 2026-09-06
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Settings > Canvas > Show performance readout puts frame timing over the graph while panning or zooming: median, 95th percentile, worst frame, how many frames missed the 16.7ms budget, and the time attributed to each named phase, alongside which renderer is live and how many nodes and edges it is drawing. Measuring the canvas from outside the browser kept clearing the code - culling and node styling at 0.015ms per frame, the edge model at 0.41ms for 1,000 edges - while the canvas stayed laggy, and lag in bubble mode ruled out cards, DOM subtrees, SVG and CSS filters alike. What remains is rendering, which only the running app can be asked about. Frames are sampled only while a gesture is live, and the readout is off by default
 
 ## [1.6.0-rc.2] - 2026-09-06
@@ -336,6 +352,8 @@ A codebase review ran over the whole project and its findings were worked throug
 ## [1.6.0-rc.1] - 2026-09-05
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - A `#tag` in a node's text always creates its tag node and the edge to it. Creation was gated on a setting named for display, so typing a tag produced no edge unless that setting was on
 - Loading a workspace scans every node's body for tags, so content that predates tag extraction, or that another editor wrote into the vault, is tagged like anything else. Measured on a 12,853-node vault: 1,193 nodes held tags the graph did not know about
 - Loading a workspace also connects any node whose tags have no edges, whatever wrote them - the body scan, or an agent setting tags over MCP. An existing connection is never duplicated, so a connected workspace costs nothing
@@ -355,6 +373,8 @@ A codebase review ran over the whole project and its findings were worked throug
 A canvas pass: the viewport survives large graphs without an out-of-memory kill, and a graph too dense to read as cards is drawn as circles instead.
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Below a zoom threshold node cards become circles drawn on a 2D canvas, with their edges on the same canvas. The threshold has a hysteresis band, so a canvas held near it does not flip between forms
 - The preview panel is available in bubble mode, where a card never appears
 - Zoom and pan respond to two touch or pen contacts, and a touchpad pinch zooms the canvas rather than scaling the whole page
@@ -397,6 +417,8 @@ A canvas pass: the viewport survives large graphs without an out-of-memory kill,
 Releases the work of 1.4.0-rc.1 through rc.3. The individual candidate entries below record each change in detail; this entry is the consolidated view for anyone upgrading from 1.3.0.
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Documents leave the canvas as documents. A storyline or a canvas selection exports to PDF or Typst source, with title, author, paper size, and an optional list of the connections between exported nodes. A storyline exports in its own order, because the sequence is the argument
 - Highlights in a dropped PDF become nodes, each holding its passage, coloured to match, and linked to the document it came from
 - A dropped paper can become a graph rather than a single node: sections connected along the document outline, bibliography entries as citation nodes verified against Semantic Scholar, and an optional model pass extracting claims. Verification reports "not checked" when the service is unreachable, rather than marking a reference missing
@@ -441,6 +463,8 @@ Releases the work of 1.4.0-rc.1 through rc.3. The individual candidate entries b
 This release candidate is the remediation of a full codebase review: 388 files reviewed, 241 findings confirmed by an adversarial verification pass, recorded in `docs/REVIEW.md`. All ten high-severity findings are fixed, each with a gate that fails on the unfixed code.
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - The log level is selectable in Settings > General > Advanced, and the choice persists across restarts. Twenty-five `logger.debug()` call sites existed while the threshold could never fall below `info`, so none of them could ever emit
 - The agent's log names each tool as it is called, with its arguments, and reports a failed call rather than only its count
 
@@ -467,6 +491,8 @@ This release candidate is the remediation of a full codebase review: 388 files r
 ## [1.4.0-rc.2] - 2026-08-24
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - An existing vault can be brought to Open Knowledge Format. Settings > Workspaces surveys which files would gain OKF frontmatter and writes nothing until confirmed; the backfill prepends a frontmatter block and never touches the body, so wikilinks, tags and prose survive unchanged, and a file that already has frontmatter is skipped rather than merged into
 - Both agent surfaces state the storage format. The in-app agent's prompts and the MCP server's instructions and tool documentation name OKF v0.2 and tell the model to write the body only, since Nodus writes the frontmatter itself
 
@@ -486,6 +512,8 @@ This release candidate is the remediation of a full codebase review: 388 files r
 ## [1.4.0-rc.1] - 2026-08-24
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Documents leave the canvas as documents. A storyline or a canvas selection exports to PDF or Typst source, with title, author, paper size, and an optional list of the connections between exported nodes. A storyline exports in storyline order, because the sequence is the argument; a loose selection exports top to bottom, left to right. The generator and the PDF compiler already existed and no interface reached them
 - Highlights in a dropped PDF become nodes. A picker lists every highlight with its page, colour, and comment, and each chosen one becomes a node holding the passage, coloured to match, linked to the document it came from. Re-dropping the same file offers only what is new. A highlight whose text the file does not store is listed as unavailable rather than imported empty
 - A dropped paper can become a graph rather than one node: sections as nodes connected along the document outline and grouped in a frame, bibliography entries as citation nodes, each reference verified against Semantic Scholar, and an optional model pass that extracts claims as nodes linked to their section. Verification has three states, so an unreachable service reports "not checked" instead of marking a reference missing
@@ -517,6 +545,8 @@ This release candidate is the remediation of a full codebase review: 388 files r
 ## [1.3.0] - 2026-08-22
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - The canvas agent is a chat, not a fire-and-forget prompt. A full-height panel on the canvas's left edge holds the conversation: every prompt and every answer in full, each answer listing the tools it used behind a collapsible line. Previously a text-only reply was truncated to 80 characters into a log panel that opened only on errors, so an answer that changed nothing on the canvas left no trace at all. The panel folds away and back through one toggle in the canvas's top-left corner or a left-edge push, and its folded state persists
 - The agent states what it will actually see before a prompt is sent: with nodes selected it names them, otherwise it gives the node count of the whole graph. The list shown and the list handed to the model come from one source, so the claim cannot drift from the payload
 - The in-app agent can set node dates and tags. `create_node` and `update_node` accept `date`, `date_end` and `tags`, with dates written as frontmatter by the same helper the MCP surface uses; setting a date leaves the note body intact. Asking the agent to date nodes previously could not work, because only MCP clients could write those fields
@@ -540,6 +570,8 @@ This release candidate is the remediation of a full codebase review: 388 files r
 ## [1.2.0] - 2026-08-19
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Edge labels have their own zoom threshold (Settings > Appearance, default 50%): below it labels are hidden, since counter-scaled labels otherwise stay full-size while nodes collapse and dominate the zoomed-out view. Setting it to 0 keeps labels always visible
 - Starter content now demos every feature: a "Demo Project" frame with three dated notes (including a date range) threaded by a violet "Project Story" storyline, hashtags that become tag chips, a dated DOI citation outside the storyline (showing the timeline's unassigned lane and the broken-axis gap), an "Entity Types" frame with character, location, term, and item nodes cross-linked by wikilinks, and a comment node annotating the research example - localized in all five languages. Resetting the default workspace clears its previous frames and storylines before reseeding
 
@@ -557,6 +589,8 @@ This release candidate is the remediation of a full codebase review: 388 files r
 ## [1.1.0] - 2026-07-31
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Canvas and timelines are cross-linked: hovering a node highlights its timeline mark and vice versa, and clicking a timeline mark selects the node (opening the preview at low zoom, like a canvas click) and zooms to it. Tags are also editable in the preview panel, which works at any zoom level
 - Tags are editable on the card: a selected node's chips gain remove buttons and a "+ #" chip adds tags; tag nodes and tagged edges are a toggleable canvas layer, and all edge-filter toggles moved from the toolbar to a cluster on the canvas beside the content they filter
 - MCP node tools understand metadata: create_node and update_node accept `date`, `date_end` (written as frontmatter, empty string clears), and `tags`; node reads expose the date fields directly so agents can build timelines without parsing YAML
@@ -644,6 +678,8 @@ port-cache fix below; edge routing is crossing-free across all styles.
 ## [0.5.0] - 2026-05-14
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Zoom mode setting: choose between "Scroll to Zoom" and "Pinch to Zoom"
 - Pinch zoom momentum for smooth glide after releasing gesture
 - Selection-aware AI tools (update, append, rename, color, delete selected nodes)
@@ -663,6 +699,8 @@ port-cache fix below; edge routing is crossing-free across all styles.
 ## [0.5.0-rc.1] - 2026-05-12
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Frame collision detection and layout improvements
 - Toast notifications positioning above controls bar
 
@@ -672,6 +710,8 @@ port-cache fix below; edge routing is crossing-free across all styles.
 ## [0.4.20-rc.1] - 2026-04-10
 
 ### Added
+- Print to PDF and the exports show the level of detail the canvas shows at its current zoom: full cards when zoomed in, title-only cards when zoomed out, circles in bubble mode, with the edge labels the canvas shows at that zoom and lines at their 100 % zoom width
+- Export as PNG and Export as PDF, in the canvas controls and the context menu of a card, save the drawing Print to PDF prints straight to a file, without the print dialog: a PNG with two pixels per canvas unit (up to 8192 on the longer side), or a vector PDF. macOS only for now
 - Performance monitor for canvas operations
 - Entity system: EntityPanel, EntityNodeCard, EntityCreatePopover, EntityBadge components
 - Entity picker modal for quick entity linking

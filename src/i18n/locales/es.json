@@ -9,6 +9,7 @@
   },
   "canvas": {
     "printFailed": "No se pudo imprimir el lienzo: {error}",
+    "exportFailed": "No se pudo exportar el lienzo: {error}",
     "radialNeedsCentre": "Seleccione un nodo como centro de la disposición radial",
     "agent": {
       "placeholder": "Preguntar sobre el grafo...",
@@ -109,6 +110,8 @@
       "physics": "Modo física - El grafo visible se ordena mientras arrastras (P)",
       "physicsUnavailable": "Modo física - Solo en modo burbuja, fuera de la vista de vecindario, hasta 2000 nodos visibles",
       "printToPdf": "Imprimir en PDF - Los nodos seleccionados, o todos, en una página",
+      "exportPng": "Exportar como PNG - Los nodos seleccionados, o todos, como imagen",
+      "exportPdf": "Exportar como PDF - Los nodos seleccionados, o todos, como página vectorial",
       "help": "Ayuda - Atajos de teclado y uso"
     },
     "search": {
@@ -833,6 +836,8 @@
     "readNode": "Leer el nodo",
     "exportSelection": "Exportar la selección...",
     "printToPdf": "Imprimir en PDF",
+    "exportPng": "Exportar como PNG",
+    "exportPdf": "Exportar como PDF",
     "defaultWorkspace": "Predeterminado"
   },
   "reader": {

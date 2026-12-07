@@ -7,7 +7,7 @@ import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import type { Node } from '../../types'
 import type { LivePositions } from '../composables/layout/useLivePhysics'
 import { NODE_DEFAULTS } from '../constants'
-import { screenFloorRadius, MIN_DRAW_RADIUS_PX, MIN_HIT_RADIUS_PX } from '../utils/bubbleRadius'
+import { screenFloorRadius, MIN_DRAW_RADIUS_PX, MIN_HIT_RADIUS_PX, BUBBLE_STYLE } from '../utils/bubbleRadius'
 
 /** Just what drawing a straight edge needs; avoids importing the edge module. */
 export interface LODEdge {
@@ -126,7 +126,7 @@ function renderFrame() {
       const s = live?.index.get(edge.source)
       const t = live?.index.get(edge.target)
       const moving = live && s !== undefined && t !== undefined
-      ctx.globalAlpha = isLit ? 1 : anyLit ? 0.12 : 0.35
+      ctx.globalAlpha = isLit ? 1 : anyLit ? 0.12 : BUBBLE_STYLE.edgeOpacity
       ctx.strokeStyle = isLit ? props.highlightColor : edge.color
       ctx.lineWidth = isLit ? width * 2.2 : width
       ctx.beginPath()
@@ -196,12 +196,12 @@ function renderFrame() {
     const radiusMultiplier = isDragging ? 1.15 : (isSelected || isHighlighted) ? 1.08 : 1
     ctx!.beginPath()
     ctx!.arc(cx, cy, r * radiusMultiplier, 0, Math.PI * 2)
-    ctx!.fillStyle = node.color_theme || '#3b82f6'
+    ctx!.fillStyle = node.color_theme || BUBBLE_STYLE.fill
     ctx!.fill()
 
     // Border
-    const borderColor = isSelected ? '#3b82f6' : isHovered ? '#60a5fa' : isHighlighted ? '#60a5fa' : 'rgba(255, 255, 255, 0.3)'
-    const borderWidth = (isSelected || isHovered || isHighlighted) ? 3 / props.scale : 2 / props.scale
+    const borderColor = isSelected ? '#3b82f6' : isHovered ? '#60a5fa' : isHighlighted ? '#60a5fa' : BUBBLE_STYLE.outline
+    const borderWidth = (isSelected || isHovered || isHighlighted) ? 3 / props.scale : BUBBLE_STYLE.outlinePx / props.scale
     ctx!.strokeStyle = borderColor
     ctx!.lineWidth = borderWidth
     ctx!.stroke()

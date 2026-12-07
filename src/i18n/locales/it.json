@@ -9,6 +9,7 @@
   },
   "canvas": {
     "printFailed": "Impossibile stampare la tela: {error}",
+    "exportFailed": "Impossibile esportare la tela: {error}",
     "radialNeedsCentre": "Seleziona un nodo come centro del layout radiale",
     "agent": {
       "placeholder": "Chiedi informazioni sul grafo...",
@@ -109,6 +110,8 @@
       "physics": "Modalità fisica - Il grafo visibile si dispone mentre trascini (P)",
       "physicsUnavailable": "Modalità fisica - Solo in modalità bolle, fuori dalla vista vicinato, fino a 2000 nodi visibili",
       "printToPdf": "Stampa in PDF - I nodi selezionati, o tutti, su una pagina",
+      "exportPng": "Esporta come PNG - I nodi selezionati, o tutti, come immagine",
+      "exportPdf": "Esporta come PDF - I nodi selezionati, o tutti, come pagina vettoriale",
       "help": "Aiuto - Scorciatoie da tastiera e utilizzo"
     },
     "search": {
@@ -833,6 +836,8 @@
     "readNode": "Leggi il nodo",
     "exportSelection": "Esporta selezione...",
     "printToPdf": "Stampa in PDF",
+    "exportPng": "Esporta come PNG",
+    "exportPdf": "Esporta come PDF",
     "defaultWorkspace": "Predefinito"
   },
   "reader": {
