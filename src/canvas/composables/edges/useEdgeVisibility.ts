@@ -56,6 +56,8 @@ export interface UseEdgeVisibilityContext {
   edgeHideThreshold?: Ref<number> // User setting: hide all edges when total count > this (0 = disabled)
   hideWikilinkEdges?: Ref<boolean> // User setting: hide edges auto-generated from [[links]]
   hideStorylineEdges?: Ref<boolean> // User setting: hide edges that connect storyline nodes
+  /** Bubble mode draws every edge on its 2D canvas, whatever the thresholds */
+  isLODMode?: ComputedRef<boolean>
   edgeStrokeWidth: ComputedRef<number>
   highlightColor: ComputedRef<string>
   selectedColor: ComputedRef<string>
@@ -88,6 +90,8 @@ export interface UseEdgeVisibilityReturn {
   visibleEdgeLines: ComputedRef<VisibleEdgeLine[]>
   /** Set while a threshold hides every edge (PRODUCT_DESIGN.md > Showing edges only around the focus) */
   hiddenEdges: ComputedRef<HiddenEdges | null>
+  /** How many edges the canvas draws: every edge in bubble mode, the edge layer's otherwise */
+  drawnEdgeCount: ComputedRef<number>
   canvasEdges: ComputedRef<CanvasEdge[]>
 }
 
@@ -206,6 +210,7 @@ export function useEdgeVisibility(ctx: UseEdgeVisibilityContext): UseEdgeVisibil
   }
 
   const hiddenEdges = computed((): HiddenEdges | null => {
+    if (ctx.isLODMode?.value) return null
     const hideThreshold = edgeHideThreshold?.value ?? 0
     if (hideThreshold > 0 && totalEdgeCount.value > hideThreshold) {
       return { count: totalEdgeCount.value, threshold: hideThreshold, reason: 'limit' }
@@ -414,9 +419,12 @@ export function useEdgeVisibility(ctx: UseEdgeVisibilityContext): UseEdgeVisibil
     }))
   )
 
+  const drawnEdgeCount = computed(() => (ctx.isLODMode?.value ? canvasEdges.value.length : visibleEdgeLines.value.length))
+
   return {
     visibleEdgeLines,
     hiddenEdges,
+    drawnEdgeCount,
     canvasEdges,
   }
 }

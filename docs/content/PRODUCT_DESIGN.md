@@ -2042,6 +2042,8 @@ This was gated on the unrelated "hide all edges above N" setting, which defaults
 
 When a threshold hides edges, the status bar says so: how many edges are hidden, which threshold hides them and what brings them back (hovering or selecting a note for the hover threshold, raising the setting for either). A canvas with no edges and no explanation reads as edges having been lost: a workspace that grew from 375 to 978 edges in an afternoon crossed a hover threshold of 500, and every edge disappeared at once.
 
+Neither threshold applies in bubble mode, where all edges are straight lines on one 2D canvas and drawing them is cheap: the canvas draws every edge, and the status bar counts the edges it draws and reports none as hidden. It once counted the card-mode edge layer, which the hover threshold empties, and read "0/2053 edges, 2053 edges hidden" over a canvas showing all of them.
+
 ### How far out zoom goes
 
 The zoom-out floor comes from the content rather than a constant. A fixed floor serves every workspace the same number, and the number that lets a very large layout fit lets a mid-size one shrink to an unusable smudge while a pan crosses hundreds of canvas pixels per mouse pixel.
