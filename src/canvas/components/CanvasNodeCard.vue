@@ -26,6 +26,8 @@ interface Node {
   tags?: string | null
   /** A pinned card keeps its position (PRODUCT_DESIGN.md > Pinned cards) */
   is_pinned?: boolean
+  /** 'dashed' for a dashed border (PRODUCT_DESIGN.md > Card border style) */
+  border_style?: string | null
 }
 
 const props = defineProps<{
@@ -101,6 +103,7 @@ const classes = computed(() => ({
   editing: props.isEditing,
   collapsed: props.isCollapsed && !isTagNode.value, // Tag nodes never collapse
   pinned: !!props.node.is_pinned,
+  'dashed-border': props.node.border_style === 'dashed',
   'text-hidden': props.isTextHidden && !isTagNode.value, // Tag nodes always show text
   'neighborhood-mode': props.isNeighborhoodMode,
   'neighborhood-focus': props.isNeighborhoodFocus,

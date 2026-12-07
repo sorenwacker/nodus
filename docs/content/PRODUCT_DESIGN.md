@@ -1470,7 +1470,7 @@ After onboarding (and via Settings > Reset default workspace), the empty default
 | Storylines (panel, reader, timelines lane) | A storyline threading the three dated project notes in order |
 | Timelines / dated nodes | `date:`/`date_end:` frontmatter on the project notes (incl. one date range); a dated citation outside the storyline shows the unassigned lane |
 | Hashtags / tags | `#hashtags` in the project notes; the shared ones become tag nodes |
-| Entity node types | One node each: citation (with DOI), comment, character, location, term, item |
+| Entity node types | One node each: citation (with DOI), character, location, term, item |
 
 Resetting the default workspace also removes its previous storylines before reseeding, so repeated resets do not accumulate duplicates.
 
@@ -2462,6 +2462,7 @@ The web view of the packaged application connects only to the hosts its content 
 - The links sidebar gives every link the reader shows one card, level with it. Cards are built from the rendered links, not from the section's Markdown: they were placed by counting rendered links, so any difference between the two counts misplaced cards out of view.
 - The cards scroll with the text: they sit in the same scroll container, so the browser moves both together and no script runs while scrolling. Cards moved by script in response to scroll events trailed the natively scrolled text. Links are measured when the rendered content changes, relative to the text column, where their offset does not depend on scrolling.
 - Creating a comment writes such a link at the anchor point, so a comment is an anchored node rather than a separate kind of thing.
+- A comment is a normal note. What makes it one in a storyline is its comment header (`<!--comment-meta:...-->`, holding its kind and whether it is resolved) and its place in the storyline; the storyline views recognise it by the header. There is no comment node type: it was one, and a dashed border on the canvas came with it, so a note an agent wanted set apart became a "comment" that no storyline had asked for. The tools refuse `comment` as a node type.
 
 ### Reading a single node
 
@@ -2480,6 +2481,13 @@ The web view of the packaged application connects only to the hosts its content 
 - With a selection, exactly the selected nodes are laid out.
 - Without a selection, the whole graph is laid out.
 - The radial layout is the exception: its selection names the centre, not the nodes to arrange, so it needs exactly one selected node. With none or several selected it moves nothing and shows a hint toast asking for one node to centre on. It used to do nothing without a word, which read as a broken control. In neighbourhood mode the focus node is the centre and no selection is needed.
+
+### Card border style
+
+**Required behavior:** A card's border is solid or dashed. The colour bar, shown while cards are selected, has a dashed-border button: it gives the selected cards a dashed border, or a solid one when all of them are dashed already, and shows as active in that case. The style is stored with the node (`border_style`: empty for solid, `dashed`) and drawn wherever the card is, printed and exported pages included. The agent's and MCP's `create_node` take `border_style` (`solid` or `dashed`).
+
+- The style is a look and nothing else. A dashed border used to come only with the comment node type, so setting a card apart meant giving it a type with a meaning it did not have.
+- Upgrading turns every node of the former comment type into a note with a dashed border, so those cards look as before. Measured on the vault this was written against: 10 nodes, 7 of them live and 3 in the trash; none carried a comment header, so none was a storyline comment, and their text is left as it is.
 
 ### Pinned cards
 

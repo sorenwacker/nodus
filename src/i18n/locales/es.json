@@ -38,6 +38,8 @@
       "askPlaceholder": "Pedir a la IA que actualice esta nota...",
       "processing": "Procesando...",
       "fitContent": "Ajustar al contenido",
+      "dashedBorder": "Borde discontinuo",
+      "solidBorder": "Borde continuo",
       "untitled": "Sin título",
       "connections": "conexiones",
       "setDate": "Fijar fecha",

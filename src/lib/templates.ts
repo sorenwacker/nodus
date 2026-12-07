@@ -1022,7 +1022,7 @@ export interface StarterNodeConfig {
   width: number
   height: number
   color_theme?: string | null  // Node background color
-  node_type?: string  // note (default), citation, comment, character, location, term, item
+  node_type?: string  // note (default), citation, character, location, term, item
 }
 
 export function getStarterNodeConfigs(): StarterNodeConfig[] {
@@ -1043,8 +1043,8 @@ export function getStarterNodeConfigs(): StarterNodeConfig[] {
     { key: 'keyFindings', canvas_x: 1860, canvas_y: 760, width: 380, height: 240 },
     // Dated citation outside the storyline - shows the timeline's unassigned lane
     { key: 'demoCitation', canvas_x: 2400, canvas_y: 760, width: 400, height: 240, node_type: 'citation' },
-    // Comment annotating the research example
-    { key: 'demoComment', canvas_x: 1340, canvas_y: 1380, width: 360, height: 140, node_type: 'comment' },
+    // A question about the research example
+    { key: 'demoComment', canvas_x: 1340, canvas_y: 1380, width: 360, height: 140 },
     // One node per entity type, grouped by the entity-types tag
     { key: 'demoCharacter', canvas_x: 1860, canvas_y: 1350, width: 340, height: 170, node_type: 'character' },
     { key: 'demoLocation', canvas_x: 2240, canvas_y: 1350, width: 340, height: 170, node_type: 'location' },

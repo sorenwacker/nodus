@@ -21,6 +21,7 @@ import { useScrollObserver } from '../composables/useScrollObserver'
 import { createStorylineComment } from '../composables/useStorylineOperations'
 import { useStorylineReaderContent } from '../composables/useStorylineReaderContent'
 import { useStorylineReaderComments } from '../composables/useStorylineReaderComments'
+import { isComment } from '../composables/useCommentMeta'
 import { useStorylineReaderEntities } from '../composables/useStorylineReaderEntities'
 import type { Node, Storyline, CommentType } from '../types'
 import { COMMENT_STYLES } from '../types'
@@ -475,7 +476,7 @@ watch(() => [props.storylineId, props.singleNodeId], loadStoryline)
             <template v-for="(node, index) in nodes" :key="node.id">
               <!-- Comment nodes render as callouts -->
               <aside
-                v-if="node.node_type === 'comment'"
+                v-if="isComment(node)"
                 :id="`node-${index}`"
                 :data-node-index="index"
                 class="comment-callout"

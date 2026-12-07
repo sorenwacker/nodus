@@ -564,11 +564,24 @@ export async function handleCreateNode(
     y?: number
     near?: string
     node_type?: string
+    border_style?: string
     date?: string
     date_end?: string
     tags?: string[]
   }
 ): Promise<{ id: string; warning?: string; duplicate_ids?: string[] }> {
+  // There is no comment node type: a comment is a note with a comment header,
+  // and a card is set apart with a dashed border (PRODUCT_DESIGN.md > Anchored
+  // nodes; Card border style)
+  if (params.node_type === 'comment') {
+    throw new McpError(
+      JsonRpcErrorCodes.INVALID_PARAMS,
+      'comment is not a node type: a comment is a note with a comment header; use border_style "dashed" to set a card apart'
+    )
+  }
+  if (params.border_style !== undefined && !['solid', 'dashed'].includes(params.border_style)) {
+    throw new McpError(JsonRpcErrorCodes.INVALID_PARAMS, `border_style: solid or dashed, not ${params.border_style}`)
+  }
   const workspaceNodes = store.getFilteredNodes()
   // Check for existing nodes with the same title
   const existingNodes = workspaceNodes.filter(
@@ -597,6 +610,7 @@ export async function handleCreateNode(
     canvas_y: position.y,
     node_type: params.node_type,
     tags: params.tags,
+    border_style: params.border_style === 'dashed' ? 'dashed' : undefined,
   })
 
   // Capture creation for undo

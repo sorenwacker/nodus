@@ -5,7 +5,7 @@
  * parsing comment metadata.
  */
 import { ref } from 'vue'
-import { parseCommentMeta } from './useCommentMeta'
+import { parseCommentMeta, isComment } from './useCommentMeta'
 import type { Node } from '../types'
 
 /**
@@ -66,7 +66,7 @@ export function useStorylineReaderComments() {
    */
   function collapseAllComments(nodes: Node[]) {
     for (const node of nodes) {
-      if (node.node_type === 'comment') {
+      if (isComment(node)) {
         collapsedComments.value.add(node.id)
       }
     }

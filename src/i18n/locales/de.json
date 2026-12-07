@@ -38,6 +38,8 @@
       "askPlaceholder": "KI bitten, diese Notiz zu aktualisieren...",
       "processing": "Verarbeitung...",
       "fitContent": "An Inhalt anpassen",
+      "dashedBorder": "Gestrichelter Rahmen",
+      "solidBorder": "Durchgezogener Rahmen",
       "untitled": "Ohne Titel",
       "connections": "Verbindungen",
       "setDate": "Datum setzen",

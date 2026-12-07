@@ -38,6 +38,8 @@
       "askPlaceholder": "Demander à l'IA de mettre à jour cette note...",
       "processing": "Traitement...",
       "fitContent": "Ajuster au contenu",
+      "dashedBorder": "Bordure en tirets",
+      "solidBorder": "Bordure pleine",
       "untitled": "Sans titre",
       "connections": "connexions",
       "setDate": "Définir la date",

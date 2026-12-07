@@ -35,6 +35,7 @@ import { getNeighborIds as getNeighborIdsFn } from '../canvas/utils/graphTravers
 import {
   updateNodePosition as updateNodePositionFn,
   setNodePinned as setNodePinnedFn,
+  setNodeBorderStyle as setNodeBorderStyleFn,
   setNodePositionsInMemory as setNodePositionsInMemoryFn,
   persistNodePosition as persistNodePositionFn,
   triggerLayoutUpdate as triggerLayoutUpdateFn,
@@ -264,6 +265,10 @@ export const useNodesStore = defineStore('nodes', () => {
 
   async function setNodePinned(id: string, pinned: boolean) {
     await setNodePinnedFn(deps, id, pinned)
+  }
+
+  async function setNodeBorderStyle(id: string, style: 'dashed' | null) {
+    await setNodeBorderStyleFn(deps, id, style)
   }
 
   function setNodePositionsInMemory(positions: Map<string, { x: number; y: number }>) {
@@ -592,6 +597,7 @@ export const useNodesStore = defineStore('nodes', () => {
     findNodeByTitle,
     updateNodePosition,
     setNodePinned,
+    setNodeBorderStyle,
     setNodePositionsInMemory,
     persistNodePosition,
     triggerLayoutUpdate,

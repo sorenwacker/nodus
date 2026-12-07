@@ -19,6 +19,7 @@ export function registerNodeTools(): void {
     date?: string
     date_end?: string
     tags?: string[]
+    border_style?: 'solid' | 'dashed'
   }>(
     'create_node',
     'Create a new node on the canvas with a title and markdown content',
@@ -40,6 +41,11 @@ export function registerNodeTools(): void {
         },
         date_end: { type: 'string', description: 'End of a date range (optional)' },
         tags: { type: 'array', items: { type: 'string' }, description: 'Tags for the node (optional)' },
+        border_style: {
+          type: 'string',
+          enum: ['solid', 'dashed'],
+          description: 'Border of the card: solid (default) or dashed, to set it apart, e.g. a risk or an open point',
+        },
       },
       required: ['title'],
     },
@@ -76,6 +82,7 @@ export function registerNodeTools(): void {
           tags: args.tags,
           canvas_x: ctx.snapToGrid(position.x),
           canvas_y: ctx.snapToGrid(position.y),
+          border_style: args.border_style === 'dashed' ? 'dashed' : undefined,
         })
 
         return `Created node "${args.title}" with id ${node.id}`

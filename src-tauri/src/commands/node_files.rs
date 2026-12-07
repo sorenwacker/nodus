@@ -100,6 +100,7 @@ pub(crate) async fn create_node_from_file_impl(
         color_theme: None,
         is_collapsed: false,
         is_pinned: false,
+        border_style: None,
         tags: None,
         workspace_id,
         checksum: Some(checksum),

@@ -23,11 +23,15 @@ const props = defineProps<{
   selectedNodeIds: string[]
   isCollapsed: boolean
   getNodeColor: (id: string) => string | null | undefined
+  /** Whether every selected card has a dashed border (PRODUCT_DESIGN.md > Card border style) */
+  allDashed?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'update-node-color', color: string | null): void
   (e: 'fit-nodes'): void
+  /** Dashed border for the selected cards, or solid when false */
+  (e: 'set-dashed', dashed: boolean): void
 }>()
 
 const { t } = useI18n()
@@ -104,6 +108,17 @@ function onColorPickerChange(event: Event) {
     />
 
     <span v-if="selectedNodeIds.length > 0" class="color-bar-sep"></span>
+    <button
+      v-if="selectedNodeIds.length > 0"
+      class="dashed-border-toggle"
+      :class="{ active: allDashed }"
+      :title="allDashed ? t('canvas.node.solidBorder') : t('canvas.node.dashedBorder')"
+      @click.stop="emit('set-dashed', !allDashed)"
+    >
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2">
+        <rect x="1" y="1" width="14" height="10" rx="2" />
+      </svg>
+    </button>
     <button
       v-if="selectedNodeIds.length > 0"
       class="autofit-toggle"
@@ -194,6 +209,25 @@ function onColorPickerChange(event: Event) {
 }
 
 .autofit-toggle:hover:not(:disabled) {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.dashed-border-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  margin-right: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--text-main);
+}
+
+.dashed-border-toggle:hover,
+.dashed-border-toggle.active {
   background: var(--primary-color);
   color: white;
   border-color: var(--primary-color);

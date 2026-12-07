@@ -8,7 +8,6 @@
 /**
  * Node type classification
  * - note: Regular content node
- * - comment: Storyline annotation
  * - character: Person/entity (novel writing)
  * - location: Place (novel writing)
  * - citation: Reference (academic writing)
@@ -17,7 +16,7 @@
  * - tag: Tag node (auto-generated from #tags)
  * - citation-stub: Placeholder for unresolved citation
  */
-export type NodeType = 'note' | 'comment' | 'character' | 'location' | 'citation' | 'term' | 'item' | 'tag' | 'citation-stub'
+export type NodeType = 'note' | 'character' | 'location' | 'citation' | 'term' | 'item' | 'tag' | 'citation-stub'
 
 /** Entity node types (subset of NodeType used for cross-linking) */
 export type EntityNodeType = 'character' | 'location' | 'citation' | 'term' | 'item'
@@ -71,6 +70,8 @@ export interface Node {
   is_collapsed: boolean
   /** A pinned card keeps its position through layouts, physics and drags (PRODUCT_DESIGN.md > Pinned cards) */
   is_pinned?: boolean
+  /** Empty for a solid border, 'dashed' for a dashed one (PRODUCT_DESIGN.md > Card border style) */
+  border_style?: string | null
   auto_fit?: boolean
   tags: string | null
   workspace_id: string | null
@@ -143,6 +144,8 @@ export interface CreateNodeInput {
   tags?: string[]
   workspace_id?: string
   color_theme?: string | null
+  /** 'solid' or 'dashed' (PRODUCT_DESIGN.md > Card border style) */
+  border_style?: string | null
 }
 
 export interface CreateEdgeInput {

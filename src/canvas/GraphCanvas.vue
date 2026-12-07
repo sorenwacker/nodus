@@ -1783,8 +1783,8 @@ defineExpose({
         :colors-in-use="colorsInUse"
         :selected-node-ids="store.selectedNodeIds"
         :is-collapsed="isSemanticZoomCollapsed"
-        :get-node-color="colorThemeOf"
-        @update-node-color="updateSelectedNodesColor"
+        :get-node-color="colorThemeOf" :all-dashed="store.selectedNodeIds.every(id => store.getNode(id)?.border_style === 'dashed')"
+        @update-node-color="updateSelectedNodesColor" @set-dashed="(dashed: boolean) => store.selectedNodeIds.forEach(id => store.setNodeBorderStyle(id, dashed ? 'dashed' : null))"
         @fit-nodes="fitSelectedNodes"
       />
 

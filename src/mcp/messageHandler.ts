@@ -109,6 +109,7 @@ export interface McpStoreInterface {
     node_type?: string
     workspace_id?: string
     tags?: string[]
+    border_style?: string | null
   }) => Promise<Node>
   updateNodeContent: (id: string, content: string) => Promise<void>
   updateNodeTags: (id: string, tags: string[]) => Promise<void>
@@ -465,6 +466,7 @@ export function createMcpMessageHandler(
             y?: number
             near?: string
             node_type?: string
+            border_style?: string
           }
         )
 

@@ -45,7 +45,8 @@ describe('creating a comment from the storyline panel', () => {
     await ops.handleCommentCreate(1, text, 'question')
 
     const created = store.createNode.mock.calls[0][0] as { markdown_content: string; node_type: string }
-    expect(created.node_type).toBe('comment')
+    // A comment is a normal note, recognised by its header (PRODUCT_DESIGN.md > Anchored nodes)
+    expect(created.node_type).toBe('note')
     expect(created.markdown_content).toBe(createCommentContent(text, 'question'))
     expect(parseCommentMeta(created.markdown_content).meta.type).toBe('question')
   })

@@ -43,6 +43,14 @@ export function parseCommentMeta(content: string | null): { meta: CommentMeta; t
 }
 
 /**
+ * Whether a node is a storyline comment: a note whose text starts with the
+ * comment header. There is no comment node type (PRODUCT_DESIGN.md > Anchored nodes).
+ */
+export function isComment(node: { markdown_content: string | null }): boolean {
+  return META_PATTERN.test(node.markdown_content ?? '')
+}
+
+/**
  * Serialize comment metadata and text into markdown content
  */
 function serializeCommentMeta(meta: CommentMeta, text: string): string {
