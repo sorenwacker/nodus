@@ -95,6 +95,27 @@ describe('canvas overlay inset contract', () => {
     expect(offenders, 'left-anchored canvas overlays that sit under the agent panel').toEqual([])
   })
 
+  // The agent toggle is 30 px at (8, 8), at z-index 60. An overlay in that
+  // corner drawn above it covered it, and the folded panel could not be opened
+  it('opens nothing over the agent toggle while the panel is folded', () => {
+    const llm = readFileSync(join(SRC, 'canvas/styles/llm-interface.css'), 'utf8')
+    expect(llm).toMatch(/:has\(> \.agent-toggle-corner\.folded\)\s*\{[^}]*--agent-toggle-clearance:\s*\d+px/)
+    const offenders: string[] = []
+    for (const file of sourceFiles(SRC)) {
+      if (!file.includes('/canvas/')) continue
+      const text = readFileSync(file, 'utf8')
+      for (const match of text.matchAll(/([.#][\w-]+)\s*\{([^}]*)\}/g)) {
+        const [, selector, body] = match
+        const left = body.match(/(^|\n)\s*left:\s*([^;]+);/)?.[2] ?? ''
+        const top = Number(body.match(/(^|\n)\s*top:\s*(\d+)px;/)?.[2] ?? Infinity)
+        const z = Number(body.match(/z-index:\s*(\d+)/)?.[1] ?? 0)
+        if (!left.includes('--canvas-chat-inset') || top >= 38 || z <= 60) continue
+        if (!left.includes('var(--agent-toggle-clearance')) offenders.push(`${file}: ${selector}`)
+      }
+    }
+    expect(offenders, 'overlays that open over the folded agent toggle').toEqual([])
+  })
+
   it('animates every chat-inset consumer with the panel', () => {
     // The panel slides over 0.3s; an overlay that jumps its 380px instantly
     // reads as a glitch, not an animation

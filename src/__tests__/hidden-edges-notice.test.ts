@@ -24,7 +24,7 @@ function lines(n: number): EdgeLine[] {
   }) as unknown as EdgeLine)
 }
 
-function visibility(count: number, options: { hovered?: string | null; hideAbove?: number } = {}) {
+function visibility(count: number, options: { hovered?: string | null; hideAbove?: number; bubbles?: boolean } = {}) {
   const edges = lines(count)
   return useEdgeVisibility({
     edgeLines: computed(() => edges),
@@ -41,6 +41,7 @@ function visibility(count: number, options: { hovered?: string | null; hideAbove
     getEdgeColor: () => '#888',
     getEdgeHighlightColor: () => '#fff',
     getNode: () => undefined,
+    isLODMode: computed(() => options.bubbles ?? false),
   })
 }
 
@@ -64,12 +65,32 @@ describe('hidden edges', () => {
     expect(visibility(300).hiddenEdges.value).toBeNull()
   })
 
+  // Bubble mode draws every edge on its 2D canvas, whatever the thresholds
+  it('reports nothing hidden in bubble mode, and counts every edge as drawn', () => {
+    const v = visibility(2053, { bubbles: true })
+    expect(v.hiddenEdges.value).toBeNull()
+    expect(v.drawnEdgeCount.value).toBe(2053)
+    expect(visibility(2053, { bubbles: true, hideAbove: 900 }).hiddenEdges.value).toBeNull()
+  })
+
+  it('counts the card-mode edges drawn outside bubble mode', () => {
+    expect(visibility(978).drawnEdgeCount.value).toBe(0)
+    expect(visibility(300).drawnEdgeCount.value).toBe(300)
+  })
+
   it('reports edges hidden by the hide-all setting', () => {
     expect(visibility(978, { hideAbove: 900 }).hiddenEdges.value).toEqual({ count: 978, threshold: 900, reason: 'limit' })
   })
 })
 
 describe('the status bar', () => {
+  it('is given the edges the canvas draws, in bubble mode too', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const canvas = readFileSync(resolve(__dirname, '../canvas/GraphCanvas.vue'), 'utf8')
+    expect(canvas).toMatch(/<CanvasStatusBar[\s\S]*?:visible-edge-count="drawnEdgeCount"/)
+  })
+
   it('says how many edges are hidden and how to bring them back', () => {
     const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
     const bar = mount(CanvasStatusBar, {
