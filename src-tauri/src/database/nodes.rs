@@ -194,7 +194,8 @@ pub async fn soft_delete_many(pool: &DbPool, ids: &[String]) -> Result<(), Datab
         "UPDATE nodes SET deleted_at = ? WHERE id IN ({})",
         placeholders.join(", ")
     );
-    let mut q = sqlx::query(&query).bind(now);
+    // Only `?` placeholders are interpolated; the ids are bound
+    let mut q = sqlx::query(sqlx::AssertSqlSafe(query)).bind(now);
     for id in ids {
         q = q.bind(id);
     }
@@ -212,7 +213,8 @@ pub async fn get_many_by_ids(pool: &DbPool, ids: &[String]) -> Result<Vec<Node>,
         "SELECT * FROM nodes WHERE id IN ({}) AND deleted_at IS NULL",
         placeholders.join(", ")
     );
-    let mut q = sqlx::query_as::<_, Node>(&query);
+    // Only `?` placeholders are interpolated; the ids are bound
+    let mut q = sqlx::query_as::<_, Node>(sqlx::AssertSqlSafe(query));
     for id in ids {
         q = q.bind(id);
     }

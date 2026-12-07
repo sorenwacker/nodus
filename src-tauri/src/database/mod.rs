@@ -75,7 +75,7 @@ pub fn get_pool() -> Result<&'static DbPool, DatabaseError> {
 
 /// Run an ALTER TABLE ... ADD COLUMN migration, tolerating only the error
 /// raised when the column already exists. Any other failure propagates.
-async fn run_add_column_migration(pool: &DbPool, sql: &str) -> Result<(), DatabaseError> {
+async fn run_add_column_migration(pool: &DbPool, sql: &'static str) -> Result<(), DatabaseError> {
     if let Err(e) = sqlx::query(sql).execute(pool).await {
         if e.to_string().contains("duplicate column name") {
             return Ok(());

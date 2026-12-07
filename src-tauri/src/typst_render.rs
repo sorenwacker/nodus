@@ -6,12 +6,13 @@ use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use typst::diag::FileResult;
-use typst::foundations::{Bytes, Datetime};
+use typst::foundations::{Bytes, Datetime, Duration};
 use typst::syntax::{FileId, Source};
 use typst::text::{Font, FontBook};
 use typst::utils::LazyHash;
-use typst::Library;
 use typst::World;
+use typst::{Library, LibraryExt};
+use typst_layout::PagedDocument;
 
 /// Cache for rendered SVGs
 static SVG_CACHE: Lazy<Mutex<HashMap<String, String>>> = Lazy::new(|| Mutex::new(HashMap::new()));
@@ -22,7 +23,7 @@ static FONTS: Lazy<(LazyHash<FontBook>, Vec<Font>)> = Lazy::new(|| {
     let mut fonts = Vec::new();
 
     for data in font_data {
-        let buffer = Bytes::from_static(data);
+        let buffer = Bytes::new(data);
         for font in Font::iter(buffer) {
             fonts.push(font);
         }
@@ -65,7 +66,7 @@ impl World for MathWorld {
             Ok(self.source.clone())
         } else {
             Err(typst::diag::FileError::NotFound(
-                id.vpath().as_rootless_path().into(),
+                id.vpath().get_without_slash().into(),
             ))
         }
     }
@@ -78,7 +79,7 @@ impl World for MathWorld {
         FONTS.1.get(index).cloned()
     }
 
-    fn today(&self, _offset: Option<i64>) -> Option<Datetime> {
+    fn today(&self, _offset: Option<Duration>) -> Option<Datetime> {
         None
     }
 }
@@ -95,7 +96,7 @@ pub fn compile_to_pdf(source: &str) -> Result<Vec<u8>, String> {
             .join("; ")
     };
     let world = MathWorld::new(source);
-    let document = typst::compile(&world)
+    let document = typst::compile::<PagedDocument>(&world)
         .output
         .map_err(|errors| describe(&errors))?;
     typst_pdf::pdf(&document, &typst_pdf::PdfOptions::default()).map_err(|errors| describe(&errors))
@@ -134,17 +135,19 @@ ${}$"#,
     let world = MathWorld::new(&typst_code);
 
     // Compile
-    let document = typst::compile(&world).output.map_err(|errors| {
-        errors
-            .iter()
-            .map(|e| e.message.to_string())
-            .collect::<Vec<_>>()
-            .join("; ")
-    })?;
+    let document = typst::compile::<PagedDocument>(&world)
+        .output
+        .map_err(|errors| {
+            errors
+                .iter()
+                .map(|e| e.message.to_string())
+                .collect::<Vec<_>>()
+                .join("; ")
+        })?;
 
     // Render first page to SVG
-    let svg = if let Some(page) = document.pages.first() {
-        typst_svg::svg(page)
+    let svg = if let Some(page) = document.pages().first() {
+        typst_svg::svg(page, &typst_svg::SvgOptions::default())
     } else {
         return Err("No pages in document".to_string());
     };
