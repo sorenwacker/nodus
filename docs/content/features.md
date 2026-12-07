@@ -525,7 +525,7 @@ Print the canvas as it looks, as one page.
 1. Select "Print to PDF" in the canvas controls to print every card on the canvas, or right-click a card and select "Print to PDF" to print that card, or the selection it belongs to.
 2. In the print dialog, choose "Save as PDF" (or a printer).
 
-**Result:** one page as large as the printed cards (scaled to fit when the dialog uses a paper size), showing them as the canvas draws them at the current zoom - zoomed in, full cards with content, math, diagrams and colours; zoomed out, title-only cards; in bubble mode, the circles and straight edges - joined by the same routed edges, with lines between cards at their 100 % zoom width. Selection and hover highlights are not printed. The PDF is vector, so text can be searched and copied.
+**Result:** one page as large as the printed cards (scaled to fit when the dialog uses a paper size), showing them as the canvas draws them at the current zoom - zoomed in, full cards with content, math, diagrams and colours; zoomed out, title-only cards; in bubble mode, the circles and straight edges - joined by the same routed edges, with lines between cards at their 100 % zoom width, and highlighted as on the canvas when you chose Print: the selected cards outlined and their edges lit. To print without highlighting, click the empty canvas first to clear the selection. The PDF is vector, so text can be searched and copied.
 
 ### Export as PNG or PDF
 Save the canvas as a picture (PNG) or a vector page (PDF), without the print dialog. Available on macOS; on Windows and Linux the two items are not shown.

@@ -102,6 +102,7 @@ describe('the capture', () => {
     const props = {
       nodes, edges: [], page, cardStyle: () => ({}), renderedContent: {},
       currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, collapsed: false, nodeBorderWidth: 2, zoom: 1, edgeLabelZoomThreshold: 0,
+        selectedNodeIds: [] as string[], highlightedNodeIds: new Set<string>(), highlightAllEdges: false,
     }
     const global = { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } }
     const frame = { x: 450, y: 20, scale: 0.25, windowWidth: 1500, windowHeight: 900 }

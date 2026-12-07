@@ -79,9 +79,11 @@ describe('the printed layer', () => {
     expect(layer).toMatch(/#nodus-print \.node-card \{[^}]*animation: none;[^}]*will-change: auto;/)
   })
 
-  it('prints no interaction state', () => {
-    expect(layer).toMatch(/:is-selected="false"/)
-    expect(print).toMatch(/hoveredNodeId: ref\(null\)/)
+  // The page shows what was seen, highlighting included, taken at the click
+  it('prints the highlighting seen, not the live one', () => {
+    expect(layer).toMatch(/:is-selected="selectedNodeIds\.includes\(node\.id\)"/)
+    expect(print).toMatch(/hoveredNodeId: litHovered/)
+    expect(layer).not.toMatch(/:is-dragging="(?!false)/)
   })
 
   it('scales to fit whatever paper the print dialog uses, keeping its proportions', () => {
@@ -114,6 +116,7 @@ describe('the printed drawing', () => {
       props: {
         nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
         currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null, collapsed: false, nodeBorderWidth: 2, zoom: 1, edgeLabelZoomThreshold: 0,
+        selectedNodeIds: [] as string[], highlightedNodeIds: new Set<string>(), highlightAllEdges: false,
       },
       global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
       attachTo: document.body,
@@ -134,6 +137,7 @@ describe('the printed drawing', () => {
       props: {
         nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
         currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null, collapsed: false, nodeBorderWidth: 2, zoom: 1, edgeLabelZoomThreshold: 0,
+        selectedNodeIds: [] as string[], highlightedNodeIds: new Set<string>(), highlightAllEdges: false,
       },
       global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } },
       attachTo: document.body,
@@ -151,6 +155,7 @@ describe('the level of detail', () => {
     nodes: [a, b], edges: [], page: printPage([a, b]), cardStyle: () => ({}), renderedContent: {},
     currentTheme: 'light', edgeStrokeWidth: 2, edgeLabelSize: 12, highlightColor: '#000', showThumbnail: false, thumbnails: {}, captureFrame: null,
     collapsed, nodeBorderWidth: 6, zoom: 0.3, edgeLabelZoomThreshold: 0.5,
+    selectedNodeIds: [] as string[], highlightedNodeIds: new Set<string>(), highlightAllEdges: false,
   })
   const global = { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } }), createPinia()], stubs: { teleport: true } }
 
@@ -168,21 +173,38 @@ describe('the level of detail', () => {
   it('is bubbles when the canvas showed bubbles: circles and straight lines, no cards', async () => {
     const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
     const bubbles = {
-      circles: [{ id: 'a', cx: 200, cy: 160, r: 20, fill: '#3b82f6' }, { id: 'b', cx: 700, cy: 160, r: 30, fill: '#ff0000' }],
-      lines: [{ id: 'ab', x1: 200, y1: 160, x2: 700, y2: 160, color: '#000' }],
-      lineWidth: 7.5,
-      outlineWidth: 10,
+      circles: [
+        { id: 'a', cx: 200, cy: 160, r: 20, fill: '#3b82f6', rings: [], stroke: '#fff', strokeWidth: 10, layer: 0 as const },
+        { id: 'b', cx: 700, cy: 160, r: 30, fill: '#ff0000', rings: [{ r: 36, fill: 'rgba(59, 130, 246, 0.5)' }], stroke: '#3b82f6', strokeWidth: 15, layer: 2 as const },
+      ],
+      lines: [{ id: 'ab', x1: 200, y1: 160, x2: 700, y2: 160, color: '#0ff', width: 16.5, opacity: 1 }],
     }
     const wrapper = mount(CanvasPrintLayer, { props: { ...layerProps(true), bubbles }, global, attachTo: document.body })
-    expect(wrapper.findAll('.print-bubbles circle').map(c => c.attributes('r'))).toEqual(['20', '30'])
-    expect(wrapper.findAll('.print-bubbles line')).toHaveLength(1)
+    // The selected bubble's ring is drawn under it
+    expect(wrapper.findAll('.print-bubbles circle').map(c => c.attributes('r'))).toEqual(['20', '36', '30'])
+    expect(wrapper.findAll('.print-bubbles circle')[2].attributes()).toMatchObject({ stroke: '#3b82f6', 'stroke-width': '15' })
+    const line = wrapper.find('.print-bubbles line')
+    expect(line.attributes()).toMatchObject({ stroke: '#0ff', 'stroke-width': '16.5', 'stroke-opacity': '1' })
     expect(wrapper.findAll('.node-card')).toHaveLength(0)
     wrapper.unmount()
   })
 
-  it("styles the cards as the canvas does at that zoom, without selection or hover", () => {
+  it('marks the cards selected and highlighted when the action was chosen', async () => {
+    const { default: CanvasPrintLayer } = await import('../canvas/components/CanvasPrintLayer.vue')
+    const wrapper = mount(CanvasPrintLayer, {
+      props: { ...layerProps(false), selectedNodeIds: ['a'], highlightedNodeIds: new Set(['b']) },
+      global,
+      attachTo: document.body,
+    })
+    const [first, second] = wrapper.findAll('.node-card')
+    expect(first.classes()).toContain('selected')
+    expect(second.classes()).not.toContain('selected')
+    wrapper.unmount()
+  })
+
+  it("styles the cards as the canvas does at that zoom, with the highlighting seen", () => {
     const print = src('canvas/composables/util/useCanvasPrint.ts')
-    expect(print).toMatch(/useCanvasNodeStyle\(\{[\s\S]*?isSemanticZoomCollapsed: computed\(\(\) => seen\.value\.collapsed\)[\s\S]*?selectedNodeIds: computed\(\(\) => \[\]\)/)
+    expect(print).toMatch(/useCanvasNodeStyle\(\{[\s\S]*?isSemanticZoomCollapsed: computed\(\(\) => seen\.value\.collapsed\)[\s\S]*?selectedNodeIds: computed\(\(\) => seen\.value\.lit\.selected\)/)
     expect(src('canvas/GraphCanvas.vue')).toMatch(/useCanvasPrint\(\{[^\n]*isSemanticZoomCollapsed, isLODMode, getLODRadius, scale,/)
   })
 
