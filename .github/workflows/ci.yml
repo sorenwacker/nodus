@@ -13,6 +13,7 @@ jobs:
   test-rust:
     name: Rust Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     defaults:
@@ -86,6 +87,7 @@ jobs:
   test-frontend:
     name: Frontend Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
 
@@ -114,6 +116,7 @@ jobs:
   mcp-server:
     name: MCP Server Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     defaults:
