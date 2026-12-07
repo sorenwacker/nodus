@@ -875,7 +875,7 @@ const layout = useLayout({
     offsetY,
     canvasRect: () => canvasRef.value?.getBoundingClientRect() || null,
   },
-  pushUndo, getOverlay: () => neighborhood.getLayoutOverlay(),
+  pushUndo, getOverlay: () => neighborhood.getLayoutOverlay(), edgeLabels: { size: () => edgeLabelSize.value, minZoom: () => displayStore.edgeLabelZoomThreshold },
   onRadialNeedsCentre: () => showToast?.(t('canvas.radialNeedsCentre'), 'info'),
 })
 const isLayouting = ref(false)
@@ -1816,7 +1816,7 @@ defineExpose({
         <!-- SVG for edges -->
         <CanvasEdgesSVG
           :edges="isLODMode ? [] : visibleEdgeLines"
-          :simplified="useSimpleEdges" :highlight-all="highlightAllEdges"
+          :simplified="useSimpleEdges" :highlight-all="highlightAllEdges" :label-obstacles="lodCardNodes"
           :edge-stroke-width="edgeStrokeWidth"
           :edge-label-size="edgeLabelSize"
           :zoom="scale"

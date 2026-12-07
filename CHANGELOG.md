@@ -5,6 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- Edge labels no longer lie on top of one another or behind cards: each label moves along its own edge to a free spot, placed again as the zoom changes the label size. A hierarchical layout leaves room for the labels of the edges crossing a gap between ranks, measured at the size labels are drawn at the lowest zoom that shows them; gaps without labelled edges stay at 60 px
 - The card preview and the hover tooltip open to the right of the agent toggle while the agent panel is folded. They opened over it, so the panel could not be unfolded while a card was previewed
 - In bubble mode the status bar counts the edges drawn and reports none hidden. It counted the card-mode edges, which the hover threshold hides, and read "0/2053 edges, 2053 edges hidden" while every edge was drawn
 - Print to PDF and Export in the canvas controls take the whole graph, whatever is selected, and show it highlighted as the canvas shows it: the selected cards outlined, their edges lit and the rest dimmed, in bubble mode too. With a card selected, only that card was printed or exported, without its highlighting. A card's context menu still acts on that card or its selection
