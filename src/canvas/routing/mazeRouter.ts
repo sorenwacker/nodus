@@ -90,7 +90,7 @@ const BEND_45 = 1.5
 const SIDEWAYS_ENTRY = 6  // reaching the target lane from the side instead of straight on
 const OVERLAP = 14      // running along a lane another trace already uses
 const KEEP_OUT = 6      // a lane inside a card's keep-out margin, when nothing else is left
-const CROSS = 1.5       // crossing another trace
+const CROSS = 8         // crossing another trace: more than two bends, so a short detour wins (PRODUCT_DESIGN.md > Edge Routing (PCB-Style))
 const HALO = 1.5        // the lane right next to a card
 /**
  * A diagonal step costs 1.5, not √2: every cost is then a multiple of one

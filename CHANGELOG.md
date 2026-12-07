@@ -5,6 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- Edges cross one another less: the router takes a detour of a few lanes rather than cut across another edge, which it did wherever that saved a step. On a 26-card workspace, crossings among the labelled edges fell from 32 to 21
 - Print to PDF prints every card on one sheet of the chosen paper. The page's size was written on the element and outranked the fit-to-paper rule, so the graph was not scaled and was cut off after the first sheet. The printed cards also no longer play the canvas's fade-in, which starts transparent
 - Which edge layers are shown (manual, storyline, wikilink, tag) is remembered for each workspace and holds across a restart. The manual, storyline and wikilink toggles reset on every launch and applied to all workspaces; the tag layer was saved globally, and only from the Settings checkbox
 - A printed canvas fits on the paper the print dialog uses: the page is one vector drawing that scales to the paper, keeping its proportions. Where the dialog ignored the page size, everything beyond the first sheet was cut off

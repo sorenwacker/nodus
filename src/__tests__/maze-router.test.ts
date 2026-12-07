@@ -131,6 +131,34 @@ describe('maze router', () => {
     }
   })
 
+  // A crossing cost half a bend, so traces cut across one another wherever
+  // that saved a step (PRODUCT_DESIGN.md > Edge Routing (PCB-Style)). The graph
+  // is generated, so the count is fixed: 320 at the old cost, 235 now
+  it('crosses traces only where a detour of a few lanes would not avoid it', () => {
+    let seed = 1
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+    const nodes = Array.from({ length: 32 }, (_, i) => ({
+      id: `n${i}`, canvas_x: (i % 8) * 280 + Math.round(rand() * 60), canvas_y: Math.floor(i / 8) * 260 + Math.round(rand() * 40), width: 200, height: 120,
+    }))
+    const edges = Array.from({ length: 50 }, (_, i) => ({ id: `e${i}`, source_node_id: `n${Math.floor(rand() * 32)}`, target_node_id: `n${Math.floor(rand() * 32)}` }))
+      .filter(e => e.source_node_id !== e.target_node_id)
+    const paths = [...routeAllEdges(edges, nodes, new Map(nodes.map(n => [n.id, n])), 'orthogonal').values()].map(r => r.path)
+    type P = { x: number; y: number }
+    const side = (p: P, q: P, r: P) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x))
+    let crossings = 0
+    for (let i = 0; i < paths.length; i++) {
+      for (let j = i + 1; j < paths.length; j++) {
+        for (let a = 1; a < paths[i].length; a++) {
+          for (let b = 1; b < paths[j].length; b++) {
+            const [p, q, r, t] = [paths[i][a - 1], paths[i][a], paths[j][b - 1], paths[j][b]]
+            if (side(p, q, r) * side(p, q, t) < 0 && side(r, t, p) * side(r, t, q) < 0) crossings++
+          }
+        }
+      }
+    }
+    expect(crossings).toBeLessThanOrEqual(250)
+  })
+
   it('keeps parallel traces on separate lanes when the gutters have room', () => {
     // A 12 px lane pitch with a 6 px keep-out gives a 40 px gutter two lanes,
     // a 60 px gutter four and an 80 px gutter six. Three hubs with nine edges
