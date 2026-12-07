@@ -3,7 +3,7 @@
 //! Uses the `notify` crate to watch for file changes and `fs2` for file locking.
 
 use fs2::FileExt;
-use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -93,6 +93,18 @@ pub fn is_hidden_within(root: &Path, path: &Path) -> bool {
     }
 }
 
+/// Whether an event can have changed a file: its creation, a change to it or
+/// its removal. Opening, reading and closing are events on Linux, and the
+/// watcher reads each changed file for its checksum; acting on reads made
+/// every read raise the next (PRODUCT_DESIGN.md > File Watcher Logic
+/// (Obsidian Bridge)).
+fn changes_content(kind: &EventKind) -> bool {
+    matches!(
+        kind,
+        EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_) | EventKind::Any
+    )
+}
+
 /// Vault watcher state
 pub struct VaultWatcher {
     watcher: RecommendedWatcher,
@@ -113,6 +125,7 @@ impl VaultWatcher {
         let watcher = RecommendedWatcher::new(
             move |res: Result<Event, notify::Error>| {
                 match res {
+                    Ok(event) if !changes_content(&event.kind) => {}
                     Ok(event) => {
                         for path in event.paths {
                             if is_hidden_within(&root, &path) {
@@ -522,6 +535,31 @@ mod tests {
         }
 
         watcher.stop().unwrap();
+    }
+
+    /// Reading a file is an event on Linux; the watcher reads every changed
+    /// file, so acting on reads made it read forever
+    /// (PRODUCT_DESIGN.md > File Watcher Logic (Obsidian Bridge))
+    #[test]
+    fn only_changes_to_a_file_are_acted_on() {
+        use notify::event::{
+            AccessKind, AccessMode, CreateKind, DataChange, ModifyKind, RemoveKind,
+        };
+        assert!(!changes_content(&EventKind::Access(AccessKind::Open(
+            AccessMode::Read
+        ))));
+        assert!(!changes_content(&EventKind::Access(AccessKind::Read)));
+        assert!(!changes_content(&EventKind::Access(AccessKind::Close(
+            AccessMode::Read
+        ))));
+        assert!(!changes_content(&EventKind::Access(AccessKind::Close(
+            AccessMode::Write
+        ))));
+        assert!(changes_content(&EventKind::Create(CreateKind::File)));
+        assert!(changes_content(&EventKind::Modify(ModifyKind::Data(
+            DataChange::Content
+        ))));
+        assert!(changes_content(&EventKind::Remove(RemoveKind::File)));
     }
 
     #[test]

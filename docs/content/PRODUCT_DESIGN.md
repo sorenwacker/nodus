@@ -1068,6 +1068,8 @@ The Rust backend uses the `notify` crate to watch the Obsidian vault:
 | File deleted | `file_path` exists, file gone | Soft delete node |
 | Node renamed in Nodus | After the title save | Rename the file to the new title's file name; the watcher's checksum entry is moved to the new path first, so the removal and creation it then sees are not events |
 
+Only events that change a file are acted on: its creation, a change to it, its removal. Opening, reading and closing a file are events too: on Linux, notify reports them from version 7 on. The watcher reads every changed file to take its checksum, so treating a read as a change made each read raise the next, and the watcher read the same files forever and never got round to stopping. macOS reports no reads, so it showed only on Linux, where two watcher tests hung until the job was cancelled.
+
 A file moved outside Nodus keeps its node: the watcher records the new path. If recording it fails, the user is told, rather than the node pointing at a path that no longer exists.
 
 A node renamed in Nodus takes its file with it. The file name follows the rule used for files Nodus creates, so the same title yields the same name on both paths. The content is not rewritten and the checksum travels with the file. The rename is skipped, and the node keeps its path, when sync is off for the file, when the new title maps to the current name, or when another file already holds the target name; the frontend learns the outcome from the title command's answer, which carries the new path or nothing. Renaming the file naively would have been read back as a deleted note and a new one: the move detection matches on file name, which a rename changes by definition.
