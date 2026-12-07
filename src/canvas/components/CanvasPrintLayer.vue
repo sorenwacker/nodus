@@ -14,7 +14,6 @@ import type { Node } from '../../types'
 import type { VisibleEdgeLine } from '../composables/edges/useEdgeVisibility'
 import type { CaptureFrame } from '../../lib/drawingExport'
 import type { PrintBubbles } from '../utils/printBubbles'
-import { BUBBLE_STYLE } from '../utils/bubbleRadius'
 
 const props = defineProps<{
   nodes: Node[]
@@ -36,6 +35,10 @@ const props = defineProps<{
   edgeLabelZoomThreshold: number
   /** The canvas's bubbles, when it showed bubble mode; null for cards */
   bubbles?: PrintBubbles | null
+  /** What the canvas highlighted when the action was chosen */
+  selectedNodeIds: string[]
+  highlightedNodeIds: Set<string>
+  highlightAllEdges: boolean
   /** Where the drawing sits in the window while an export captures it; null otherwise */
   captureFrame: CaptureFrame | null
 }>()
@@ -80,25 +83,27 @@ const contentTransform = computed(() => {
                 :x2="line.x2"
                 :y2="line.y2"
                 :stroke="line.color"
-                :stroke-width="bubbles.lineWidth"
-                :stroke-opacity="BUBBLE_STYLE.edgeOpacity"
+                :stroke-width="line.width"
+                :stroke-opacity="line.opacity"
                 stroke-linecap="round"
               />
-              <circle
-                v-for="circle in bubbles.circles"
-                :key="circle.id"
-                :cx="circle.cx"
-                :cy="circle.cy"
-                :r="circle.r"
-                :fill="circle.fill"
-                :stroke="BUBBLE_STYLE.outline"
-                :stroke-width="bubbles.outlineWidth"
-              />
+              <g v-for="circle in bubbles.circles" :key="circle.id">
+                <circle v-for="(ring, i) in circle.rings" :key="i" :cx="circle.cx" :cy="circle.cy" :r="ring.r" :fill="ring.fill" />
+                <circle
+                  :cx="circle.cx"
+                  :cy="circle.cy"
+                  :r="circle.r"
+                  :fill="circle.fill"
+                  :stroke="circle.stroke"
+                  :stroke-width="circle.strokeWidth"
+                />
+              </g>
             </svg>
             <template v-else>
               <CanvasEdgesSVG
                 :edges="edges"
                 :simplified="false"
+                :highlight-all="highlightAllEdges"
                 :edge-stroke-width="edgeStrokeWidth"
                 :edge-label-size="edgeLabelSize"
                 :zoom="zoom"
@@ -117,14 +122,14 @@ const contentTransform = computed(() => {
                   :key="node.id"
                   :node="node"
                   :style="cardStyle(node)"
-                  :is-selected="false"
+                  :is-selected="selectedNodeIds.includes(node.id)"
                   :is-dragging="false"
                   :is-resizing="false"
                   :is-editing="false"
                   :is-collapsed="collapsed"
                   :is-neighborhood-mode="false"
                   :is-neighborhood-focus="false"
-                  :is-neighbor-highlighted="false"
+                  :is-neighbor-highlighted="highlightedNodeIds.has(node.id)"
                   :show-thumbnail="showThumbnail"
                   :thumbnail-src="thumbnails[node.id]"
                   :rendered-content="renderedContent[node.id] || ''"
