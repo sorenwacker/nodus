@@ -10,6 +10,7 @@ import {
 import { batchUpdatePositions } from '../../layout/fastGrid'
 import { executeAutoLayout, type LayoutType } from './useAutoLayout'
 import { computeRadialLayout } from './useRadialLayout'
+import { labelSizeAtZoom } from '../../routing/labelPlacement'
 import {
   fitToContent as fitViewportToContent,
 } from './useLayoutStrategies'
@@ -85,10 +86,17 @@ export interface UseLayoutOptions {
    * so the user learns why (PRODUCT_DESIGN.md > Layout of a selection).
    */
   onRadialNeedsCentre?: () => void
+  /**
+   * The edge label size and the lowest zoom that shows labels, so a layout
+   * leaves room for labels at the size they are drawn largest
+   * (PRODUCT_DESIGN.md > Hierarchical layout spacing)
+   */
+  edgeLabels?: { size: () => number; minZoom: () => number }
 }
 
 export function useLayout(options: UseLayoutOptions) {
-  const { store, viewState, pushUndo, getOverlay, onRadialNeedsCentre } = options
+  const { store, viewState, pushUndo, getOverlay, onRadialNeedsCentre, edgeLabels } = options
+  const labelFontSize = () => (edgeLabels ? labelSizeAtZoom(edgeLabels.size(), edgeLabels.minZoom()) : 0)
 
   // Animation state
   const animationState = createLayoutAnimator()
@@ -194,6 +202,7 @@ export function useLayout(options: UseLayoutOptions) {
     await executeAutoLayout(layout, {
       store: scopedStore,
       animateToPositions: targets => overlay.apply(targets),
+      labelFontSize: labelFontSize(),
     })
   }
 
@@ -226,6 +235,7 @@ export function useLayout(options: UseLayoutOptions) {
       await executeAutoLayout(layout, {
         store,
         animateToPositions,
+        labelFontSize: labelFontSize(),
       })
     } finally {
       isLayoutInProgress = false

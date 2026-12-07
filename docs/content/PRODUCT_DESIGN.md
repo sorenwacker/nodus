@@ -1992,6 +1992,10 @@ A label sits on the curve it belongs to, computed from the four points that defi
 
 `curved` returns exactly those four points. `hyperbolic` returns six - port, standoff, two control points, standoff, port - and its curve is the middle four. Matching only a four-entry path meant hyperbolic edges fell through to the polyline calculation, which treats the control points as places the line passes through, so the label drifted further from the curve the further those points reached.
 
+Labels do not overlap one another or a card. Each label stays on its own edge: its first choice is the spot described above; when that spot's box - the label's text at the size it is drawn at the current zoom - overlaps a label already placed or a card, the label moves to the next point along its own path, trying the middle of the longest segments first and then points nearer their ends. A label on a horizontal segment sits just above it, one on a vertical segment just to its right. When every point is taken, the label goes where it overlaps least. Labels are placed in a fixed order - edges with shorter paths first, since they have fewer places to go, then by id - so the same graph puts every label in the same place. Curved edges offer only their midpoint.
+
+Labels keep their size on screen as the zoom changes, so their boxes in canvas units grow as the view zooms out and the placement depends on the zoom. It is recomputed when the label size changes by a step of 15 %, not on every zoom frame. Before, every label sat at its path's midpoint whatever was there: in a hierarchical layout of 23 labelled edges, labels lay on top of each other ("runs on" over "affects", "firmware" under "blocks main loop of") and behind cards. Measured on that graph, the edges themselves already ran in lanes of their own (two pairs shared a lane, for 23 px), so it was the labels, not the lines, that hid the structure.
+
 ### Showing an edge's colour
 
 The colour swatch shown as active is the edge's own colour, and only falls back to the colour its link type implies. Passing just the link type meant a recoloured edge highlighted the swatch for its type instead of its colour.
@@ -2508,7 +2512,7 @@ The web view of the packaged application connects only to the hosts its content 
 
 ### Hierarchical layout spacing
 
-**Required behavior:** A hierarchical layout places nodes as close together as they can go without overlapping. Nodes in the same rank are 24 px apart and consecutive ranks are 60 px apart, which keeps the edges between them visible.
+**Required behavior:** A hierarchical layout places nodes as close together as they can go without overlapping. Nodes in the same rank are 24 px apart and consecutive ranks are 60 px apart, which keeps the edges between them visible. A gap that labelled edges cross is larger by the room their labels need beside those edges (Placing an edge label): two label rows when the ranks run top to bottom, the longest of those labels when they run left to right. The labels are measured at the size they are drawn at the lowest zoom that shows them (the edge label zoom threshold, 0.5 by default), where they are largest in canvas units; a gap no labelled edge crosses stays at 60 px. With 60 px everywhere, a 26-edge test graph viewed at 0.57 zoom had 7 labels on another label or on a card, as many as label placement could not move apart; with the label room it has none.
 
 - Gaps are measured between card borders. The layout sizes each node by its stored width and height (default 200 x 120), which is the size the card renders at, so no gap is needed to absorb a size mismatch.
 - The spacing is defined once, in the layout module. The canvas layout command does not pass values of its own.

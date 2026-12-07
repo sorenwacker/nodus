@@ -5,6 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- Edge labels no longer lie on top of one another or behind cards: each label moves along its own edge to a free spot, placed again as the zoom changes the label size. A hierarchical layout leaves room for the labels of the edges crossing a gap between ranks, measured at the size labels are drawn at the lowest zoom that shows them; gaps without labelled edges stay at 60 px
 - Print to PDF prints every card on one sheet of the chosen paper. The page's size was written on the element and outranked the fit-to-paper rule, so the graph was not scaled and was cut off after the first sheet. The printed cards also no longer play the canvas's fade-in, which starts transparent
 - Which edge layers are shown (manual, storyline, wikilink, tag) is remembered for each workspace and holds across a restart. The manual, storyline and wikilink toggles reset on every launch and applied to all workspaces; the tag layer was saved globally, and only from the Settings checkbox
 - A printed canvas fits on the paper the print dialog uses: the page is one vector drawing that scales to the paper, keeping its proportions. Where the dialog ignored the page size, everything beyond the first sheet was cut off

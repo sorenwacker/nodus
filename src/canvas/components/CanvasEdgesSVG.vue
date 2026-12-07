@@ -17,6 +17,7 @@ import { computed } from 'vue'
 // function (PRODUCT_DESIGN.md > One rule, one place)
 import { arrowMarkerIdFor as getArrowMarkerId } from '../composables/edges/useEdgeVisibility'
 import { ARROW_HEAD_OVERLAP, HIGHLIGHT_WIDTH_FACTOR, arrowHeadLength } from '../routing/arrowHead'
+import { placeEdgeLabels, labelSizeAtZoom, type LabelObstacle } from '../routing/labelPlacement'
 import type { VisibleEdgeLine } from '../composables/edges'
 
 const props = defineProps<{
@@ -42,20 +43,39 @@ const props = defineProps<{
   isCreatingEdge: boolean
   edgePreviewStart: { x: number; y: number } | null
   edgePreviewEnd: { x: number; y: number }
+  /** The cards on the canvas, which labels keep off (PRODUCT_DESIGN.md > Placing an edge label) */
+  labelObstacles?: LabelObstacle[]
 }>()
 
 // Labels live in canvas coordinates inside the zoom-scaled layer, so a fixed
 // canvas font shrinks as you zoom out. Counter-scale by 1/zoom so the label
 // holds a roughly constant on-screen size. Clamp the divisor so labels do not
 // grow unboundedly when zoomed far out or collapse when zoomed far in.
-const renderedLabelSize = computed(() => {
-  const z = Math.min(Math.max(props.zoom, 0.2), 3)
-  return props.edgeLabelSize / z
-})
+const renderedLabelSize = computed(() => labelSizeAtZoom(props.edgeLabelSize, props.zoom))
 
 // Counter-scaled labels stay full-size while nodes collapse on zoom-out, so
 // hide them below the user's edge label zoom threshold (0 = always show).
 const showEdgeLabels = computed(() => props.zoom >= props.edgeLabelZoomThreshold)
+
+// Labels are kept off one another and off cards, which depends on their size
+// in canvas units and so on the zoom. They are placed again when the size
+// crosses a step, not on every zoom frame; the step is rounded up, so the boxes
+// placed are never smaller than the labels drawn
+// (PRODUCT_DESIGN.md > Placing an edge label)
+const LABEL_SIZE_STEP = 1.15
+const placementSize = computed(() =>
+  Math.pow(LABEL_SIZE_STEP, Math.ceil(Math.log(renderedLabelSize.value) / Math.log(LABEL_SIZE_STEP)))
+)
+const placedLabels = computed(() => {
+  if (!showEdgeLabels.value || props.simplified) return new Map<string, { x: number; y: number }>()
+  const requests = props.edges
+    .filter(e => e.label)
+    .map(e => ({ id: e.id, text: e.label!, x: e.labelX || (e.x1 + e.x2) / 2, y: e.labelY || (e.y1 + e.y2) / 2, points: e.points ?? null }))
+  return placeEdgeLabels(requests, placementSize.value, props.labelObstacles ?? [])
+})
+function labelAt(edge: VisibleEdgeLine): { x: number; y: number } {
+  return placedLabels.value.get(edge.id) ?? { x: edge.labelX || (edge.x1 + edge.x2) / 2, y: edge.labelY || (edge.y1 + edge.y2) / 2 }
+}
 
 defineEmits<{
   (e: 'edge-click', event: MouseEvent, edgeId: string): void
@@ -162,8 +182,8 @@ const hasHead = (edge: VisibleEdgeLine) => !edge.isBidirectional && !edge.isShor
         />
         <text
           v-if="edge.label && showEdgeLabels"
-          :x="edge.labelX || (edge.x1 + edge.x2) / 2"
-          :y="(edge.labelY || (edge.y1 + edge.y2) / 2) - 2"
+          :x="labelAt(edge).x"
+          :y="labelAt(edge).y - 2"
           class="edge-label"
           :style="{ fontSize: renderedLabelSize + 'px' }"
         >{{ edge.label }}</text>

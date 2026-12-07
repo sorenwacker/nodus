@@ -6,6 +6,9 @@
 import { describe, it, expect } from 'vitest'
 import { applyHierarchicalLayout, type LayoutNode, type LayoutEdge } from '../canvas/layout'
 import { executeAutoLayout, type AutoLayoutStore } from '../canvas/composables/layout/useAutoLayout'
+import { labelBox, labelRowHeight } from '../canvas/routing/labelPlacement'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 const GAP_IN_RANK = 24
 const GAP_BETWEEN_RANKS = 60
@@ -44,6 +47,54 @@ describe('hierarchical layout spacing', () => {
     const boxes = layoutBoxes([node('parent'), node('child')], [{ source: 'parent', target: 'child' }])
     const parent = boxes.get('parent')!
     expect(boxes.get('child')!.y - (parent.y + parent.height)).toBe(GAP_BETWEEN_RANKS)
+  })
+
+  // Labels need room beside their edges: two rows of them at the size they
+  // are drawn at the lowest zoom that shows them (PRODUCT_DESIGN.md >
+  // Hierarchical layout spacing)
+  it('widens a gap that labelled edges cross by two label rows, and only that gap', () => {
+    const fontSize = 24
+    const positions = applyHierarchicalLayout(
+      [node('top'), node('middle'), node('bottom')],
+      [{ source: 'top', target: 'middle', label: 'contains' }, { source: 'middle', target: 'bottom' }],
+      { labelFontSize: fontSize }
+    )
+    const [top, middle, bottom] = ['top', 'middle', 'bottom'].map(id => positions.get(id)!)
+    expect(middle.y - (top.y + 120)).toBe(GAP_BETWEEN_RANKS + Math.round(2 * labelRowHeight(fontSize)))
+    expect(bottom.y - (middle.y + 120)).toBe(GAP_BETWEEN_RANKS)
+  })
+
+  it('widens every gap a labelled edge spans', () => {
+    const positions = applyHierarchicalLayout(
+      [node('a'), node('b'), node('c')],
+      [{ source: 'a', target: 'b' }, { source: 'b', target: 'c' }, { source: 'a', target: 'c', label: 'runs on' }],
+      { labelFontSize: 24 }
+    )
+    const [a, b, c] = ['a', 'b', 'c'].map(id => positions.get(id)!)
+    expect(b.y - (a.y + 120)).toBeGreaterThan(GAP_BETWEEN_RANKS)
+    expect(c.y - (b.y + 120)).toBeGreaterThan(GAP_BETWEEN_RANKS)
+  })
+
+  it('widens a gap by the longest label crossing it when ranks run left to right', () => {
+    const fontSize = 20
+    const positions = applyHierarchicalLayout(
+      [node('left'), node('right')],
+      [{ source: 'left', target: 'right', label: 'encrypts credentials of' }],
+      { direction: 'LR', labelFontSize: fontSize }
+    )
+    const gap = positions.get('right')!.x - (positions.get('left')!.x + 200)
+    expect(gap).toBeGreaterThanOrEqual(GAP_BETWEEN_RANKS + labelBox('encrypts credentials of', 0, 0, fontSize).right * 2 - 1)
+  })
+
+  it('takes the label size from the canvas: its label size at the lowest zoom that shows labels', () => {
+    const canvas = readFileSync(resolve(__dirname, '../canvas/GraphCanvas.vue'), 'utf8')
+    expect(canvas).toMatch(/edgeLabels: \{ size: \(\) => edgeLabelSize\.value, minZoom: \(\) => displayStore\.edgeLabelZoomThreshold \}/)
+    const layout = readFileSync(resolve(__dirname, '../canvas/composables/layout/useLayout.ts'), 'utf8')
+    expect(layout).toMatch(/labelSizeAtZoom\(edgeLabels\.size\(\), edgeLabels\.minZoom\(\)\)/)
+    expect(layout.match(/labelFontSize: labelFontSize\(\)/g)).toHaveLength(2)
+    const auto = readFileSync(resolve(__dirname, '../canvas/composables/layout/useAutoLayout.ts'), 'utf8')
+    expect(auto).toMatch(/label: e\.label/)
+    expect(auto).toMatch(/applyHierarchicalLayout\([\s\S]*?labelFontSize: options\.labelFontSize/)
   })
 
   it('does not overlap nodes of mixed sizes', () => {
