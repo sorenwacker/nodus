@@ -18,6 +18,7 @@ interface Update {
   'package-ecosystem': string
   directory: string
   cooldown?: { 'default-days'?: number }
+  ignore?: Array<{ 'dependency-name': string; 'update-types'?: string[] }>
   groups?: Record<string, { patterns?: string[]; 'applies-to'?: string }>
 }
 
@@ -55,6 +56,33 @@ describe('Dependabot', () => {
   it('waits 7 days after a release before proposing it', () => {
     for (const update of config.updates) {
       expect(update.cooldown?.['default-days'] ?? 0, `${update['package-ecosystem']} ${update.directory}`).toBeGreaterThanOrEqual(7)
+    }
+  })
+})
+
+describe('Dependabot holds back what the build cannot take', () => {
+  const appNpm = config.updates.find(u => u['package-ecosystem'] === 'npm' && u.directory === '/')!
+
+  // typescript-eslint names the TypeScript it accepts as a peer range; a
+  // TypeScript major beyond it fails to install
+  it('skips TypeScript majors typescript-eslint does not accept', () => {
+    const peer = JSON.parse(readFileSync(resolve(root, 'node_modules/typescript-eslint/package.json'), 'utf8'))
+      .peerDependencies.typescript as string
+    const ceiling = Number(peer.match(/<\s*(\d+)\./)?.[1] ?? Infinity)
+    const installed = Number(JSON.parse(readFileSync(resolve(root, 'node_modules/typescript/package.json'), 'utf8')).version.split('.')[0])
+    const skipsMajors = (appNpm.ignore ?? []).some(
+      i => i['dependency-name'] === 'typescript' && i['update-types']?.includes('version-update:semver-major')
+    )
+    if (ceiling <= installed + 1) expect(skipsMajors, `typescript-eslint accepts ${peer}`).toBe(true)
+  })
+
+  // A range starting at a prerelease makes later prereleases eligible updates
+  it('proposes no prereleases, since package.json ranges name stable versions', () => {
+    for (const manifest of ['package.json', 'packages/nodus-mcp-server/package.json']) {
+      const pkg = JSON.parse(readFileSync(resolve(root, manifest), 'utf8'))
+      const ranges = { ...pkg.dependencies, ...pkg.devDependencies } as Record<string, string>
+      const prerelease = Object.entries(ranges).filter(([, range]) => /\d-[0-9A-Za-z]/.test(range))
+      expect(prerelease, manifest).toEqual([])
     }
   })
 })
