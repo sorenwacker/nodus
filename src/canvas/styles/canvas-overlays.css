@@ -415,7 +415,7 @@
 .node-preview-panel {
   position: absolute;
   top: 8px;
-  left: calc(16px + var(--canvas-chat-inset, 0px));
+  left: calc(16px + var(--canvas-chat-inset, 0px) + var(--agent-toggle-clearance, 0px));
   width: 480px;
   max-height: calc(98% - 60px);
   background: var(--bg-surface);
