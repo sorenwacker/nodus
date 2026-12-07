@@ -20,6 +20,7 @@ All notable changes to Nodus are documented in this file.
 ### Changed
 - There is no comment node type. A storyline comment is a normal note recognised by its comment header. Nodes of the former type become notes with a dashed border, so they look as before, and now show their titles; agents and MCP can no longer create the type
 - Dependencies are on their latest versions: pinia 4, marked 18, vite 8, vitest 5, eslint 10, jsdom 31, Tauri 2.13 with its plugins (gtk 0.19, webkit2gtk 3), and the MCP client's SDK, ws and Node types. TypeScript is 6.0, the newest that vue-tsc and typescript-eslint accept; TypeScript 7 has no JavaScript API for them. ESLint 10's new rules found 8 re-thrown errors that dropped their cause and 12 assignments never read, all fixed
+- The Rust crates are on their latest versions: typst 0.15 for math and Typst export, sqlx 0.9, reqwest 0.13, notify 9, tokio-tungstenite 0.30, lopdf 0.47, sha2 0.11, thiserror 2 and html-escape 0.3. oxiri stays at 0.2, the version rio's RDF parsers take
 - A card created by MCP or the agent without coordinates takes the first free spot near where it would have gone and never lands on another card. MCP put every such card at (100, 100), one on top of the other
 - Dependencies are updated to their newest versions within the current major and minor ranges: npm packages including vue 3.5.47 and mermaid 12.4.1, and the Rust crates including tauri 2.12.7. Tauri stays on 2.12, because 2.13 needs newer plugin crates and is a separate upgrade
 
