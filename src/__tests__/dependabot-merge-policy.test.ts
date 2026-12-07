@@ -76,6 +76,17 @@ describe('Dependabot holds back what the build cannot take', () => {
     if (ceiling <= installed + 1) expect(skipsMajors, `typescript-eslint accepts ${peer}`).toBe(true)
   })
 
+  // The ontology parser hands our oxiri::Iri to rio's parsers, which take the
+  // oxiri version they were built against; another oxiri does not compile
+  it("keeps oxiri at the version rio's parsers take", () => {
+    const lock = readFileSync(resolve(root, 'src-tauri/Cargo.lock'), 'utf8')
+    const packages = lock.split('[[package]]').slice(1)
+    const rioTakesOxiri = packages.some(p => /^name = "rio_turtle"$/m.test(p) && /^ "oxiri",?$/m.test(p))
+    const cargo = config.updates.find(u => u['package-ecosystem'] === 'cargo')!
+    const holdsOxiri = (cargo.ignore ?? []).some(i => i['dependency-name'] === 'oxiri')
+    if (rioTakesOxiri) expect(holdsOxiri).toBe(true)
+  })
+
   // A range starting at a prerelease makes later prereleases eligible updates
   it('proposes no prereleases, since package.json ranges name stable versions', () => {
     for (const manifest of ['package.json', 'packages/nodus-mcp-server/package.json']) {
