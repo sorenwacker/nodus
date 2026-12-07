@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { computed, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import type { Node, Edge } from '../types'
+import { BUBBLE_STYLE } from '../canvas/utils/bubbleRadius'
 
 const seen: Array<{ collapsed: boolean; zoom: number }> = []
 let duringCapture: () => void = () => {}
@@ -23,16 +24,20 @@ const card = { id: 'a', title: 'A', node_type: 'note', markdown_content: 'Body',
 const other = { ...card, id: 'b', title: 'B', canvas_x: 1000, color_theme: '#ff0000' } as Node
 const link = { id: 'ab', source_node_id: 'a', target_node_id: 'b', label: null, color: null, directed: true, link_type: 'related' } as unknown as Edge
 
-async function setUp(zoomedOut = false, bubbles = false) {
+async function setUp(zoomedOut = false, bubbles = false, selectedAtClick: string[] = []) {
   const { useCanvasPrint } = await import('../canvas/composables/util/useCanvasPrint')
   const scale = ref(zoomedOut ? 0.2 : 1)
   const collapsed = ref(zoomedOut)
+  // What the canvas highlights: the selected cards, the edges at them and their neighbours
+  const selected = ref<string[]>(selectedAtClick)
+  const edges = bubbles ? [link] : []
+  const touching = () => edges.filter(e => selected.value.includes(e.source_node_id) || selected.value.includes(e.target_node_id))
   const print = useCanvasPrint({
     drawnStore: { filteredNodes: bubbles ? [card, other] : [card], filteredEdges: bubbles ? [link] : [], nodeLayoutVersion: 0, getNode: id => (id === 'b' ? other : card) },
     globalEdgeStyle: ref('orthogonal'),
     edgeStyleMap: ref({}),
     getNodeHeight: () => 120,
-    highlightColor: computed(() => '#000'),
+    highlightColor: computed(() => '#0ff'),
     selectedColor: computed(() => '#000'),
     getEdgeColor: () => '#000',
     getEdgeHighlightColor: () => '#000',
@@ -48,12 +53,20 @@ async function setUp(zoomedOut = false, bubbles = false) {
     fontScale: computed(() => 1),
     scale,
     edgeLabelZoomThreshold: computed(() => 0.5),
+    highlight: {
+      selectedNodeIds: computed(() => selected.value),
+      hoveredNodeId: ref(null),
+      selectedEdge: ref(null),
+      highlightedEdgeIds: computed(() => new Set(touching().map(e => e.id))),
+      highlightedNodeIds: computed(() => new Set(touching().flatMap(e => [e.source_node_id, e.target_node_id]).filter(id => !selected.value.includes(id)))),
+    },
   })
   detail = () => ({ collapsed: print.printLayer.collapsed, zoom: print.printLayer.zoom })
   // The canvas zooms out past the collapse threshold once the action has started
   duringCapture = () => {
     scale.value = 0.2
     collapsed.value = true
+    selected.value = []
   }
   return print
 }
@@ -111,13 +124,14 @@ describe('bubble mode', () => {
     await print.exportDrawing([], 'png')
     const bubbles = print.printLayer.bubbles!
     // The 10-unit radius is under 4 screen px at 0.2, so it is raised to 4 / 0.2
+    // Outline and line widths are the canvas's at 0.2: 2 / 0.2 and 1.5 / 0.2
     expect(bubbles.circles).toEqual([
-      { id: 'a', cx: 100, cy: 60, r: 20, fill: '#3b82f6' },
-      { id: 'b', cx: 1100, cy: 60, r: 30, fill: '#ff0000' },
+      { id: 'a', cx: 100, cy: 60, fill: '#3b82f6', rings: [], r: 20, stroke: BUBBLE_STYLE.outline, strokeWidth: 10, layer: 0 },
+      { id: 'b', cx: 1100, cy: 60, fill: '#ff0000', rings: [], r: 30, stroke: BUBBLE_STYLE.outline, strokeWidth: 10, layer: 0 },
     ])
-    expect(bubbles.lines).toEqual([{ id: 'ab', x1: 100, y1: 60, x2: 1100, y2: 60, color: '#000' }])
-    expect(bubbles.lineWidth).toBeCloseTo(7.5)
-    expect(bubbles.outlineWidth).toBeCloseTo(10)
+    expect(bubbles.lines).toHaveLength(1)
+    expect(bubbles.lines[0]).toMatchObject({ id: 'ab', x1: 100, y1: 60, x2: 1100, y2: 60, color: '#000', opacity: BUBBLE_STYLE.edgeOpacity })
+    expect(bubbles.lines[0].width).toBeCloseTo(7.5)
   })
 
   it('prints cards when the canvas showed cards', async () => {
@@ -125,5 +139,41 @@ describe('bubble mode', () => {
     duringCapture = () => {}
     await print.exportDrawing([], 'png')
     expect(print.printLayer.bubbles).toBeNull()
+  })
+})
+
+describe('the highlighting printed', () => {
+  beforeEach(() => {
+    seen.length = 0
+    setActivePinia(createPinia())
+  })
+
+  it('is the bubble highlighting seen when Export was chosen: the selected circle ringed, its edge lit, its neighbour marked', async () => {
+    const print = await setUp(true, true, ['a'])
+    await print.exportDrawing([], 'png')
+    const { circles, lines } = print.printLayer.bubbles!
+    const a = circles.find(c => c.id === 'a')!
+    const b = circles.find(c => c.id === 'b')!
+    expect(a).toMatchObject({ stroke: '#3b82f6', layer: 2 })
+    expect(a.rings).toHaveLength(1)
+    expect(b).toMatchObject({ stroke: '#60a5fa', layer: 1 })
+    expect(b.rings).toHaveLength(2)
+    // Drawn in the canvas's order: the selected circle on top
+    expect(circles.map(c => c.id)).toEqual(['b', 'a'])
+    expect(lines[0]).toMatchObject({ color: '#0ff', opacity: 1 })
+  })
+
+  it('is the card highlighting seen when Print was chosen: the selected card and its lit edges', async () => {
+    const print = await setUp(false, false, ['a'])
+    await print.printToPdf([])
+    expect(print.printLayer.selectedNodeIds).toEqual(['a'])
+  })
+
+  it('is nothing when nothing was selected', async () => {
+    const print = await setUp(true, true)
+    duringCapture = () => {}
+    await print.exportDrawing([], 'png')
+    expect(print.printLayer.bubbles!.circles.every(c => c.layer === 0 && c.rings.length === 0)).toBe(true)
+    expect(print.printLayer.bubbles!.lines[0].opacity).toBe(BUBBLE_STYLE.edgeOpacity)
   })
 })

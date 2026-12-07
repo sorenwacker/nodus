@@ -22,6 +22,7 @@ export interface Edge {
   id: string
   source_node_id: string
   target_node_id: string
+  label?: string | null
 }
 
 export type LayoutType = 'grid' | 'horizontal' | 'vertical' | 'force' | 'hierarchical' | 'radial'
@@ -37,6 +38,8 @@ export interface AutoLayoutStore {
 export interface AutoLayoutOptions {
   store: AutoLayoutStore
   animateToPositions: (targets: Map<string, { x: number; y: number }>, duration?: number) => void
+  /** The size edge labels are drawn at at the lowest zoom that shows them, in canvas units */
+  labelFontSize?: number
 }
 
 /**
@@ -127,7 +130,7 @@ export async function executeAutoLayout(
     const ids = new Set(layoutNodes.map(n => n.id))
     const layoutEdges = edges
       .filter(e => ids.has(e.source_node_id) && ids.has(e.target_node_id) && e.source_node_id !== e.target_node_id)
-      .map(e => ({ source: e.source_node_id, target: e.target_node_id }))
+      .map(e => ({ source: e.source_node_id, target: e.target_node_id, label: e.label }))
 
     // Execute the specific layout algorithm
     let positions: Map<string, { x: number; y: number }>
@@ -153,6 +156,7 @@ export async function executeAutoLayout(
             centerX,
             centerY,
             ranker,
+            labelFontSize: options.labelFontSize,
           })
           resolve(result)
         }, 10)

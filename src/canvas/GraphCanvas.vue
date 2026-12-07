@@ -875,7 +875,7 @@ const layout = useLayout({
     offsetY,
     canvasRect: () => canvasRef.value?.getBoundingClientRect() || null,
   },
-  pushUndo, getOverlay: () => neighborhood.getLayoutOverlay(),
+  pushUndo, getOverlay: () => neighborhood.getLayoutOverlay(), edgeLabels: { size: () => edgeLabelSize.value, minZoom: () => displayStore.edgeLabelZoomThreshold },
   onRadialNeedsCentre: () => showToast?.(t('canvas.radialNeedsCentre'), 'info'),
 })
 const isLayouting = ref(false)
@@ -1498,8 +1498,8 @@ const { edgeLines } = useEdgeRouting({
 })
 
 // Edge visibility composable - filters edges and pre-computes rendering properties
-const { visibleEdgeLines, canvasEdges, hiddenEdges } = useEdgeVisibility({
-  edgeLines,
+const { visibleEdgeLines, canvasEdges, hiddenEdges, drawnEdgeCount } = useEdgeVisibility({
+  edgeLines, isLODMode,
   totalEdgeCount: computed(() => drawnStore.filteredEdges.length),
   visibleNodeIds,
   hoveredNodeId,
@@ -1517,7 +1517,7 @@ const { visibleEdgeLines, canvasEdges, hiddenEdges } = useEdgeVisibility({
   getEdgeHighlightColor,
   getNode: store.getNode,
 })
-const { printToPdf, exportDrawing, printLayer } = useCanvasPrint({ drawnStore, isSemanticZoomCollapsed, isLODMode, getLODRadius, scale, fontScale: computed(() => displayStore.fontScale), edgeLabelZoomThreshold: computed(() => displayStore.edgeLabelZoomThreshold), globalEdgeStyle, edgeStyleMap, getNodeHeight, highlightColor, selectedColor, colorEdgesBySource, hideWikilinkEdges, hideStorylineEdges, getEdgeColor, getEdgeHighlightColor, currentTheme, renderCard: contentRenderer.renderCardMarkdown, renderTypstMath, renderMermaidDiagrams, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error'), reportExportFailure: error => showToast?.(t('canvas.exportFailed', { error }), 'error') })
+const { printToPdf, exportDrawing, printLayer } = useCanvasPrint({ drawnStore, highlight: { selectedNodeIds: computed(() => store.selectedNodeIds), hoveredNodeId, selectedEdge, highlightedEdgeIds, highlightedNodeIds, highlightAllEdges }, isSemanticZoomCollapsed, isLODMode, getLODRadius, scale, fontScale: computed(() => displayStore.fontScale), edgeLabelZoomThreshold: computed(() => displayStore.edgeLabelZoomThreshold), globalEdgeStyle, edgeStyleMap, getNodeHeight, highlightColor, selectedColor, colorEdgesBySource, hideWikilinkEdges, hideStorylineEdges, getEdgeColor, getEdgeHighlightColor, currentTheme, renderCard: contentRenderer.renderCardMarkdown, renderTypstMath, renderMermaidDiagrams, reportFailure: error => showToast?.(t('canvas.printFailed', { error }), 'error'), reportExportFailure: error => showToast?.(t('canvas.exportFailed', { error }), 'error') })
 
 // Color operations composable - node color updates
 const { updateSelectedNodesColor } = useColorOperations({
@@ -1816,7 +1816,7 @@ defineExpose({
         <!-- SVG for edges -->
         <CanvasEdgesSVG
           :edges="isLODMode ? [] : visibleEdgeLines"
-          :simplified="useSimpleEdges" :highlight-all="highlightAllEdges"
+          :simplified="useSimpleEdges" :highlight-all="highlightAllEdges" :label-obstacles="lodCardNodes"
           :edge-stroke-width="edgeStrokeWidth"
           :edge-label-size="edgeLabelSize"
           :zoom="scale"
@@ -1948,7 +1948,7 @@ defineExpose({
         :highlight-all-edges="highlightAllEdges" :color-edges-by-source="colorEdgesBySource"
         :bubble-mode-active="isBubbleModeForced"
         :physics-active="physics.active.value" :physics-available="physics.available.value" :smart-layout-available="llmEnabled" @toggle-physics="physics.toggle()"
-        @print-to-pdf="printToPdf(store.selectedNodeIds)" @export-drawing="exportDrawing(store.selectedNodeIds, $event)" @zoom-in="zoomIn"
+        @print-to-pdf="printToPdf([])" @export-drawing="exportDrawing([], $event)" @zoom-in="zoomIn"
         @zoom-out="zoomOut"
         @fit-to-content="fitToContent"
         @toggle-grid-lock="gridLockEnabled = !gridLockEnabled" @layout="autoLayoutNodes" @smart-layout="llmTools.executeLLMTool('smart_layout', {})"
@@ -1978,7 +1978,7 @@ defineExpose({
       <CanvasStatusBar
         :visible-node-count="visibleNodes.length"
         :total-node-count="drawnStore.filteredNodes.length"
-        :visible-edge-count="visibleEdgeLines.length"
+        :visible-edge-count="drawnEdgeCount"
         :total-edge-count="drawnStore.filteredEdges.length" :hidden-edges="hiddenEdges"
         :is-layouting="isLayouting"
         :is-large-graph="isLargeGraph"
