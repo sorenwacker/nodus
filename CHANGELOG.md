@@ -5,6 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- Edges cross one another less: the router takes a detour of a few lanes rather than cut across another edge, which it did wherever that saved a step. On a 26-card workspace, crossings among the labelled edges fell from 32 to 21
 - An edge between two rows of cards no longer dips toward the target, climbs back and dips again when nothing is in the way: before searching, an edge whose ends face the same way tries the route out, across and in again on free lanes
 - Edge labels no longer lie on top of one another or behind cards: each label moves along its own edge to a free spot, placed again as the zoom changes the label size. A hierarchical layout leaves room for the labels of the edges crossing a gap between ranks, measured at the size labels are drawn at the lowest zoom that shows them; gaps without labelled edges stay at 60 px
 - The card preview and the hover tooltip open to the right of the agent toggle while the agent panel is folded. They opened over it, so the panel could not be unfolded while a card was previewed
