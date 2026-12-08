@@ -361,20 +361,35 @@ mod tests {
         );
     }
 
+    /// Fails every lookup at once, as a resolver does for a name that does not exist.
+    struct NoSuchHost;
+
+    impl reqwest::dns::Resolve for NoSuchHost {
+        fn resolve(&self, _name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+            Box::pin(async { Err("Name or service not known".into()) })
+        }
+    }
+
+    // The lookup is stubbed: a real one waits on the machine's DNS, which on a
+    // CI runner took longer than the timeout and reported a timeout instead
     #[tokio::test]
     async fn an_unresolvable_host_reports_the_dns_failure() {
-        let result = super::http_request(super::HttpRequestInput {
-            url: "https://nodus-no-such-host.invalid/v1/models".to_string(),
-            method: "GET".to_string(),
-            headers: std::collections::HashMap::new(),
-            body: None,
-            timeout_ms: Some(3000),
-        })
-        .await;
+        let client = reqwest::Client::builder()
+            .dns_resolver(std::sync::Arc::new(NoSuchHost))
+            .build()
+            .unwrap();
+        let timeout = std::time::Duration::from_secs(3);
+        let err = client
+            .get("https://nodus-no-such-host.invalid/v1/models")
+            .timeout(timeout)
+            .send()
+            .await
+            .unwrap_err();
 
-        let message = result.unwrap_err();
+        let message = super::describe_request_error(&err, timeout);
         assert!(
-            message.contains("connect") || message.to_lowercase().contains("dns"),
+            message.starts_with("could not connect")
+                && message.contains("Name or service not known"),
             "expected the cause to be named, got: {message}"
         );
     }
