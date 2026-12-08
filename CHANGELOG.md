@@ -4,8 +4,44 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-08
+
+Summary of 1.7.0-rc.1 to rc.10 (rc.5, rc.7 and rc.9 were not published); the candidate sections in CHANGELOG.md give the detail and the measurements behind each change.
+
+### Added
+- Node history: the fullscreen editor lists the earlier versions of a card and restores one as a single undo step
+- Cards can be pinned, so they keep their position through every layout, physics run and drag, and can have a dashed border
+- A tag node can be collapsed: the notes carrying the tag are hidden and the tag node stands for them
+- Export as PNG and Export as PDF save what Print to PDF prints straight to a file; printing and the exports show the whole graph at the canvas's current level of detail, with its highlighting
+- Colour edges by source card, a canvas control remembered per workspace
+- Bubble mode also switches on above a number of edges on screen; both thresholds are settings
+- Zotero: search, browse and import the library from Settings > Zotero > Library; create, edit, tag, file and trash items there, from MCP clients and from the agent
+- MCP and agent `create_node` take `near`, placing the new card beside a given node
+
 ### Changed
-- A version now goes through betas, which may add features, then release candidates, which carry fixes only, then the full release. The update check orders them that way and offers a beta, like a release candidate, only to someone running a pre-release
+- Edges in the orthogonal and diagonal styles are routed like a circuit board: on a 12 px lane grid, around the cards they are not attached to, with fewer bends, dips and crossings
+- Edge labels move along their edge to a free spot instead of overlapping each other or cards; the hierarchical layout packs ranks tightly and leaves room for labels between them
+- Hovering, zooming and dragging are faster on workspaces of a few hundred cards
+- There is no comment node type; former comment nodes become notes with a dashed border
+- A card created by MCP or the agent without coordinates takes the first free spot near where it would have gone
+- The update notice links to the new release's download page instead of offering to install it. Versions go through betas, then release candidates, then the full release; pre-releases are offered only to someone running one
+- Dependencies are on their latest versions, among them Tauri 2.13, vite 8, vitest 5, typst 0.15, sqlx 0.9, reqwest 0.13 and notify 9
+
+### Fixed
+- Print to PDF prints the canvas as drawn, fitted to one sheet of the chosen paper
+- Which edge layers are shown is remembered per workspace across restarts, and bubble mode leaves out the edge kinds hidden in Settings
+- MCP: a tool call waits for the handshake, names why it cannot reach Nodus, and a refused client no longer asks again on every call; edges an MCP client changes appear at once
+- Neighbourhood mode remembers its layout; the card preview no longer covers the agent toggle; the workspace menu opens above the preview panel
+- macOS: no lag on the first scroll or hover after returning from another app
+
+### Security
+- API keys are kept in the system credential store instead of the webview's storage
+- The webview has no file-system, dialog, updater or process permissions; vault folders must be chosen in Nodus's own dialog, and node files must lie inside a vault
+- An MCP client must prove it can read the user's own `~/.nodus/mcp-server.json` before the approval prompt is shown, and the MCP server sends its token only to a Nodus that proves it holds the same secret
+- The note agent fetches only URLs found in the note, its neighbours or its own search results; rendered notes keep only text-formatting styles
+- Release builds have no web inspector; the release workflow pins its actions and gives credentials only to the steps that use them
+- rustls, DOMPurify, vue-i18n, cross-spawn and ip-address are updated past published advisories
+
 
 ## [1.7.0-rc.10] - 2026-12-08
 
