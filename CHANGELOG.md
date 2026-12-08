@@ -4,9 +4,10 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
-## [1.7.0-rc.9] - 2026-12-07
+## [1.7.0-rc.10] - 2026-12-08
 
 ### Fixed
+- The test of a failed DNS lookup no longer waits on the machine's resolver, which timed out on the rc.9 release run; rc.9 was not published
 - Bubble mode, and the page printed from it, left out the edge kinds hidden in Settings ("Hide wikilink edges", "Hide storyline edges"); it drew them anyway
 - Edges cross one another less: the router takes a detour of a few lanes rather than cut across another edge, which it did wherever that saved a step. On a 26-card workspace, crossings among the labelled edges fell from 32 to 21
 - An edge between two rows of cards no longer dips toward the target, climbs back and dips again when nothing is in the way: before searching, an edge whose ends face the same way tries the route out, across and in again on free lanes
