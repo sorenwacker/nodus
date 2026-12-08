@@ -1,14 +1,15 @@
 #!/bin/bash
-# Cut the next release candidate: X.Y.Z-rc.N -> X.Y.Z-rc.N+1, commit, tag, push.
-# Refuses unless CHANGELOG.md has a section for the new version, because that
-# section becomes the release notes (development.md > Continuous integration
-# and releases).
+# Cut the next beta or release candidate: compute the version with
+# next-prerelease.sh, commit, tag, push. Refuses unless CHANGELOG.md has a
+# section for the new version, because that section becomes the release notes
+# (development.md > Continuous integration and releases).
+# Usage: scripts/prerelease.sh beta|rc
 set -e
 
 cd "$(git rev-parse --show-toplevel)"
 
 if [ "$(git branch --show-current)" != "main" ]; then
-  echo "Error: release candidates are cut from main" >&2
+  echo "Error: pre-releases are cut from main" >&2
   exit 1
 fi
 if ! git diff --quiet HEAD -- . ':!CHANGELOG.md'; then
@@ -17,11 +18,7 @@ if ! git diff --quiet HEAD -- . ':!CHANGELOG.md'; then
 fi
 
 CURRENT=$(node -p "require('./package.json').version")
-if ! [[ "$CURRENT" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-rc\.([0-9]+)$ ]]; then
-  echo "Error: $CURRENT is not a release candidate; set X.Y.Z-rc.1 with scripts/bump-version.sh" >&2
-  exit 1
-fi
-VERSION="${BASH_REMATCH[1]}-rc.$((BASH_REMATCH[2] + 1))"
+VERSION=$(./scripts/next-prerelease.sh "$1" "$CURRENT")
 
 if ! grep -qF "## [$VERSION]" CHANGELOG.md; then
   echo "Error: CHANGELOG.md has no section '## [$VERSION]'" >&2

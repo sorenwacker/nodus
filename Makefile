@@ -1,7 +1,7 @@
 # Nodus Makefile
 # Development workflow automation
 
-.PHONY: help rc install dev build test clean docker-dev docker-build lint fmt audit kill docs docs-build docs-rust build-mac install-mac build-inspect
+.PHONY: help beta rc install dev build test clean docker-dev docker-build lint fmt audit kill docs docs-build docs-rust build-mac install-mac build-inspect
 
 # Default target
 help:
@@ -25,7 +25,8 @@ help:
 	@echo "  make clean        Clean build artifacts"
 	@echo ""
 	@echo "Release:"
-	@echo "  make rc              1.6.0-rc.15 -> 1.6.0-rc.16"
+	@echo "  make beta            1.8.0-beta.2 -> 1.8.0-beta.3, 1.7.0 -> 1.8.0-beta.1"
+	@echo "  make rc              1.8.0-beta.3 -> 1.8.0-rc.1, 1.8.0-rc.1 -> 1.8.0-rc.2"
 	@echo "  make release-patch   0.4.7 -> 0.4.8"
 	@echo "  make release-minor   0.4.7 -> 0.5.0"
 	@echo "  make release-major   0.4.7 -> 1.0.0"
@@ -182,9 +183,12 @@ docs-rust:
 # Release
 # =============================================================================
 
-# Next release candidate (development.md > Continuous integration and releases)
+# Next beta or release candidate (development.md > Continuous integration and releases)
+beta:
+	./scripts/prerelease.sh beta
+
 rc:
-	./scripts/release-candidate.sh
+	./scripts/prerelease.sh rc
 
 # Auto-increment and release
 release-patch:

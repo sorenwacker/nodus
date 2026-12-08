@@ -28,15 +28,15 @@ pub struct NewerRelease {
     pub url: String,
 }
 
-/// The newest published release above `current`, or none. A release
-/// candidate is offered only to someone running one.
+/// The newest published release above `current`, or none. A pre-release,
+/// beta or release candidate, is offered only to someone running one.
 pub(crate) fn newest_after(current: &str, releases: &[GithubRelease]) -> Option<NewerRelease> {
     let installed = rank(current)?;
-    let running_candidate = installed.3 != u64::MAX;
+    let running_pre_release = installed.3 != 2;
     releases
         .iter()
         .filter(|r| !r.draft && r.html_url.starts_with(RELEASE_PAGE_PREFIX))
-        .filter(|r| running_candidate || !r.prerelease)
+        .filter(|r| running_pre_release || !r.prerelease)
         .filter_map(|r| {
             let version = r.tag_name.trim_start_matches('v').to_string();
             rank(&version).map(|key| (key, version, r))
@@ -50,14 +50,17 @@ pub(crate) fn newest_after(current: &str, releases: &[GithubRelease]) -> Option<
         })
 }
 
-/// A version as a sortable key: `X.Y.Z` above every `X.Y.Z-rc.N`
-fn rank(version: &str) -> Option<(u64, u64, u64, u64)> {
-    let (core, candidate) = match version.split_once("-rc.") {
-        Some((core, n)) => (core, n.parse().ok()?),
-        None => (version, u64::MAX),
+/// A version as a sortable key: `X.Y.Z-beta.N` below `X.Y.Z-rc.N` below `X.Y.Z`
+fn rank(version: &str) -> Option<(u64, u64, u64, u64, u64)> {
+    let (core, stage, n) = if let Some((core, n)) = version.split_once("-beta.") {
+        (core, 0, n.parse().ok()?)
+    } else if let Some((core, n)) = version.split_once("-rc.") {
+        (core, 1, n.parse().ok()?)
+    } else {
+        (version, 2, 0)
     };
     let mut parts = core.split('.').map(|p| p.parse::<u64>().ok());
-    let key = (parts.next()??, parts.next()??, parts.next()??, candidate);
+    let key = (parts.next()??, parts.next()??, parts.next()??, stage, n);
     if parts.next().is_some() {
         return None;
     }
@@ -139,6 +142,36 @@ mod tests {
             "1.7.0"
         );
         assert_eq!(newest_after("1.7.0", &releases), None);
+    }
+
+    #[test]
+    fn ranks_betas_below_candidates_below_the_release() {
+        let releases = [
+            release("v1.8.0-beta.3", true),
+            release("v1.8.0-rc.1", true),
+            release("v1.8.0", false),
+        ];
+        assert_eq!(
+            newest_after("1.8.0-beta.2", &releases[..2])
+                .unwrap()
+                .version,
+            "1.8.0-rc.1"
+        );
+        assert_eq!(
+            newest_after("1.8.0-rc.1", &releases).unwrap().version,
+            "1.8.0"
+        );
+        assert_eq!(newest_after("1.8.0-rc.1", &releases[..1]), None);
+    }
+
+    #[test]
+    fn offers_a_beta_only_to_someone_running_a_pre_release() {
+        let releases = [release("v1.8.0-beta.1", true), release("v1.7.0", false)];
+        assert_eq!(newest_after("1.7.0", &releases), None);
+        assert_eq!(
+            newest_after("1.7.0-rc.10", &releases).unwrap().version,
+            "1.8.0-beta.1"
+        );
     }
 
     #[test]

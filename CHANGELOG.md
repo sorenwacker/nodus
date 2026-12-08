@@ -4,6 +4,9 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- A version now goes through betas, which may add features, then release candidates, which carry fixes only, then the full release. The update check orders them that way and offers a beta, like a release candidate, only to someone running a pre-release
+
 ## [1.7.0-rc.10] - 2026-12-08
 
 ### Fixed
