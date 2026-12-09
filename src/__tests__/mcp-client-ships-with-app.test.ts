@@ -136,6 +136,6 @@ describe('a packaged build carries the client', () => {
 
   it('the release passes the bundle config', () => {
     const args = read('.github/workflows/release.yml').split('\n').find(line => /^\s+args: /.test(line))!
-    expect(args).toMatch(new RegExp(`^\\s+args: --config ${BUNDLE_CONFIG.replace(/\./g, '\\.')} \\$\\{\\{`))
+    expect(args.trim().startsWith(`args: --config ${BUNDLE_CONFIG} \${{`)).toBe(true)
   })
 })
