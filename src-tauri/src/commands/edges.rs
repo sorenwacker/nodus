@@ -85,8 +85,10 @@ fn wikilink_cleanup_pairs<'a>(
     pairs
 }
 
+/// Delete an edge. Returns the wikilink edges its deletion brought back
+/// (PRODUCT_DESIGN.md > Deleting an edge that held back a wikilink)
 #[tauri::command]
-pub async fn delete_edge(id: String) -> Result<(), String> {
+pub async fn delete_edge(id: String) -> Result<Vec<Edge>, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
 
     // Get the edge first to check if it's a wikilink
@@ -95,37 +97,37 @@ pub async fn delete_edge(id: String) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
 
     if let Some(edge) = edge {
+        if edge.link_type != "wikilink" {
+            return delete_and_release_wikilinks(pool, &edge).await;
+        }
         // A wikilink edge exists because a file links to another. Deleting the
         // edge has to remove that link, or the next sync recreates it.
-        if edge.link_type == "wikilink" {
-            let source = database::nodes::get_by_id(pool, &edge.source_node_id)
-                .await
-                .map_err(|e| e.to_string())?;
-            let target = database::nodes::get_by_id(pool, &edge.target_node_id)
-                .await
-                .map_err(|e| e.to_string())?;
+        let source = database::nodes::get_by_id(pool, &edge.source_node_id)
+            .await
+            .map_err(|e| e.to_string())?;
+        let target = database::nodes::get_by_id(pool, &edge.target_node_id)
+            .await
+            .map_err(|e| e.to_string())?;
 
-            if let (Some(source), Some(target)) = (source, target) {
-                for (node, other_title) in wikilink_cleanup_pairs(&edge, &source, &target) {
-                    let Some(content) = &node.markdown_content else {
-                        continue;
-                    };
-                    let new_content =
-                        import_helpers::remove_wikilinks_to_target(content, other_title);
-                    if new_content != *content {
-                        update_node_content(node.id.clone(), new_content, None)
-                            .await
-                            .map_err(|e| e.to_string())?;
-                    }
+        if let (Some(source), Some(target)) = (source, target) {
+            for (node, other_title) in wikilink_cleanup_pairs(&edge, &source, &target) {
+                let Some(content) = &node.markdown_content else {
+                    continue;
+                };
+                let new_content = import_helpers::remove_wikilinks_to_target(content, other_title);
+                if new_content != *content {
+                    update_node_content(node.id.clone(), new_content, None)
+                        .await
+                        .map_err(|e| e.to_string())?;
                 }
             }
         }
     }
 
-    // Delete the edge
     database::edges::delete(pool, &id)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    Ok(Vec::new())
 }
 
 #[tauri::command]
@@ -176,12 +178,77 @@ pub async fn update_edge_storyline(
     .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-pub async fn restore_edge(edge: Edge) -> Result<(), String> {
-    let pool = database::get_pool().map_err(|e| e.to_string())?;
-    database::edges::create(pool, &edge)
+/// Delete an edge that is not a wikilink edge and sync the wikilinks of both
+/// its nodes: the edge may have held back a link between them, which gets its
+/// edge now (PRODUCT_DESIGN.md > Deleting an edge that held back a wikilink).
+/// Returns the wikilink edges that connect the two nodes afterwards.
+pub(crate) async fn delete_and_release_wikilinks(
+    pool: &database::DbPool,
+    edge: &Edge,
+) -> Result<Vec<Edge>, String> {
+    database::edges::delete(pool, &edge.id)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    // The edge is gone whatever the sync does; a node that fails to sync is
+    // synced again when its text next changes
+    for node_id in [&edge.source_node_id, &edge.target_node_id] {
+        if let Err(e) = super::wikilinks::sync_stored_wikilinks(pool, node_id).await {
+            eprintln!(
+                "[Edges] Wikilink sync after deleting {} failed for {node_id}: {e}",
+                edge.id
+            );
+        }
+    }
+    wikilink_edges_between(pool, &edge.source_node_id, &edge.target_node_id).await
+}
+
+/// The wikilink edges joining two nodes, in either direction
+async fn wikilink_edges_between(
+    pool: &database::DbPool,
+    a: &str,
+    b: &str,
+) -> Result<Vec<Edge>, String> {
+    let edges = database::edges::get_edges_for_node(pool, a)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(edges
+        .into_iter()
+        .filter(|e| {
+            e.link_type == "wikilink"
+                && ((e.source_node_id == a && e.target_node_id == b)
+                    || (e.source_node_id == b && e.target_node_id == a))
+        })
+        .collect())
+}
+
+/// Restore an edge. One that is not a wikilink edge holds back the wikilinks
+/// between its nodes again, so their wikilink edges are removed
+/// (PRODUCT_DESIGN.md > Deleting an edge that held back a wikilink). Returns
+/// the ids of the removed edges.
+pub(crate) async fn restore_and_hold_back_wikilinks(
+    pool: &database::DbPool,
+    edge: &Edge,
+) -> Result<Vec<String>, String> {
+    database::edges::create(pool, edge)
+        .await
+        .map_err(|e| e.to_string())?;
+    if edge.link_type == "wikilink" {
+        return Ok(Vec::new());
+    }
+    let mut removed = Vec::new();
+    for held in wikilink_edges_between(pool, &edge.source_node_id, &edge.target_node_id).await? {
+        database::edges::delete(pool, &held.id)
+            .await
+            .map_err(|e| e.to_string())?;
+        removed.push(held.id);
+    }
+    Ok(removed)
+}
+
+#[tauri::command]
+pub async fn restore_edge(edge: Edge) -> Result<Vec<String>, String> {
+    let pool = database::get_pool().map_err(|e| e.to_string())?;
+    restore_and_hold_back_wikilinks(pool, &edge).await
 }
 
 #[tauri::command]
@@ -294,5 +361,113 @@ mod tests {
 
         assert_eq!(pairs.len(), 1);
         assert_eq!(pairs[0].0.id, "a");
+    }
+
+    async fn memory_pool() -> database::DbPool {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .expect("in-memory pool");
+        database::run_migrations(&pool).await.expect("migrations");
+        pool
+    }
+
+    async fn insert_node(pool: &database::DbPool, id: &str, title: &str, content: &str) {
+        sqlx::query(
+            "INSERT INTO nodes (id, title, markdown_content, created_at, updated_at) VALUES (?, ?, ?, 0, 0)",
+        )
+        .bind(id)
+        .bind(title)
+        .bind(content)
+        .execute(pool)
+        .await
+        .expect("insert node");
+    }
+
+    fn related(source: &str, target: &str) -> Edge {
+        Edge {
+            id: "drawn".to_string(),
+            link_type: "related".to_string(),
+            source_node_id: source.to_string(),
+            target_node_id: target.to_string(),
+            ..edge(true)
+        }
+    }
+
+    async fn link_types(pool: &database::DbPool) -> Vec<(String, String, String)> {
+        let mut edges: Vec<_> = database::edges::get_all(pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|e| (e.source_node_id, e.target_node_id, e.link_type))
+            .collect();
+        edges.sort();
+        edges
+    }
+
+    /// Two notes joined by a drawn edge, the source's text linking the target:
+    /// the drawn edge holds the wikilink edge back
+    async fn drawn_over_link(source_text: &str, target_text: &str) -> database::DbPool {
+        let pool = memory_pool().await;
+        insert_node(&pool, "a", "Alpha", source_text).await;
+        insert_node(&pool, "b", "Beta", target_text).await;
+        database::edges::create(&pool, &related("a", "b"))
+            .await
+            .unwrap();
+        crate::commands::wikilinks::sync_stored_wikilinks(&pool, "a")
+            .await
+            .unwrap();
+        crate::commands::wikilinks::sync_stored_wikilinks(&pool, "b")
+            .await
+            .unwrap();
+        assert_eq!(
+            link_types(&pool).await.len(),
+            1,
+            "the drawn edge holds the link back"
+        );
+        pool
+    }
+
+    #[tokio::test]
+    async fn deleting_a_drawn_edge_gives_the_held_back_link_its_edge() {
+        let pool = drawn_over_link("See [[Beta]]", "").await;
+
+        let released = delete_and_release_wikilinks(&pool, &related("a", "b"))
+            .await
+            .unwrap();
+
+        let expected = vec![("a".to_string(), "b".to_string(), "wikilink".to_string())];
+        assert_eq!(link_types(&pool).await, expected);
+        assert_eq!(released.len(), 1);
+        assert_eq!(released[0].link_type, "wikilink");
+    }
+
+    #[tokio::test]
+    async fn a_link_written_in_the_target_is_released_too() {
+        let pool = drawn_over_link("", "Back to [[Alpha]]").await;
+
+        delete_and_release_wikilinks(&pool, &related("a", "b"))
+            .await
+            .unwrap();
+
+        let expected = vec![("b".to_string(), "a".to_string(), "wikilink".to_string())];
+        assert_eq!(link_types(&pool).await, expected);
+    }
+
+    #[tokio::test]
+    async fn undoing_the_deletion_holds_the_link_back_again() {
+        let pool = drawn_over_link("See [[Beta]]", "").await;
+        let released = delete_and_release_wikilinks(&pool, &related("a", "b"))
+            .await
+            .unwrap();
+
+        let removed = restore_and_hold_back_wikilinks(&pool, &related("a", "b"))
+            .await
+            .unwrap();
+
+        let expected = vec![("a".to_string(), "b".to_string(), "related".to_string())];
+        assert_eq!(link_types(&pool).await, expected);
+        assert_eq!(removed, vec![released[0].id.clone()]);
     }
 }

@@ -4,6 +4,9 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Deleting a drawn edge between two notes whose text links them now shows the wikilink edge it had held back, and undoing the deletion removes it again (#76)
+
 ## [1.7.0] - 2026-12-08
 
 Summary of 1.7.0-rc.1 to rc.10 (rc.5, rc.7 and rc.9 were not published); the candidate sections in CHANGELOG.md give the detail and the measurements behind each change.
