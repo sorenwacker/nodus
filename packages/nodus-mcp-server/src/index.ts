@@ -6,18 +6,9 @@
  * An MCP server that connects to a running Nodus instance via WebSocket,
  * allowing AI tools like Claude Desktop to interact with your knowledge graph.
  *
- * Usage:
- *   npx nodus-mcp-server
- *
- * Configuration for Claude Desktop (~/.config/claude/claude_desktop_config.json):
- *   {
- *     "mcpServers": {
- *       "nodus": {
- *         "command": "npx",
- *         "args": ["nodus-mcp-server"]
- *       }
- *     }
- *   }
+ * The client ships with the app; Settings > Integrations shows how to
+ * configure an assistant to run it (PRODUCT_DESIGN.md > MCP Server >
+ * Connecting a client).
  */
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'

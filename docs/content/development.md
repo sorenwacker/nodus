@@ -36,6 +36,7 @@ make dev
 | `cargo test` | Run Rust tests (in src-tauri/) |
 | `cargo clippy --all-targets -- -D warnings` | Lint Rust code, test code included (in src-tauri/) |
 | `npm ci && npm run build` | Install and type-check the MCP server (in packages/nodus-mcp-server/) |
+| `npm run build:mcp-client` | Bundle the MCP client into `src-tauri/resources/mcp/`, the file a packaged build carries; `make build` and the release run it through `src-tauri/tauri.bundle.conf.json` |
 | `scripts/setup-hooks.sh` | Install the pre-commit hook, which runs the CI checks for the parts of the tree a commit touches |
 | `scripts/ci-check.sh` | Run every check CI runs, on the whole tree |
 | `make beta` | Cut the next beta: `X.Y.Z-beta.N+1`, or `X.Y+1.0-beta.1` after a full release; commit, tag and push |
