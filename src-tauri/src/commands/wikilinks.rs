@@ -7,8 +7,15 @@ use crate::import_helpers;
 #[tauri::command]
 pub async fn sync_node_wikilinks(node_id: String) -> Result<usize, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
+    sync_stored_wikilinks(pool, &node_id).await
+}
 
-    let node = database::nodes::get_by_id(pool, &node_id)
+/// Sync a node's wikilink edges with the links in its stored text
+pub(crate) async fn sync_stored_wikilinks(
+    pool: &database::DbPool,
+    node_id: &str,
+) -> Result<usize, String> {
+    let node = database::nodes::get_by_id(pool, node_id)
         .await
         .map_err(|e| e.to_string())?
         .ok_or("Node not found")?;
@@ -16,8 +23,8 @@ pub async fn sync_node_wikilinks(node_id: String) -> Result<usize, String> {
     let content = node.markdown_content.unwrap_or_default();
     let links = import_helpers::extract_wikilinks(&content);
 
-    let created = sync_wikilinks_for_node(pool, &node_id, &links).await?;
-    set_synced_hash(pool, &node_id, &crate::checksum::compute_string(&content)).await;
+    let created = sync_wikilinks_for_node(pool, node_id, &links).await?;
+    set_synced_hash(pool, node_id, &crate::checksum::compute_string(&content)).await;
 
     // Merge any bidirectional edges that were created
     let _ = database::edges::merge_bidirectional_wikilinks(pool).await;
