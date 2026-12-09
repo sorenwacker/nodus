@@ -66,9 +66,12 @@ describe('node history in the fullscreen editor', () => {
     nodes.set('a', { id: 'a', title: 'Current', markdown_content: 'current text' })
     getNodeHistory.mockClear()
     restoreNodeVersion.mockClear()
+    localStorage.clear()
   })
 
   it('lists the versions in place of the preview, newest first, naming what replaced each', async () => {
+    // Source mode, the split view with a preview to replace
+    localStorage.setItem('nodus_live_preview', 'false')
     const FullscreenNodeModal = (await import('../components/FullscreenNodeModal.vue')).default
     mount(FullscreenNodeModal, {
       props: { visible: true, nodeId: 'a' },

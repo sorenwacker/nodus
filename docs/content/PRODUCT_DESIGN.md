@@ -587,6 +587,30 @@ Users want the node on the canvas to be the "source of truth." They dislike clic
 | **Connect** | Drag from edge | Draw connection line to target node |
 | **Move** | Drag node | Update canvas_x, canvas_y in real-time |
 
+### Live preview editing
+
+**Required behavior:** A note is edited where it is read. The fullscreen editor opened in a rendered reading mode and switched to a split view to edit, with the Markdown source on the left and its rendering on the right, so every change meant switching modes and reading the text in two places (#58).
+
+The editor is a live preview: the text being edited stays the Markdown itself, and the editor draws it rendered in place.
+
+- Headings, emphasis, inline code, links, wikilinks, tags, lists, task lists, block quotes and horizontal rules are shown rendered. Their syntax characters (`#`, `**`, `[[ ]]` and so on) are hidden except on the lines holding the cursor or a selection, which show their source so it can be edited exactly.
+- Typst math, Mermaid diagrams, tables and images are shown as blocks rendered as the preview renders them. Moving the cursor into such a block, by clicking it or with the arrow keys, shows its source; leaving it renders it again.
+- A task list's checkbox toggles with a click, which edits `[ ]` to `[x]` and back.
+- Cmd/Ctrl-click follows a link: a wikilink opens its node in the editor, a URL opens in the browser. A plain click places the cursor, so the text of a link can be edited.
+- Typing `[[` opens the node picker, as in the source editor.
+- The frontmatter is not shown; it is edited through the editor's fields (title, dates), as now.
+- The text is never converted. What is saved is exactly what was typed, so a file changes only where the user changed it. An editor that edits a document model and writes Markdown back from it normalizes list markers, emphasis characters, escaping and tables, which an Obsidian user would see as edits nobody made.
+- Undo, the save debounce, file locking, node history and the reconciliation with an outside change to the file behave as in the source editor: both edit the same text through the same store path.
+- Source mode remains. A toggle in the editor switches between live preview and Markdown source, and Settings sets which one opens; live preview is the default.
+
+The editor is built on CodeMirror 6, which keeps the document as text and draws decorations over it, the approach Obsidian's live preview takes.
+
+Rollout, one beta each:
+
+1. The fullscreen editor: one live preview pane replaces the reading mode and the split view. Source mode is the split view as it is now.
+2. The card on the canvas: a double-click edits the card in live preview, in place.
+3. The storyline reader and the preview panel, with the same editor component.
+
 ### Semantic Zooming
 
 **Problem:** 500+ nodes become "dust" when zoomed out.
@@ -1119,7 +1143,7 @@ Two save functions existed, and the canvas was wired to the one that did neither
 - Autosave writes every second while typing; a version per write would bury the ones worth returning to. Writes from the same source within ten minutes of the last kept version extend it, so a stretch of work leaves one version per ten minutes. A change from another source - the file on disk against Nodus itself - is kept at once, so an edit the watcher overwrites is never lost. A hundred versions per card are kept; older ones go.
 - Each version names the write that replaced it: an edit in Nodus, a change on disk, or a restore.
 - Restoring is an ordinary write of the version's content and title through the store: one undo step, wikilinks and tags synced, the vault file written. The write names itself a restore, its own source, so the state it replaces is kept even a minute after the edit that made it, when an ordinary write would be folded into the last version; a restore can therefore itself be undone or restored from.
-- The history lives in the fullscreen editor in place of the preview, where a version can be read before it is restored. Keystrokes still on the autosave timer are written first, so they are not written over the restored text afterwards.
+- The history lives in the fullscreen editor beside the text, in place of the preview in source mode, where a version can be read before it is restored. Keystrokes still on the autosave timer are written first, so they are not written over the restored text afterwards.
 
 ### Typst Rendering Workflow
 
@@ -2710,7 +2734,7 @@ tools:
 | Content | **SQLite**, mirrored to .md files | SQLite holds every node's text; a node with a file is kept in sync with it (see Storage of node text) |
 | State | Pinia | Vue standard |
 | Math | **@myriaddreamin/typst.ts** | Typst WASM, sub-second rendering |
-| Editor | Plain `textarea` overlay | Markdown edited as text; rendered separately, with Typst and Mermaid blocks |
+| Editor | CodeMirror 6 live preview; plain `textarea` on cards and in the reader | Markdown edited as text and drawn rendered in place (see Live preview editing) |
 | Layout | D3-force | Force-directed auto-layout on import |
 | Edge Routing | Custom PCB-style | Lane-based routing with GridTracker, obstacle avoidance |
 | File Watch | Rust `notify` crate + **file locking** | Prevent corruption with Obsidian |

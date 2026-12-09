@@ -48,6 +48,7 @@ const KEYS = {
   zoteroUserId: 'nodus_zotero_user_id',
   spellcheckEnabled: 'nodus_spellcheck_enabled',
   hoverTooltipEnabled: 'nodus_hover_tooltip_enabled',
+  livePreview: 'nodus_live_preview',
 } as const
 
 /**
@@ -136,6 +137,13 @@ export const uiStorage = {
   },
   setSpellcheckEnabled(value: boolean): void {
     localStorage.setItem(KEYS.spellcheckEnabled, String(value))
+  },
+  /** Notes open in live preview unless source mode was chosen (PRODUCT_DESIGN.md > Live preview editing) */
+  getLivePreviewEnabled(): boolean {
+    return localStorage.getItem(KEYS.livePreview) !== 'false'
+  },
+  setLivePreviewEnabled(value: boolean): void {
+    localStorage.setItem(KEYS.livePreview, String(value))
   },
   getHoverTooltipEnabled(): boolean {
     // Default to true - tooltips enabled by default

@@ -45,7 +45,7 @@ vi.mock('../services/MarkdownRenderService', () => ({
 
 const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
 
-/** Mount and switch out of reading mode, which is where the editor lives */
+/** Mount and switch from live preview to source mode, where the textarea is */
 async function mountEditor(nodeId: string) {
   const FullscreenNodeModal = (await import('../components/FullscreenNodeModal.vue')).default
   const wrapper = mount(FullscreenNodeModal, {
