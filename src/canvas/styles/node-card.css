@@ -334,6 +334,14 @@
   color: var(--text-muted);
 }
 
+/* Live preview in a card: rendered text, scrolled by the editor's own
+   scroller (PRODUCT_DESIGN.md > Live preview editing) */
+.inline-editor.live-card-editor {
+  font-family: inherit;
+  padding: 0;
+  overflow: hidden;
+}
+
 /* Floating color bar at top of canvas (shown when nodes selected) */
 .collapsed-color-bar {
   position: absolute;

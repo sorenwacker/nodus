@@ -5,7 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Added
-- Live preview editing in the fullscreen editor: a note is edited where it is read, with Markdown drawn rendered and a line showing its syntax while the cursor is on it. The text is saved exactly as typed. Source mode, the Markdown beside a preview, stays one click away, and Settings > Appearance chooses which one opens (#58)
+- Live preview editing in the fullscreen editor and in cards on the canvas: a note is edited where it is read, with Markdown drawn rendered and a line showing its syntax while the cursor is on it. The text is saved exactly as typed. Source mode, the Markdown beside a preview, stays one click away, and Settings > Appearance chooses which one opens (#58)
 
 ### Fixed
 - The MCP setup in Settings named an npm package that was never published, so no assistant could connect. The MCP client now ships with the app, and Settings shows the setup for Claude Desktop and Claude Code with the full paths on this machine and a copy button (#56)

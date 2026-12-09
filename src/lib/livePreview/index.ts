@@ -53,10 +53,10 @@ function clickHandling(handlers: LivePreviewHandlers): Extension {
       }
 
       if (follow) {
-        const wikilink = target.closest<HTMLElement>('[data-wikilink], a.wikilink')
+        const wikilink = target.closest<HTMLElement>('a.wikilink')
         const link = target.closest<HTMLElement>('[data-url], a[href]')
         if (wikilink) {
-          handlers.openWikilink(wikilink.dataset.wikilink ?? wikilink.dataset.target ?? '')
+          handlers.openWikilink(wikilink.dataset.target ?? '')
         } else if (link) {
           handlers.openUrl(link.dataset.url ?? (link as HTMLAnchorElement).href)
         } else {
@@ -80,7 +80,7 @@ function clickHandling(handlers: LivePreviewHandlers): Extension {
 }
 
 const theme = EditorView.theme({
-  '&': { height: '100%', fontSize: '15px' },
+  '&': { height: '100%' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'inherit', lineHeight: '1.6' },
   '.cm-content': { padding: '16px 24px', caretColor: 'var(--text-main)' },
@@ -94,7 +94,7 @@ const theme = EditorView.theme({
   '.cm-lp-code': { fontFamily: 'ui-monospace, monospace', background: 'var(--bg-surface-alt)', borderRadius: '3px' },
   '.cm-lp-codeblock': { fontFamily: 'ui-monospace, monospace', background: 'var(--bg-surface-alt)' },
   '.cm-lp-link, .cm-lp-wikilink': { color: 'var(--primary-color)', cursor: 'text' },
-  '.cm-lp-missing': { opacity: '0.6', textDecoration: 'underline dashed' },
+  '.cm-lp-wikilink.missing': { opacity: '0.6', textDecoration: 'underline dashed' },
   '.cm-lp-tag': { color: 'var(--primary-color)' },
   '.cm-lp-quote': { borderLeft: '3px solid var(--border-default)', paddingLeft: '12px', color: 'var(--text-muted)' },
   '.cm-lp-bullet': { display: 'inline-block', width: '1ch' },

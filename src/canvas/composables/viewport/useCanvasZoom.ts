@@ -9,6 +9,7 @@
  */
 
 import { ref, onMounted, onUnmounted, type Ref } from 'vue'
+import { scrollContainerOf } from '../../utils/cardEditor'
 import { canvasStorage } from '../../../lib/storage'
 import { ZOOM_LIMITS } from '../../constants'
 
@@ -206,7 +207,7 @@ export function useCanvasZoom(ctx: UseCanvasZoomContext): UseCanvasZoomReturn {
   function onWheel(e: WheelEvent) {
     // Check if inside a scrollable element (but allow pinch zoom to pass through)
     const target = e.target as HTMLElement
-    const scrollable = target.closest('.node-content') || target.closest('.inline-editor')
+    const scrollable = scrollContainerOf(target)
 
     if (scrollable && !e.ctrlKey) {
       // Only handle scroll events, not pinch zoom (ctrlKey)

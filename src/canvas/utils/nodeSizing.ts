@@ -40,7 +40,7 @@ export function measureNodeContent(
   const opts = { ...DEFAULT_OPTIONS, ...options }
 
   const contentEl = cardEl.querySelector('.node-content') as HTMLElement
-  const editorEl = cardEl.querySelector('.inline-editor') as HTMLTextAreaElement
+  const editorEl = cardEl.querySelector('.inline-editor') as HTMLElement
   const headerEl = cardEl.querySelector('.node-header') as HTMLElement
 
   const headerHeight = headerEl?.offsetHeight || 36
@@ -152,15 +152,24 @@ function measureViewModeContent(
 }
 
 /**
- * Measure content in edit mode (textarea)
+ * Measure content in edit mode: a textarea, or the live preview editor, whose
+ * content element is as tall as its text
  */
 function measureEditModeContent(
-  editorEl: HTMLTextAreaElement,
+  editorEl: HTMLElement,
   headerHeight: number,
   border: number,
   currentWidth: number,
   opts: Required<NodeSizingOptions>
 ): NodeSizeResult {
+  const liveContent = editorEl.querySelector<HTMLElement>('.cm-content')
+  if (liveContent) {
+    return {
+      width: currentWidth,
+      height: Math.min(opts.maxHeight, Math.max(liveContent.offsetHeight + headerHeight + border, opts.minHeight)),
+    }
+  }
+
   // Save current style
   const savedStyle = editorEl.style.cssText
 
