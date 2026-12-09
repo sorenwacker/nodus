@@ -300,6 +300,8 @@ async function saveDate() {
     <NoteTextEditor
       v-if="isEditing && !isCollapsed"
       class="inline-editor"
+      :node-id="node.id"
+      :hide-frontmatter="false"
       :model-value="editContent"
       :spellcheck-enabled="!!spellcheckEnabled"
       :placeholder="t('canvas.node.writePlaceholder')"

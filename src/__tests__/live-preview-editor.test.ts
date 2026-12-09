@@ -3,7 +3,7 @@
  * the text it hands back is exactly the text typed, `[[` opens the node
  * picker, and Cmd/Ctrl-click follows a link.
  */
-import { describe, it, expect, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { EditorView } from '@codemirror/view'
@@ -44,26 +44,36 @@ describe('the live preview editor', () => {
     wrapper.unmount()
   })
 
-  it('opens the node picker on [[ and puts the chosen title in', () => {
+  it('reports the cursor, saying when the user typed', () => {
     const { wrapper, view, type } = editor('See ')
     view.dispatch({ selection: { anchor: 4 } })
-    type('[')
-    expect(wrapper.emitted('wikilink-trigger')).toBeUndefined()
-    type('[')
-    expect(wrapper.emitted('wikilink-trigger')![0][0]).toMatchObject({ start: 4 })
-    type('Be')
-    ;(wrapper.vm as unknown as { insertWikilink: (t: string) => void }).insertWikilink('Beta')
-    expect(view.state.doc.toString()).toBe('See [[Beta]]')
-    expect(view.state.selection.main.head).toBe(12)
+    type('[[')
+    const reports = wrapper.emitted('cursor-change') as { text: string; head: number; typed: boolean }[][]
+    expect(reports.at(-2)![0]).toEqual({ text: 'See ', head: 4, typed: false })
+    expect(reports.at(-1)![0]).toEqual({ text: 'See [[', head: 6, typed: true })
     wrapper.unmount()
   })
 
-  it('cancels the picker once the link is closed by hand', () => {
-    const { wrapper, view, type } = editor('')
-    view.dispatch({ selection: { anchor: 0 } })
-    type('[[')
-    type('Beta]]')
-    expect(wrapper.emitted('wikilink-cancel')).toBeTruthy()
+  it('hands the list keys over while a link is open, and keeps them from the page', async () => {
+    const { wrapper, view } = editor('[[Be')
+    const outside = vi.fn()
+    document.body.addEventListener('keydown', outside)
+    await wrapper.setProps({ linkOpen: true })
+    view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    expect(wrapper.emitted('link-key')).toEqual([['Escape']])
+    expect(outside).not.toHaveBeenCalled()
+    await wrapper.setProps({ linkOpen: false })
+    view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    expect(outside).toHaveBeenCalledTimes(1)
+    document.body.removeEventListener('keydown', outside)
+    wrapper.unmount()
+  })
+
+  it('writes a completion in place of a range, cursor after it', () => {
+    const { wrapper, view } = editor('See [[Be')
+    ;(wrapper.vm as unknown as { replaceRange: (f: number, t: number, i: string) => void }).replaceRange(4, 8, '[[Beta]]')
+    expect(view.state.doc.toString()).toBe('See [[Beta]]')
+    expect(view.state.selection.main.head).toBe(12)
     wrapper.unmount()
   })
 

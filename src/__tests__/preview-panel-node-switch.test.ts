@@ -85,20 +85,20 @@ describe('switching the preview panel to another node', () => {
   })
 
   it('does not reopen a link picker from the previous node when editing the new one', async () => {
-    // Source mode, whose textarea is typed into here; live preview resets the
-    // same picker state
+    // Source mode, whose textarea is typed into here; live preview closes the
+    // same list (PRODUCT_DESIGN.md > Live preview editing > Linking while typing)
     localStorage.setItem('nodus_live_preview', 'false')
     wrapper = mountOn(NODE_A)
     await wrapper.find('h3').trigger('dblclick')
     const textarea = wrapper.find('textarea')
     expect(textarea.exists(), 'precondition: editing A').toBe(true)
-    await textarea.setValue('Alpha body [[')
-    expect(wrapper.find('.wikilink-picker').exists(), 'precondition: link picker open on A').toBe(true)
+    await textarea.setValue('Alpha body [[x')
+    expect(document.body.querySelector('.wikilink-suggest'), 'precondition: link list open on A').not.toBeNull()
 
     await wrapper.setProps(NODE_B)
     await wrapper.find('h3').trigger('dblclick')
 
     expect(wrapper.find('textarea').exists(), 'editing B').toBe(true)
-    expect(wrapper.find('.wikilink-picker').exists()).toBe(false)
+    expect(document.body.querySelector('.wikilink-suggest')).toBeNull()
   })
 })

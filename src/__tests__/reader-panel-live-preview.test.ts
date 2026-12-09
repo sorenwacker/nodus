@@ -50,16 +50,30 @@ describe('the note editor', () => {
   })
 })
 
+describe('a body whose frontmatter was already set aside', () => {
+  // The card and the fullscreen editor split the frontmatter off themselves;
+  // splitting again hid a body that itself began with a --- block
+  it('is shown whole', () => {
+    const body = '---\nnot: metadata\n---\ntext'
+    const wrapper = mount(NoteTextEditor, {
+      props: { modelValue: body, hideFrontmatter: false },
+      attachTo: document.body,
+    })
+    expect(viewIn(wrapper.element).state.doc.toString()).toBe(body)
+    wrapper.unmount()
+  })
+})
+
 describe('the preview panel', () => {
   function panel() {
     const pinia = createPinia()
     setActivePinia(pinia)
     const store = useNodesStore()
-    store.getNode = ((id: string) => (id === 'b' ? { id: 'b', title: 'Beta' } : undefined)) as typeof store.getNode
+    store.nodes = [{ id: 'b', title: 'Beta', node_type: 'note', canvas_x: 0, canvas_y: 0 }] as unknown as typeof store.nodes
     const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
     return mount(CanvasPreviewPanel, {
       props: { visible: true, nodeId: 'a', title: 'Alpha', content: '', rawContent: '---\ndate: 100\n---\nAlpha body' },
-      global: { plugins: [i18n, pinia], stubs: { NodePicker: true, MarkdownContent: true } },
+      global: { plugins: [i18n, pinia], stubs: { MarkdownContent: true } },
       attachTo: document.body,
     })
   }
@@ -76,15 +90,14 @@ describe('the preview panel', () => {
     wrapper.unmount()
   })
 
-  it('offers the node picker on [[ and writes the chosen link', async () => {
+  it('links while typing, Enter writing the highlighted link', async () => {
     const wrapper = panel()
     await wrapper.find('h3').trigger('dblclick')
     const view = viewIn(wrapper.element)
-    typeAtEnd(view, ' [[')
+    typeAtEnd(view, ' [[Be')
     await nextTick()
-    const picker = wrapper.findComponent({ name: 'NodePicker' })
-    expect(picker.exists()).toBe(true)
-    picker.vm.$emit('select', 'b')
+    expect(document.body.querySelector('.wikilink-suggest li.highlighted')?.textContent?.trim()).toBe('Beta')
+    view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await nextTick()
     expect(view.state.doc.toString()).toBe('Alpha body [[Beta]]')
     wrapper.unmount()

@@ -468,7 +468,8 @@
     "searchPlaceholder": "Rechercher des nœuds...",
     "noMatchingNodes": "Aucun nœud correspondant",
     "noAvailableNodes": "Aucun nœud disponible",
-    "create": "Créer"
+    "create": "Créer",
+    "createTitled": "Créer « {title} »"
   },
   "nodePanel": {
     "closePanel": "Fermer le panneau",

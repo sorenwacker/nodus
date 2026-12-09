@@ -468,7 +468,8 @@
     "searchPlaceholder": "Knoten suchen...",
     "noMatchingNodes": "Keine passenden Knoten",
     "noAvailableNodes": "Keine verfügbaren Knoten",
-    "create": "Erstellen"
+    "create": "Erstellen",
+    "createTitled": "„{title}“ erstellen"
   },
   "nodePanel": {
     "closePanel": "Panel schließen",

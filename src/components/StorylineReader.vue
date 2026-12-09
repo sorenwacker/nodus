@@ -531,6 +531,7 @@ watch(() => [props.storylineId, props.singleNodeId], loadStoryline)
                   v-if="editingSectionId === node.id"
                   v-model="editingText"
                   class="section-editor"
+                  :node-id="node.id"
                   @save="saveSectionEdit"
                   @keydown="onEditorKeydown"
                 />

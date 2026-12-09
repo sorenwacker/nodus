@@ -17,8 +17,7 @@ import {
   renderPendingContent,
 } from '../services/MarkdownRenderService'
 import { isComment } from '../composables/useCommentMeta'
-import NodePicker from './NodePicker.vue'
-import LivePreviewEditor from './LivePreviewEditor.vue'
+import NoteTextEditor from './NoteTextEditor.vue'
 import AnchoredCommentList from './AnchoredCommentList.vue'
 import NodeHistoryPanel from './NodeHistoryPanel.vue'
 import type { NodeVersion } from '../types'
@@ -44,18 +43,14 @@ const { spellcheckEnabled } = storeToRefs(displayStore)
 // Local edit state
 const editTitle = ref('')
 const editContent = ref('')
-const editorRef = ref<HTMLTextAreaElement | null>(null)
-const liveEditorRef = ref<InstanceType<typeof LivePreviewEditor> | null>(null)
+const noteEditorRef = ref<InstanceType<typeof NoteTextEditor> | null>(null)
+// The source textarea, whose scrolling the preview follows
+const editorRef = computed(() => noteEditorRef.value?.textarea() ?? null)
 const previewRef = ref<HTMLDivElement | null>(null)
 
 // Scroll sync state
 let isScrollingSynced = false // Prevents infinite scroll loop
 let scrollSyncTimeout: ReturnType<typeof setTimeout> | null = null
-
-// Wikilink autocomplete state
-const showLinkPicker = ref(false)
-const linkPickerPosition = ref({ top: 0, left: 0 })
-const wikilinkStart = ref(-1)
 
 // Track if we have unsaved changes
 const hasUnsavedChanges = ref(false)
@@ -65,8 +60,7 @@ const hasUnsavedChanges = ref(false)
 const livePreview = ref(displayStore.livePreviewEnabled)
 
 function focusEditor() {
-  if (livePreview.value) liveEditorRef.value?.focus()
-  else editorRef.value?.focus()
+  noteEditorRef.value?.focus()
 }
 
 // Earlier versions in place of the preview (PRODUCT_DESIGN.md > Node history)
@@ -143,7 +137,6 @@ watch(() => props.visible, async (visible) => {
   if (!visible) {
     // Store any pending changes rather than dropping them
     await flushPendingSave()
-    showLinkPicker.value = false
     showHistory.value = false
   } else {
     livePreview.value = displayStore.livePreviewEnabled
@@ -277,112 +270,20 @@ function onTitleInput() {
   scheduleSave()
 }
 
-// Handle content change
-function onContentInput() {
-  scheduleSave()
-
-  // Check for wikilink trigger
-  const textarea = editorRef.value
-  if (!textarea) return
-
-  const cursorPos = textarea.selectionStart
-  const textBeforeCursor = editContent.value.slice(0, cursorPos)
-
-  // Check if we just typed `[[`
-  if (textBeforeCursor.endsWith('[[')) {
-    wikilinkStart.value = cursorPos - 2
-    showLinkPicker.value = true
-    nextTick(() => {
-      if (editorRef.value) {
-        const rect = editorRef.value.getBoundingClientRect()
-        const pickerWidth = 260 // NodePicker width + padding
-        const pickerHeight = 300 // Approximate height
-
-        // Calculate position, ensuring it stays within viewport
-        let top = rect.top + 80
-        let left = rect.left + rect.width / 2 - pickerWidth / 2
-
-        // Clamp to viewport bounds
-        const maxTop = window.innerHeight - pickerHeight - 20
-        const maxLeft = window.innerWidth - pickerWidth - 20
-        top = Math.max(20, Math.min(top, maxTop))
-        left = Math.max(20, Math.min(left, maxLeft))
-
-        linkPickerPosition.value = { top, left }
-      }
-    })
-  } else if (showLinkPicker.value) {
-    const textFromStart = editContent.value.slice(wikilinkStart.value, cursorPos)
-    if (textFromStart.includes(']]') || !textFromStart.startsWith('[[')) {
-      showLinkPicker.value = false
-    }
-  }
-}
-
-// Typing in live preview; an identical value is the editor echoing a text set here
-function onLiveInput(value: string) {
+// Typing, in either editor; an identical value is the editor echoing a text set here
+function onEdit(value: string) {
   if (value === editContent.value) return
   editContent.value = value
   scheduleSave()
 }
 
-// `[[` typed in live preview: the picker opens below the cursor
-function onLiveWikilinkTrigger(at: { top: number; left: number }) {
-  const pickerWidth = 260
-  const pickerHeight = 300
-  linkPickerPosition.value = {
-    top: Math.max(20, Math.min(at.top + 4, window.innerHeight - pickerHeight - 20)),
-    left: Math.max(20, Math.min(at.left, window.innerWidth - pickerWidth - 20)),
-  }
-  showLinkPicker.value = true
-}
-
-// Handle node selection from picker
-function onLinkSelect(_nodeId: string, nodeTitle: string) {
-  if (wikilinkStart.value >= 0 && editorRef.value) {
-    const cursorPos = editorRef.value.selectionStart
-    const before = editContent.value.slice(0, wikilinkStart.value)
-    const after = editContent.value.slice(cursorPos)
-    editContent.value = before + '[[' + nodeTitle + ']]' + after
-    showLinkPicker.value = false
-    scheduleSave()
-
-    nextTick(() => {
-      if (editorRef.value) {
-        editorRef.value.focus()
-        const newPos = wikilinkStart.value + nodeTitle.length + 4
-        editorRef.value.setSelectionRange(newPos, newPos)
-      }
-    })
-  }
-}
-
-function closeLinkPicker() {
-  showLinkPicker.value = false
-}
-
-function handleLinkPickerSelect(selectedNodeId: string) {
-  const selectedNode = store.getNode(selectedNodeId)
-  if (!selectedNode) return
-  if (livePreview.value) {
-    liveEditorRef.value?.insertWikilink(selectedNode.title)
-    showLinkPicker.value = false
-  } else {
-    onLinkSelect(selectedNodeId, selectedNode.title)
-  }
-}
-
 // Keyboard handler
 function onKeydown(e: KeyboardEvent) {
   // Escape closes modal
+  // (an Escape that closes the link list stops in the editor)
   if (e.key === 'Escape') {
-    if (showLinkPicker.value) {
-      e.stopPropagation()
-      showLinkPicker.value = false
-    } else {
-      save()
-      emit('close')
-    }
+    save()
+    emit('close')
     return
   }
 
@@ -551,16 +452,16 @@ onUnmounted(() => {
           <!-- Live preview, or the source beside its preview -->
           <div class="fullscreen-modal-body" :class="{ 'live-mode': livePreview }">
             <div v-if="livePreview" class="live-pane">
-              <LivePreviewEditor
-                ref="liveEditorRef"
+              <NoteTextEditor
+                ref="noteEditorRef"
+                mode="live"
                 class="live-editor"
                 :model-value="editContent"
-                :wikilink-exists="wikilinkExists"
-                :spellcheck="spellcheckEnabled"
+                :node-id="nodeId"
+                :hide-frontmatter="false"
+                :spellcheck-enabled="spellcheckEnabled"
                 :placeholder="t('fullscreen.contentPlaceholder')"
-                @update:model-value="onLiveInput"
-                @wikilink-trigger="onLiveWikilinkTrigger"
-                @wikilink-cancel="closeLinkPicker"
+                @update:model-value="onEdit"
                 @open-wikilink="target => emit('navigate-to-node', target)"
                 @open-url="openExternal"
               />
@@ -570,30 +471,19 @@ onUnmounted(() => {
             <!-- Editor pane -->
             <div v-else class="editor-pane">
               <div class="pane-header">{{ t('fullscreen.editor') }}</div>
-              <textarea
-                ref="editorRef"
-                v-model="editContent"
+              <NoteTextEditor
+                ref="noteEditorRef"
+                mode="source"
                 class="fullscreen-editor"
+                :model-value="editContent"
+                :node-id="nodeId"
+                :hide-frontmatter="false"
+                :spellcheck-enabled="spellcheckEnabled"
                 :placeholder="t('fullscreen.contentPlaceholder')"
-                :spellcheck="spellcheckEnabled"
-                :autocorrect="spellcheckEnabled ? 'on' : 'off'"
-                :autocapitalize="spellcheckEnabled ? 'sentences' : 'off'"
-                @input="onContentInput"
+                @update:model-value="onEdit"
                 @scroll="onEditorScroll"
-              ></textarea>
+              />
             </div>
-
-            <!-- Wikilink picker -->
-            <NodePicker
-              v-if="showLinkPicker"
-              class="wikilink-picker"
-              :style="{ position: 'fixed', top: linkPickerPosition.top + 'px', left: linkPickerPosition.left + 'px' }"
-              :exclude-node-ids="nodeId ? [nodeId] : []"
-              :allow-create="false"
-              :show-search="true"
-              @select="handleLinkPickerSelect"
-              @close="closeLinkPicker"
-            />
 
             <!-- Earlier versions, beside the text -->
             <NodeHistoryPanel
@@ -897,11 +787,6 @@ onUnmounted(() => {
   border-radius: 3px;
   border: 1px solid var(--border-default);
   font-size: 11px;
-}
-
-/* Wikilink picker */
-.wikilink-picker {
-  z-index: 10001;
 }
 
 /* Transitions */

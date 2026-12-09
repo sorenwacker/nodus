@@ -468,7 +468,8 @@
     "searchPlaceholder": "Buscar nodos...",
     "noMatchingNodes": "No hay nodos coincidentes",
     "noAvailableNodes": "No hay nodos disponibles",
-    "create": "Crear"
+    "create": "Crear",
+    "createTitled": "Crear «{title}»"
   },
   "nodePanel": {
     "closePanel": "Cerrar panel",
