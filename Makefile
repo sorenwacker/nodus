@@ -119,22 +119,22 @@ audit-fix:
 # =============================================================================
 
 build:
-	npm run tauri build
+	npm run tauri build -- --config src-tauri/tauri.bundle.conf.json
 
 build-debug:
-	npm run tauri build -- --debug
+	npm run tauri build -- --config src-tauri/tauri.bundle.conf.json --debug
 
 # A release build with the web inspector, for performance measurement only
 # (development.md > Measuring canvas performance)
 build-inspect:
-	npm run tauri build -- --features inspector
+	npm run tauri build -- --config src-tauri/tauri.bundle.conf.json --features inspector
 
 # =============================================================================
 # Install (macOS)
 # =============================================================================
 
 build-mac:
-	npm run tauri build -- --bundles app
+	npm run tauri build -- --config src-tauri/tauri.bundle.conf.json --bundles app
 
 install-mac: build-mac
 	@echo "Installing Nodus to /Applications..."

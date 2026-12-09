@@ -1,0 +1,10 @@
+{
+  "build": {
+    "beforeBuildCommand": "npm run build && npm run build:mcp-client"
+  },
+  "bundle": {
+    "resources": {
+      "resources/mcp/nodus-mcp-server.mjs": "mcp/nodus-mcp-server.mjs"
+    }
+  }
+}

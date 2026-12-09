@@ -267,7 +267,9 @@ jobs:
           prerelease: ${{ contains(github.ref_name, 'rc') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}
           # RPM refuses a '-' in its version, so a release candidate
           # (v1.7.0-rc.1) is bundled for Linux as AppImage and deb only.
-          args: ${{ matrix.platform == 'macos-latest' && '--target universal-apple-darwin' || (matrix.platform == 'ubuntu-22.04' && contains(github.ref_name, '-') && '--bundles appimage,deb') || '' }}
+          # The bundle config adds the MCP client the app ships with
+          # (PRODUCT_DESIGN.md > MCP Server > Connecting a client)
+          args: --config src-tauri/tauri.bundle.conf.json ${{ matrix.platform == 'macos-latest' && '--target universal-apple-darwin' || (matrix.platform == 'ubuntu-22.04' && contains(github.ref_name, '-') && '--bundles appimage,deb') || '' }}
 
 
   # Checksums of every installer, published with the release, so a download

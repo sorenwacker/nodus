@@ -8,6 +8,8 @@ dist-ssr/
 
 # Tauri
 src-tauri/target/
+# The bundled MCP client, built by npm run build:mcp-client
+src-tauri/resources/mcp/
 
 # IDE
 .vscode/*

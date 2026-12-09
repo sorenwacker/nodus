@@ -8,6 +8,7 @@ mod drawing_capture;
 mod dropped_paths;
 mod import_helpers;
 mod layout_config;
+mod mcp_client;
 mod mcp_server_file;
 mod mcp_websocket;
 mod ontology;
@@ -55,6 +56,9 @@ async fn start_mcp_server(
     state: tauri::State<'_, McpState>,
     app_handle: tauri::AppHandle,
 ) -> Result<u16, String> {
+    // Keeps the client an assistant runs the same version as the app
+    // (PRODUCT_DESIGN.md > MCP Server > Connecting a client)
+    mcp_client::install_for_app(&app_handle);
     mcp_websocket::start_server(Arc::clone(&state.0), app_handle).await
 }
 
@@ -444,6 +448,7 @@ fn main() {
             forget_mcp_trusted_clients,
             send_mcp_response,
             get_mcp_status,
+            mcp_client::mcp_client_setup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

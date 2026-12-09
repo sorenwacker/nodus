@@ -8,6 +8,7 @@
 import { computed, onMounted, inject, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { invoke } from '../../lib/tauri'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 
 const { t, locale } = useI18n()
 
@@ -76,6 +77,7 @@ const MCP_ENABLED_KEY = 'nodus-mcp-enabled'
 
 onMounted(async () => {
   refreshTrustedClients()
+  loadSetup()
   // Sync state with backend
   if (mcpGetStatus && mcpRunning) {
     try {
@@ -108,15 +110,47 @@ async function toggleServer() {
   }
 }
 
-// Generate Claude Desktop config snippet
-const configSnippet = `{
-  "mcpServers": {
-    "nodus": {
-      "command": "npx",
-      "args": ["nodus-mcp-server"]
-    }
+// The setup for this machine: the client ships with the app, and Node is named
+// by its full path because an assistant starts the client with a minimal
+// environment (PRODUCT_DESIGN.md > MCP Server > Connecting a client)
+interface ClientSetup {
+  client_path: string | null
+  node_path: string | null
+}
+const setup = ref<ClientSetup | null>(null)
+
+async function loadSetup() {
+  try {
+    setup.value = await invoke<ClientSetup>('mcp_client_setup')
+  } catch (e) {
+    console.error('[McpSettings] Failed to get the MCP client setup:', e)
   }
-}`
+}
+
+const nodeCommand = computed(() => setup.value?.node_path ?? 'node')
+
+const desktopEntry = computed(() =>
+  JSON.stringify(
+    { mcpServers: { nodus: { command: nodeCommand.value, args: [setup.value?.client_path] } } },
+    null,
+    2
+  )
+)
+
+const codeCommand = computed(() => `claude mcp add nodus -- "${nodeCommand.value}" "${setup.value?.client_path}"`)
+
+const copied = ref<'desktop' | 'code' | null>(null)
+
+async function copy(which: 'desktop' | 'code') {
+  const text = which === 'desktop' ? desktopEntry.value : codeCommand.value
+  try {
+    await writeText(text)
+  } catch {
+    // Outside the app, where the clipboard plugin is absent
+    await navigator.clipboard.writeText(text)
+  }
+  copied.value = which
+}
 </script>
 
 <template>
@@ -152,11 +186,32 @@ const configSnippet = `{
         <span class="status-label">{{ t('mcp.connections') }}:</span>
         <span class="status-value">{{ activeConnections }}</span>
       </div>
+    </div>
 
-      <div class="config-section">
-        <span class="hint">{{ t('mcp.configHint') }}</span>
-        <pre class="config-snippet">{{ configSnippet }}</pre>
-      </div>
+    <div v-if="setup" class="setting-group config-section">
+      <span class="hint app-must-run">{{ t('mcp.appMustRun') }}</span>
+      <span v-if="!setup.client_path" class="hint client-missing">{{ t('mcp.clientMissing') }}</span>
+      <template v-else>
+        <div class="setup-desktop">
+          <div class="setup-heading">
+            <span class="hint">{{ t('mcp.setupDesktop') }}</span>
+            <button class="forget-btn copy-btn" @click="copy('desktop')">
+              {{ copied === 'desktop' ? t('mcp.copied') : t('mcp.copy') }}
+            </button>
+          </div>
+          <pre class="config-snippet">{{ desktopEntry }}</pre>
+        </div>
+        <div class="setup-code">
+          <div class="setup-heading">
+            <span class="hint">{{ t('mcp.setupCode') }}</span>
+            <button class="forget-btn copy-btn" @click="copy('code')">
+              {{ copied === 'code' ? t('mcp.copied') : t('mcp.copy') }}
+            </button>
+          </div>
+          <pre class="config-snippet">{{ codeCommand }}</pre>
+        </div>
+        <span v-if="!setup.node_path" class="hint node-missing">{{ t('mcp.nodeMissing') }}</span>
+      </template>
     </div>
 
     <div class="setting-group">
@@ -333,6 +388,14 @@ code.status-value {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.setup-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
 }
 
 .config-snippet {

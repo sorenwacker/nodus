@@ -5,6 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- The MCP setup in Settings named an npm package that was never published, so no assistant could connect. The MCP client now ships with the app, and Settings shows the setup for Claude Desktop and Claude Code with the full paths on this machine and a copy button (#56)
 - Deleting a drawn edge between two notes whose text links them now shows the wikilink edge it had held back, and undoing the deletion removes it again (#76)
 
 ## [1.7.0] - 2026-12-08

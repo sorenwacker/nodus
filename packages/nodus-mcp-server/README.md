@@ -4,39 +4,28 @@ MCP (Model Context Protocol) server for Nodus. Allows AI tools like Claude Deskt
 
 ## Installation
 
-```bash
-npm install -g nodus-mcp-server
-```
+The client ships with Nodus: each packaged build carries it as one bundled file, and Nodus copies it to `~/.nodus/mcp/nodus-mcp-server.mjs` when it starts the MCP server. It is not published to npm. Running it needs Node.js 18 or later.
 
-Or use directly with npx:
-
-```bash
-npx nodus-mcp-server
-```
+The client connects to the running app over a local WebSocket. Nodus must be open with the MCP server enabled whenever an assistant uses it.
 
 ## Configuration
 
-### Claude Desktop
+Open Nodus, go to **Settings > Integrations** and select **Enable MCP Server**. The panel shows the setup for your machine, with the full paths to Node and to the client filled in:
 
-Add to `~/.config/claude/claude_desktop_config.json` (Linux/macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+- **Claude Desktop:** a JSON entry for its configuration file
+- **Claude Code:** a `claude mcp add` command to run in a terminal
 
-```json
-{
-  "mcpServers": {
-    "nodus": {
-      "command": "npx",
-      "args": ["nodus-mcp-server"]
-    }
-  }
-}
+Both name Node by its absolute path: an assistant starts the client with a minimal environment, in which a Node installed by nvm, fnm or Volta is often not found by name. When the assistant connects for the first time, approve the connection in Nodus.
+
+## Building from source
+
+```bash
+cd packages/nodus-mcp-server
+npm ci
+npm run build    # type-checks and writes dist/index.js
 ```
 
-### Nodus Setup
-
-1. Open Nodus
-2. Go to Settings > MCP Server
-3. Enable "Allow MCP connections"
-4. When Claude Desktop connects, approve the connection in the Nodus popup
+A development build of the app (`make dev`) shows the setup for `dist/index.js`. `npm run build:mcp-client`, run from the repository root, writes the bundled file a packaged build carries.
 
 ## Available Tools
 

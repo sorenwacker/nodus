@@ -57,6 +57,20 @@ See [Typst Math Reference](typst-math-reference.md) for syntax.
 3. Click "Import Vault"
 4. Select your Obsidian vault folder
 
+## Connecting an AI assistant
+
+An AI assistant that supports the Model Context Protocol (MCP), such as Claude Desktop or Claude Code, can read and change your notes. The assistant runs a small client that is installed with Nodus and connects to the running app.
+
+**Prerequisite:** Node.js 18 or later.
+
+1. Open **Settings > Integrations**.
+2. Select **Enable MCP Server**.
+3. Copy the setup for your assistant. For Claude Desktop, add the JSON entry to its configuration file. For Claude Code, run the `claude mcp add` command in a terminal.
+4. Restart the assistant.
+5. When Nodus asks whether to approve the connection, select **Approve**.
+
+The assistant lists the Nodus tools, and Settings > Integrations lists it under **Trusted clients**. Nodus must be open with the server enabled whenever the assistant uses it.
+
 ## Staying up to date
 
 Nodus asks the release server once per launch whether a newer version exists and shows a strip at the bottom of the window when there is one. Nothing is downloaded until you choose to install; choosing to install downloads the update, verifies its signature and restarts the application.
