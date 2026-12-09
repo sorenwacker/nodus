@@ -3,13 +3,14 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import NodePicker from '../../components/NodePicker.vue'
+import LivePreviewEditor from '../../components/LivePreviewEditor.vue'
 import { useNodesStore } from '../../stores/nodes'
 import { useDisplayStore } from '../../stores/display'
 import { splitFrontmatter, joinFrontmatter, upsertFrontmatterField } from '../../lib/contentParser'
 import { extractFrontmatterField } from '../../lib/timelineDates'
 import { openExternal } from '../../lib/tauri'
 import { notifications$ } from '../../composables/useNotifications'
-import { resolveWikilink } from '../../lib/wikilink'
+import { resolveWikilink, wikilinkExists } from '../../lib/wikilink'
 import { useNodeAgent, type NodeAgentContext } from '../composables/agent/useNodeAgent'
 import MarkdownContent from '../../components/MarkdownContent.vue'
 
@@ -43,6 +44,22 @@ const isEditing = ref(false)
 const editContent = ref('')
 const editTitle = ref('')
 const editorRef = ref<HTMLTextAreaElement | null>(null)
+const liveEditorRef = ref<InstanceType<typeof LivePreviewEditor> | null>(null)
+// Live preview unless Settings chooses the source (PRODUCT_DESIGN.md > Live preview editing)
+const livePreview = computed(() => displayStore.livePreviewEnabled)
+
+function linkTargetExists(target: string): boolean {
+  return wikilinkExists(target, { nodes: store.nodes })
+}
+
+// `[[` typed in live preview: the picker opens below the cursor
+function onLiveWikilinkTrigger(at: { top: number; left: number }) {
+  linkPickerPosition.value = {
+    top: Math.max(20, Math.min(at.top + 4, window.innerHeight - 320)),
+    left: Math.max(20, Math.min(at.left, window.innerWidth - 340)),
+  }
+  showLinkPicker.value = true
+}
 
 // AI prompt state
 const nodePrompt = ref('')
@@ -224,7 +241,13 @@ function closeLinkPicker() {
 
 function handleLinkPickerSelect(nodeId: string) {
   const node = store.getNode(nodeId)
-  if (node) onLinkSelect(nodeId, node.title)
+  if (!node) return
+  if (livePreview.value) {
+    liveEditorRef.value?.insertWikilink(node.title)
+    showLinkPicker.value = false
+  } else {
+    onLinkSelect(nodeId, node.title)
+  }
 }
 
 // Handle wikilink click from MarkdownContent component
@@ -404,7 +427,21 @@ function stopNodeAgent() {
 
       <!-- Edit mode -->
       <div v-if="isEditing" class="editor-wrapper">
+        <LivePreviewEditor
+          v-if="livePreview"
+          ref="liveEditorRef"
+          v-model="editContent"
+          class="preview-editor live-panel-editor"
+          :wikilink-exists="linkTargetExists"
+          :spellcheck="spellcheckEnabled"
+          @wikilink-trigger="onLiveWikilinkTrigger"
+          @wikilink-cancel="closeLinkPicker"
+          @open-wikilink="handleWikilinkClick"
+          @open-url="openExternal"
+          @keydown="onEditorKeydown"
+        />
         <textarea
+          v-else
           ref="editorRef"
           v-model="editContent"
           class="preview-editor"
@@ -483,6 +520,12 @@ function stopNodeAgent() {
   color: var(--text-main);
   resize: none;
   overflow-y: auto;
+}
+
+/* Live preview scrolls in its own scroller and pads its own content */
+.preview-editor.live-panel-editor {
+  padding: 0;
+  overflow: hidden;
 }
 
 .preview-editor:focus {

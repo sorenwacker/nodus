@@ -1,14 +1,14 @@
 /**
- * The open card editor, whichever kind it is: live preview or a textarea
- * (PRODUCT_DESIGN.md > Live preview editing, rollout step 2).
+ * An open note editor, whichever kind it is: live preview or a textarea
+ * (PRODUCT_DESIGN.md > Live preview editing).
  *
- * The canvas focuses the editor, selects search matches in it and scrolls it.
- * Each of those reached for a textarea; they go through this instead, so they
- * work for both.
+ * The canvas and the reader focus the editor, select search matches in it and
+ * scroll it. Each of those reached for a textarea; they go through this
+ * instead, so they work for both.
  */
 import { EditorView } from '@codemirror/view'
 
-export interface CardEditor {
+export interface NoteEditor {
   focus(): void
   /** Focus with the cursor after the last character */
   focusEnd(): void
@@ -16,7 +16,7 @@ export interface CardEditor {
   select(from: number, to: number): void
 }
 
-function liveEditor(view: EditorView): CardEditor {
+function liveEditor(view: EditorView): NoteEditor {
   return {
     focus: () => view.focus(),
     focusEnd() {
@@ -30,7 +30,7 @@ function liveEditor(view: EditorView): CardEditor {
   }
 }
 
-function textareaEditor(textarea: HTMLTextAreaElement): CardEditor {
+function textareaEditor(textarea: HTMLTextAreaElement): NoteEditor {
   return {
     focus: () => textarea.focus(),
     focusEnd() {
@@ -47,9 +47,9 @@ function textareaEditor(textarea: HTMLTextAreaElement): CardEditor {
   }
 }
 
-/** The card editor within `root`, or null when no card is being edited */
-export function cardEditorIn(root: ParentNode): CardEditor | null {
-  const element = root.querySelector('.inline-editor')
+/** The editor matching `selector` within `root`, or null when none is open */
+export function noteEditorIn(root: ParentNode, selector = '.inline-editor'): NoteEditor | null {
+  const element = root.querySelector(selector)
   if (!element) return null
   if (element instanceof HTMLTextAreaElement) return textareaEditor(element)
   const dom = element.querySelector<HTMLElement>('.cm-editor')

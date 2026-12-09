@@ -336,8 +336,7 @@
 
 /* Live preview in a card: rendered text, scrolled by the editor's own
    scroller (PRODUCT_DESIGN.md > Live preview editing) */
-.inline-editor.live-card-editor {
-  font-family: inherit;
+.inline-editor.live-note-editor {
   padding: 0;
   overflow: hidden;
 }

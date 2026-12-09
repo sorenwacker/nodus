@@ -82,7 +82,7 @@ function clickHandling(handlers: LivePreviewHandlers): Extension {
 const theme = EditorView.theme({
   '&': { height: '100%' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'inherit', lineHeight: '1.6' },
+  '.cm-scroller': { fontFamily: 'var(--font-ui)', lineHeight: '1.6' },
   '.cm-content': { padding: '16px 24px', caretColor: 'var(--text-main)' },
   '.cm-lp-h1': { fontSize: '1.8em', fontWeight: '700' },
   '.cm-lp-h2': { fontSize: '1.5em', fontWeight: '700' },

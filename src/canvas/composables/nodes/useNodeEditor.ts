@@ -3,7 +3,7 @@
  * Manages inline editing of node content and titles with autosave
  */
 import { ref, watch, nextTick } from 'vue'
-import { cardEditorIn } from '../../utils/cardEditor'
+import { noteEditorIn } from '../../../lib/noteEditor'
 import { splitFrontmatter, joinFrontmatter } from '../../../lib/contentParser'
 import type { Node } from '../../../types'
 
@@ -153,7 +153,7 @@ export function useNodeEditor(options: UseNodeEditorOptions) {
     // Focus the textarea after Vue updates the DOM (but not if editing title)
     setTimeout(() => {
       if (editingTitleId.value) return // Don't steal focus from title editor
-      cardEditorIn(document)?.focusEnd()
+      noteEditorIn(document)?.focusEnd()
     }, 10)
   }
 
@@ -251,7 +251,7 @@ export function useNodeEditor(options: UseNodeEditorOptions) {
     window.getSelection()?.removeAllRanges()
     // Refocus the textarea if in edit mode
     if (editingNodeId.value) {
-      setTimeout(() => cardEditorIn(document)?.focus(), 10)
+      setTimeout(() => noteEditorIn(document)?.focus(), 10)
     }
   }
 
@@ -317,7 +317,7 @@ export function useNodeEditor(options: UseNodeEditorOptions) {
 
     if (editingNodeId.value) {
       // Edit mode: select the match in the editor and scroll to it
-      cardEditorIn(document)?.select(pos, pos + len)
+      noteEditorIn(document)?.select(pos, pos + len)
     } else if (searchNodeId.value) {
       // View mode: use browser's native find to highlight in rendered content
       const nodeCard = document.querySelector(`[data-node-id="${searchNodeId.value}"]`)

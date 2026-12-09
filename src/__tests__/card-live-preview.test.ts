@@ -7,8 +7,8 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { EditorView } from '@codemirror/view'
-import CardTextEditor from '../canvas/components/CardTextEditor.vue'
-import { cardEditorIn, scrollContainerOf } from '../canvas/utils/cardEditor'
+import NoteTextEditor from '../components/NoteTextEditor.vue'
+import { noteEditorIn, scrollContainerOf } from '../lib/noteEditor'
 
 beforeAll(() => {
   const empty = () => ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] })
@@ -17,8 +17,9 @@ beforeAll(() => {
 })
 
 function card(text: string) {
-  return mount(CardTextEditor, {
+  return mount(NoteTextEditor, {
     props: { modelValue: text, spellcheckEnabled: false, placeholder: '' },
+    attrs: { class: 'inline-editor' },
     attachTo: document.body,
     global: { plugins: [createPinia()] },
   })
@@ -82,7 +83,7 @@ describe('reaching the card editor', () => {
 
   it('puts the cursor at the end and selects a range in live preview', () => {
     const wrapper = card('hello world')
-    const editor = cardEditorIn(document)!
+    const editor = noteEditorIn(document)!
     const view = viewIn(wrapper.element)
     editor.focusEnd()
     expect(view.state.selection.main.head).toBe(11)
@@ -95,7 +96,7 @@ describe('reaching the card editor', () => {
     localStorage.setItem('nodus_live_preview', 'false')
     const wrapper = card('hello world')
     const textarea = wrapper.find('textarea').element as HTMLTextAreaElement
-    const editor = cardEditorIn(document)!
+    const editor = noteEditorIn(document)!
     editor.focusEnd()
     expect(textarea.selectionStart).toBe(11)
     editor.select(0, 5)
