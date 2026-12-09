@@ -11,6 +11,11 @@ import { generateShortId } from '../lib/ids'
 import type { Edge, CreateEdgeInput, EntityLinkType } from '../types'
 import { ENTITY_LINK_TYPES } from '../types'
 
+/** Whether an edge joins two nodes, in either direction */
+function joins(edge: Edge, a: string, b: string): boolean {
+  return (edge.source_node_id === a && edge.target_node_id === b) || (edge.source_node_id === b && edge.target_node_id === a)
+}
+
 export const useEdgesStore = defineStore('edges', () => {
   const edges = ref<Edge[]>([])
   const loading = ref(false)
@@ -156,26 +161,38 @@ export const useEdgesStore = defineStore('edges', () => {
   }
 
   /**
-   * Delete an edge
+   * Delete an edge. A drawn edge may have held back a wikilink between its
+   * nodes; the backend gives that link its edge, and it is shown here
+   * (PRODUCT_DESIGN.md > Deleting an edge that held back a wikilink).
    */
   async function deleteEdge(id: string): Promise<void> {
+    const deleted = edges.value.find((e) => e.id === id)
+    let released: Edge[] = []
     try {
-      await invoke('delete_edge', { id })
+      released = (await invoke<Edge[] | null>('delete_edge', { id })) ?? []
     } catch (e) {
       storeLogger.error('Failed to delete edge:', e)
     }
-    edges.value = edges.value.filter((e) => e.id !== id)
+    let kept = edges.value.filter((e) => e.id !== id)
+    if (deleted && released.length > 0) {
+      // The backend may have merged the pair's wikilink edges into one
+      kept = kept.filter((e) => !(e.link_type === 'wikilink' && joins(e, deleted.source_node_id, deleted.target_node_id)))
+    }
+    edges.value = [...kept, ...released]
   }
 
   /**
-   * Restore a deleted edge (for undo)
+   * Restore a deleted edge (for undo). A drawn edge holds back the wikilinks
+   * between its nodes again, so the backend removes their edges.
    */
   async function restoreEdge(edge: Edge): Promise<void> {
+    let heldBack: string[] = []
     try {
-      await invoke('restore_edge', { edge })
+      heldBack = (await invoke<string[] | null>('restore_edge', { edge })) ?? []
     } catch (e) {
       storeLogger.error('Failed to restore edge:', e)
     }
+    if (heldBack.length > 0) edges.value = edges.value.filter((e) => !heldBack.includes(e.id))
     // Add back to local state if not already present
     if (!edges.value.find((e) => e.id === edge.id)) {
       edges.value.push(edge)

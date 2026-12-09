@@ -2439,6 +2439,13 @@ The web view of the packaged application connects only to the hosts its content 
 - Deleting a directed one removes it from the source only, as before.
 - Removing the wikilink is an edit like any other. It is recorded as an undo step and saved through the store, so the node's checksum stays current and the watcher does not read the file back as an outside change.
 
+### Deleting an edge that held back a wikilink
+
+**Required behavior:** A wikilink gets no edge of its own when its two nodes are already connected by another edge, so a pair is never joined twice. Deleting that other edge left the pair unconnected although the text still linked them, until the source's text next changed. Converting drawn edges to wikilinks - write the link, then delete the edge - disconnected the graph without a message.
+
+- Deleting an edge that is not a wikilink edge syncs the wikilinks of both its nodes, so a link it held back gets its edge at once. This holds for every way an edge is deleted: on the canvas and through the MCP tools `delete_edge`, `batch_delete_edges` and `delete_edges_for_node`.
+- Undoing the deletion restores the edge and removes the wikilink edge the deletion brought back, since the restored edge holds it back again.
+
 ### Agent log contents
 
 **Required behavior:** The log is where the user looks to see what the agent actually did, so every tool call appears there: its name, a short summary of its arguments, and whether it succeeded. Recording tool calls only in the chat transcript left the log showing prompts and warnings but never the actions between them.
