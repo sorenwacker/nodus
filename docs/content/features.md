@@ -69,11 +69,12 @@ YAML frontmatter at the top of a note (Open Knowledge Format metadata) is treate
 - Bulk operations on selection
 
 ### Fullscreen Editor
-Open any node in a fullscreen split-view editor for focused writing:
+Open any node in a fullscreen editor for focused writing:
 
 - **Trigger**: Cmd+Click (Mac) or Ctrl+Click (Windows/Linux) on any node
 - **Fills the window**: The view covers the whole application window, edge to edge. The canvas, toolbar and panels are hidden until it is closed; it is not a dialog over the canvas, and there is no area outside it to click to close it
-- **Split view**: Markdown editor on left, live preview on right
+- **Live preview**: the note is edited where it is read. Markdown is shown rendered - headings, emphasis, links, wikilinks, tags, lists and task lists, quotes, tables, Typst math, Mermaid diagrams and images - and a line shows its syntax while the cursor is on it; a rendered block shows its source while the cursor is inside it. A task's checkbox ticks with a click. Cmd/Ctrl-click follows a link. The text is saved exactly as typed, so a file changes only where it was edited (PRODUCT_DESIGN.md > Live preview editing)
+- **Source mode**: the Source button switches to the Markdown source beside a rendered preview, and Live Preview switches back. Settings > Appearance > "Open notes in live preview" chooses which one the editor opens in
 - **Auto-save**: Changes save automatically with 500ms debounce
 - **Keyboard shortcuts**:
   - `Escape` - Save and close

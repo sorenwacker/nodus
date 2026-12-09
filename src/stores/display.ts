@@ -17,6 +17,7 @@ export const useDisplayStore = defineStore('display', () => {
   const magnifierEnabled = ref(uiStorage.getMagnifierEnabled())
   const fontScale = ref(uiStorage.getFontScale())
   const spellcheckEnabled = ref(uiStorage.getSpellcheckEnabled())
+  const livePreviewEnabled = ref(uiStorage.getLivePreviewEnabled())
   const hoverTooltipEnabled = ref(uiStorage.getHoverTooltipEnabled())
   // Agent panel fold state: shared so the toolbar and the canvas agree
   const agentPanelCollapsed = ref(uiStorage.getAgentPanelCollapsed())
@@ -37,6 +38,7 @@ export const useDisplayStore = defineStore('display', () => {
     magnifierEnabled.value = uiStorage.getMagnifierEnabled()
     fontScale.value = uiStorage.getFontScale()
     spellcheckEnabled.value = uiStorage.getSpellcheckEnabled()
+    livePreviewEnabled.value = uiStorage.getLivePreviewEnabled()
     hoverTooltipEnabled.value = uiStorage.getHoverTooltipEnabled()
     agentPanelCollapsed.value = uiStorage.getAgentPanelCollapsed()
   }
@@ -92,6 +94,7 @@ export const useDisplayStore = defineStore('display', () => {
     magnifierEnabled,
     fontScale,
     spellcheckEnabled,
+    livePreviewEnabled,
     hoverTooltipEnabled,
     agentPanelCollapsed,
     // Actions

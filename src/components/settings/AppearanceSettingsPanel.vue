@@ -28,6 +28,9 @@ const fontScale = ref(uiStorage.getFontScale())
 // Spellcheck
 const spellcheckEnabled = ref(uiStorage.getSpellcheckEnabled())
 
+// Which editor notes open in
+const livePreviewEnabled = ref(uiStorage.getLivePreviewEnabled())
+
 // Hover tooltip
 const hoverTooltipEnabled = ref(uiStorage.getHoverTooltipEnabled())
 
@@ -66,6 +69,11 @@ function saveSpellcheckSetting() {
   window.dispatchEvent(new CustomEvent('nodus-display-settings-change'))
 }
 
+function saveLivePreviewSetting() {
+  uiStorage.setLivePreviewEnabled(livePreviewEnabled.value)
+  window.dispatchEvent(new CustomEvent('nodus-display-settings-change'))
+}
+
 function saveHoverTooltipSetting() {
   uiStorage.setHoverTooltipEnabled(hoverTooltipEnabled.value)
   window.dispatchEvent(new CustomEvent('nodus-display-settings-change'))
@@ -79,6 +87,7 @@ watch(lodThreshold, saveDisplaySettings)
 watch(lodEdgeThreshold, saveDisplaySettings)
 watch(spellcheckEnabled, saveSpellcheckSetting)
 watch(hoverTooltipEnabled, saveHoverTooltipSetting)
+watch(livePreviewEnabled, saveLivePreviewSetting)
 
 // Delete custom theme
 async function deleteCustomTheme(id: string) {
@@ -90,6 +99,7 @@ async function deleteCustomTheme(id: string) {
 function resetDisplayDefaults() {
   fontScale.value = 1.0
   spellcheckEnabled.value = false
+  livePreviewEnabled.value = true
   hoverTooltipEnabled.value = true
   semanticZoomThreshold.value = 0.5
   edgeLabelZoomThreshold.value = 0.5
@@ -97,6 +107,7 @@ function resetDisplayDefaults() {
   lodEdgeThreshold.value = LOD_EDGE_THRESHOLD_DEFAULT
   saveFontScale()
   saveSpellcheckSetting()
+  saveLivePreviewSetting()
   saveHoverTooltipSetting()
   saveDisplaySettings()
 }
@@ -158,6 +169,15 @@ function resetDisplayDefaults() {
         {{ t('settings.display.spellcheck') }}
       </label>
       <span class="hint">{{ t('settings.display.spellcheckHint') }}</span>
+    </div>
+
+    <!-- Editor -->
+    <div class="setting-group">
+      <label class="checkbox-label">
+        <input v-model="livePreviewEnabled" type="checkbox" class="live-preview-setting" />
+        {{ t('settings.display.livePreview') }}
+      </label>
+      <span class="hint">{{ t('settings.display.livePreviewHint') }}</span>
     </div>
 
     <!-- Hover Tooltip -->

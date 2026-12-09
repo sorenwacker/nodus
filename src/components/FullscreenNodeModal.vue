@@ -12,14 +12,14 @@ import {
 } from '../lib/contentParser'
 import { extractFrontmatterField } from '../lib/timelineDates'
 import { openExternal } from '../lib/tauri'
-import Icon from './Icon.vue'
 import {
   renderMarkdown,
   renderPendingContent,
 } from '../services/MarkdownRenderService'
-import { COMMENT_STYLES } from '../types'
-import { parseCommentMeta, isComment } from '../composables/useCommentMeta'
+import { isComment } from '../composables/useCommentMeta'
 import NodePicker from './NodePicker.vue'
+import LivePreviewEditor from './LivePreviewEditor.vue'
+import AnchoredCommentList from './AnchoredCommentList.vue'
 import NodeHistoryPanel from './NodeHistoryPanel.vue'
 import type { NodeVersion } from '../types'
 
@@ -45,6 +45,7 @@ const { spellcheckEnabled } = storeToRefs(displayStore)
 const editTitle = ref('')
 const editContent = ref('')
 const editorRef = ref<HTMLTextAreaElement | null>(null)
+const liveEditorRef = ref<InstanceType<typeof LivePreviewEditor> | null>(null)
 const previewRef = ref<HTMLDivElement | null>(null)
 
 // Scroll sync state
@@ -59,8 +60,14 @@ const wikilinkStart = ref(-1)
 // Track if we have unsaved changes
 const hasUnsavedChanges = ref(false)
 
-// Reading mode (hide editor, show only preview) - default to reading mode
-const readingMode = ref(true)
+// Live preview, or the Markdown source beside a preview. Each opening starts
+// in the mode Settings chooses (PRODUCT_DESIGN.md > Live preview editing)
+const livePreview = ref(displayStore.livePreviewEnabled)
+
+function focusEditor() {
+  if (livePreview.value) liveEditorRef.value?.focus()
+  else editorRef.value?.focus()
+}
 
 // Earlier versions in place of the preview (PRODUCT_DESIGN.md > Node history)
 const showHistory = ref(false)
@@ -139,9 +146,10 @@ watch(() => props.visible, async (visible) => {
     showLinkPicker.value = false
     showHistory.value = false
   } else {
+    livePreview.value = displayStore.livePreviewEnabled
     // Focus editor when modal opens
     await nextTick()
-    editorRef.value?.focus()
+    focusEditor()
     // Render pending math and mermaid (with proper timing)
     await triggerRender()
   }
@@ -175,13 +183,9 @@ const anchoredComments = computed(() => {
   )
 })
 
-function renderedCommentHtml(node: { markdown_content?: string | null }): string {
-  return renderMarkdown(node.markdown_content || '', { wikilinkExists })
-}
-
-// Live preview - render markdown using unified service
+// The source mode's preview; live preview draws the text itself
 const renderedContent = computed(() => {
-  if (!editContent.value) return ''
+  if (livePreview.value || !editContent.value) return ''
   return renderMarkdown(editContent.value, { wikilinkExists })
 })
 
@@ -315,6 +319,24 @@ function onContentInput() {
   }
 }
 
+// Typing in live preview; an identical value is the editor echoing a text set here
+function onLiveInput(value: string) {
+  if (value === editContent.value) return
+  editContent.value = value
+  scheduleSave()
+}
+
+// `[[` typed in live preview: the picker opens below the cursor
+function onLiveWikilinkTrigger(at: { top: number; left: number }) {
+  const pickerWidth = 260
+  const pickerHeight = 300
+  linkPickerPosition.value = {
+    top: Math.max(20, Math.min(at.top + 4, window.innerHeight - pickerHeight - 20)),
+    left: Math.max(20, Math.min(at.left, window.innerWidth - pickerWidth - 20)),
+  }
+  showLinkPicker.value = true
+}
+
 // Handle node selection from picker
 function onLinkSelect(_nodeId: string, nodeTitle: string) {
   if (wikilinkStart.value >= 0 && editorRef.value) {
@@ -341,7 +363,13 @@ function closeLinkPicker() {
 
 function handleLinkPickerSelect(selectedNodeId: string) {
   const selectedNode = store.getNode(selectedNodeId)
-  if (selectedNode) onLinkSelect(selectedNodeId, selectedNode.title)
+  if (!selectedNode) return
+  if (livePreview.value) {
+    liveEditorRef.value?.insertWikilink(selectedNode.title)
+    showLinkPicker.value = false
+  } else {
+    onLinkSelect(selectedNodeId, selectedNode.title)
+  }
 }
 
 // Keyboard handler
@@ -496,7 +524,7 @@ onUnmounted(() => {
               :autocorrect="spellcheckEnabled ? 'on' : 'off'"
               :autocapitalize="spellcheckEnabled ? 'sentences' : 'off'"
               @input="onTitleInput"
-              @keydown.enter.prevent="editorRef?.focus()"
+              @keydown.enter.prevent="focusEditor()"
             />
             <div class="fullscreen-header-actions">
               <input
@@ -520,10 +548,27 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <!-- Split view: Editor + Preview -->
-          <div class="fullscreen-modal-body" :class="{ 'reading-mode': readingMode }">
+          <!-- Live preview, or the source beside its preview -->
+          <div class="fullscreen-modal-body" :class="{ 'live-mode': livePreview }">
+            <div v-if="livePreview" class="live-pane">
+              <LivePreviewEditor
+                ref="liveEditorRef"
+                class="live-editor"
+                :model-value="editContent"
+                :wikilink-exists="wikilinkExists"
+                :spellcheck="spellcheckEnabled"
+                :placeholder="t('fullscreen.contentPlaceholder')"
+                @update:model-value="onLiveInput"
+                @wikilink-trigger="onLiveWikilinkTrigger"
+                @wikilink-cancel="closeLinkPicker"
+                @open-wikilink="target => emit('navigate-to-node', target)"
+                @open-url="openExternal"
+              />
+              <AnchoredCommentList :comments="anchoredComments" :wikilink-exists="wikilinkExists" />
+            </div>
+
             <!-- Editor pane -->
-            <div v-if="!readingMode" class="editor-pane">
+            <div v-else class="editor-pane">
               <div class="pane-header">{{ t('fullscreen.editor') }}</div>
               <textarea
                 ref="editorRef"
@@ -536,21 +581,21 @@ onUnmounted(() => {
                 @input="onContentInput"
                 @scroll="onEditorScroll"
               ></textarea>
-
-              <!-- Wikilink picker -->
-              <NodePicker
-                v-if="showLinkPicker"
-                class="wikilink-picker"
-                :style="{ position: 'fixed', top: linkPickerPosition.top + 'px', left: linkPickerPosition.left + 'px' }"
-                :exclude-node-ids="nodeId ? [nodeId] : []"
-                :allow-create="false"
-                :show-search="true"
-                @select="handleLinkPickerSelect"
-                @close="closeLinkPicker"
-              />
             </div>
 
-            <!-- Earlier versions, in place of the preview -->
+            <!-- Wikilink picker -->
+            <NodePicker
+              v-if="showLinkPicker"
+              class="wikilink-picker"
+              :style="{ position: 'fixed', top: linkPickerPosition.top + 'px', left: linkPickerPosition.left + 'px' }"
+              :exclude-node-ids="nodeId ? [nodeId] : []"
+              :allow-create="false"
+              :show-search="true"
+              @select="handleLinkPickerSelect"
+              @close="closeLinkPicker"
+            />
+
+            <!-- Earlier versions, beside the text -->
             <NodeHistoryPanel
               v-if="showHistory && nodeId"
               :node-id="nodeId"
@@ -560,7 +605,7 @@ onUnmounted(() => {
             />
 
             <!-- Preview pane -->
-            <div v-else class="preview-pane">
+            <div v-else-if="!livePreview" class="preview-pane">
               <div class="pane-header">{{ t('fullscreen.preview') }}</div>
               <!-- Safe: renderMarkdown returns sanitizeHtml() output, so this
                    markup has already been through DOMPurify -->
@@ -572,19 +617,8 @@ onUnmounted(() => {
                 @click="handlePreviewClick"
                 v-html="renderedContent"
               ></div>
-              <!-- Comments written against this text, resolved from its
-                   wikilink anchors (PRODUCT_DESIGN.md > Anchored nodes) -->
-              <aside
-                v-for="comment in anchoredComments"
-                :key="comment.id"
-                class="fullscreen-comment"
-                :style="{ '--comment-color': COMMENT_STYLES[parseCommentMeta(comment.markdown_content).meta.type].color }"
-              >
-                <Icon :name="COMMENT_STYLES[parseCommentMeta(comment.markdown_content).meta.type].icon" :size="14" />
-                <!-- eslint-disable-next-line vue/no-v-html -->
-                <div class="fullscreen-comment-text" v-html="renderedCommentHtml(comment)"></div>
-              </aside>
               <!-- eslint-enable vue/no-v-html -->
+              <AnchoredCommentList :comments="anchoredComments" :wikilink-exists="wikilinkExists" />
             </div>
           </div>
 
@@ -596,10 +630,10 @@ onUnmounted(() => {
               </button>
               <button
                 class="fullscreen-btn-secondary mode-toggle"
-                :class="{ active: readingMode }"
-                @click="readingMode = !readingMode"
+                :class="{ active: !livePreview }"
+                @click="livePreview = !livePreview"
               >
-                {{ readingMode ? t('fullscreen.editMode') : t('fullscreen.readingMode') }}
+                {{ livePreview ? t('fullscreen.sourceMode') : t('fullscreen.livePreview') }}
               </button>
               <button
                 class="fullscreen-btn-secondary history-toggle"
@@ -765,22 +799,6 @@ onUnmounted(() => {
   font-size: calc(12px * var(--font-scale, 1));
 }
 
-.fullscreen-comment {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin: 12px 24px;
-  padding: 10px 12px;
-  border-left: 3px solid var(--comment-color, var(--border-default));
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--comment-color, transparent) 10%, transparent);
-  font-size: calc(13px * var(--font-scale, 1));
-}
-
-.fullscreen-comment-text {
-  min-width: 0;
-}
-
 /* Mermaid diagram text visibility */
 .fullscreen-preview :deep(.mermaid) svg text,
 .fullscreen-preview :deep(.mermaid) svg .nodeLabel,
@@ -806,15 +824,21 @@ onUnmounted(() => {
   height: auto;
 }
 
-/* Reading mode */
-.fullscreen-modal-body.reading-mode .preview-pane {
-  max-width: 800px;
-  margin: 0 auto;
-  border-right: none;
+/* Live preview: one column at a reading width */
+.live-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.fullscreen-modal-body.reading-mode .fullscreen-preview {
-  padding: 24px 48px;
+.live-editor {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
   font-size: calc(16px * var(--font-scale, 1));
 }
 
