@@ -1,19 +1,21 @@
 <script setup lang="ts">
 /**
- * The text of a card being edited on the canvas: live preview, or the
- * Markdown source when Settings chooses it (PRODUCT_DESIGN.md > Live preview
- * editing, rollout step 2).
+ * A note's text being edited in place - in a card on the canvas or a section
+ * of the reader: live preview, or the Markdown source when Settings chooses it
+ * (PRODUCT_DESIGN.md > Live preview editing).
  */
 import { computed } from 'vue'
-import { useDisplayStore } from '../../stores/display'
-import { useNodesStore } from '../../stores/nodes'
-import { wikilinkExists } from '../../lib/wikilink'
-import LivePreviewEditor from '../../components/LivePreviewEditor.vue'
+import { useDisplayStore } from '../stores/display'
+import { useNodesStore } from '../stores/nodes'
+import { wikilinkExists } from '../lib/wikilink'
+import { joinFrontmatter, splitFrontmatter } from '../lib/contentParser'
+import LivePreviewEditor from './LivePreviewEditor.vue'
 
-defineProps<{
+const props = defineProps<{
   modelValue: string
-  spellcheckEnabled: boolean
-  placeholder: string
+  /** Off unless set, as in the reader, which never checked spelling */
+  spellcheckEnabled?: boolean
+  placeholder?: string
 }>()
 
 const emit = defineEmits<{
@@ -28,6 +30,14 @@ const emit = defineEmits<{
 const display = useDisplayStore()
 const store = useNodesStore()
 const live = computed(() => display.livePreviewEnabled)
+
+// The frontmatter is kept out of the editor and put back unchanged on every
+// edit; a caller that already split it off passes a body without one
+const parts = computed(() => splitFrontmatter(props.modelValue))
+
+function onInput(body: string) {
+  emit('update:modelValue', joinFrontmatter(parts.value.frontmatter, body))
+}
 
 function exists(target: string): boolean {
   return wikilinkExists(target, { nodes: store.filteredNodes })
@@ -48,12 +58,12 @@ function onClick(event: MouseEvent) {
 <template>
   <LivePreviewEditor
     v-if="live"
-    class="inline-editor live-card-editor"
-    :model-value="modelValue"
+    class="live-note-editor"
+    :model-value="parts.body"
     :wikilink-exists="exists"
-    :spellcheck="spellcheckEnabled"
+    :spellcheck="!!spellcheckEnabled"
     :placeholder="placeholder"
-    @update:model-value="emit('update:modelValue', $event)"
+    @update:model-value="onInput"
     @focusout="onFocusOut"
     @keydown="emit('keydown', $event)"
     @click="onClick"
@@ -62,13 +72,12 @@ function onClick(event: MouseEvent) {
   />
   <textarea
     v-else
-    :value="modelValue"
-    class="inline-editor"
+    :value="parts.body"
     :placeholder="placeholder"
-    :spellcheck="spellcheckEnabled"
+    :spellcheck="!!spellcheckEnabled"
     :autocorrect="spellcheckEnabled ? 'on' : 'off'"
     :autocapitalize="spellcheckEnabled ? 'sentences' : 'off'"
-    @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
+    @input="onInput(($event.target as HTMLTextAreaElement).value)"
     @pointerdown.stop
     @pointerup.stop
     @blur="emit('save', $event)"
@@ -77,17 +86,17 @@ function onClick(event: MouseEvent) {
 </template>
 
 <style scoped>
-.live-card-editor {
+.live-note-editor {
   flex: 1;
   min-height: 0;
   cursor: text;
 }
 
-.live-card-editor :deep(.cm-content) {
+.live-note-editor :deep(.cm-content) {
   padding: 8px 12px;
 }
 
-.live-card-editor :deep(.cm-editor) {
+.live-note-editor :deep(.cm-editor) {
   font-size: inherit;
 }
 </style>

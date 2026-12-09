@@ -6,7 +6,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EntityBadge from '../../components/EntityBadge.vue'
-import CardTextEditor from './CardTextEditor.vue'
+import NoteTextEditor from '../../components/NoteTextEditor.vue'
 import { useNodesStore } from '../../stores/nodes'
 import { upsertFrontmatterField } from '../../lib/contentParser'
 import type { Node as EntityNode, EntityNodeType } from '../../types'
@@ -297,8 +297,9 @@ async function saveDate() {
     </div>
 
     <!-- Editing mode (disabled when collapsed) -->
-    <CardTextEditor
+    <NoteTextEditor
       v-if="isEditing && !isCollapsed"
+      class="inline-editor"
       :model-value="editContent"
       :spellcheck-enabled="!!spellcheckEnabled"
       :placeholder="t('canvas.node.writePlaceholder')"

@@ -9,7 +9,7 @@
  */
 
 import { ref, onMounted, onUnmounted, type Ref } from 'vue'
-import { scrollContainerOf } from '../../utils/cardEditor'
+import { scrollContainerOf } from '../../../lib/noteEditor'
 import { canvasStorage } from '../../../lib/storage'
 import { ZOOM_LIMITS } from '../../constants'
 

@@ -46,6 +46,7 @@ function savesFor(nodeId: string): string[] {
 
 describe('switching the preview panel to another node', () => {
   beforeEach(() => {
+    localStorage.clear()
     wrapper = mountOn(NODE_A)
   })
 
@@ -84,6 +85,10 @@ describe('switching the preview panel to another node', () => {
   })
 
   it('does not reopen a link picker from the previous node when editing the new one', async () => {
+    // Source mode, whose textarea is typed into here; live preview resets the
+    // same picker state
+    localStorage.setItem('nodus_live_preview', 'false')
+    wrapper = mountOn(NODE_A)
     await wrapper.find('h3').trigger('dblclick')
     const textarea = wrapper.find('textarea')
     expect(textarea.exists(), 'precondition: editing A').toBe(true)

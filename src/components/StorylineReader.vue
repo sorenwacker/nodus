@@ -23,9 +23,10 @@ import { useStorylineReaderContent } from '../composables/useStorylineReaderCont
 import { useStorylineReaderComments } from '../composables/useStorylineReaderComments'
 import { isComment } from '../composables/useCommentMeta'
 import { useStorylineReaderEntities } from '../composables/useStorylineReaderEntities'
-import type { Node, Storyline, CommentType } from '../types'
-import { COMMENT_STYLES } from '../types'
+import { COMMENT_STYLES, type Node, type Storyline, type CommentType } from '../types'
 import { doubleClickEditsSection } from '../lib/readerEditGesture'
+import { noteEditorIn } from '../lib/noteEditor'
+import NoteTextEditor from './NoteTextEditor.vue'
 
 const { t } = useI18n()
 
@@ -110,7 +111,7 @@ async function startSectionEdit(node: Node) {
   editingText.value = node.markdown_content || ''
   editingSectionId.value = node.id
   await nextTick()
-  document.querySelector<HTMLTextAreaElement>('.section-editor')?.focus()
+  noteEditorIn(document, '.section-editor')?.focus()
 }
 
 async function saveSectionEdit() {
@@ -526,14 +527,13 @@ watch(() => [props.storylineId, props.singleNodeId], loadStoryline)
                   <h2 class="section-title" :title="t('storyline.editHint')" @dblclick="startSectionEdit(node)">{{ node.title }}</h2>
                 </header>
                 <!-- eslint-disable vue/no-v-html -- content is sanitized by the render service -->
-                <textarea
+                <NoteTextEditor
                   v-if="editingSectionId === node.id"
                   v-model="editingText"
                   class="section-editor"
-                  :spellcheck="false"
-                  @blur="saveSectionEdit"
+                  @save="saveSectionEdit"
                   @keydown="onEditorKeydown"
-                ></textarea>
+                />
                 <template v-else>
                   <div
                     class="section-content"
