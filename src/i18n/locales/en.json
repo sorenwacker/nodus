@@ -468,7 +468,8 @@
     "searchPlaceholder": "Search nodes...",
     "noMatchingNodes": "No matching nodes",
     "noAvailableNodes": "No available nodes",
-    "create": "Create"
+    "create": "Create",
+    "createTitled": "Create \"{title}\""
   },
   "nodePanel": {
     "closePanel": "Close panel",

@@ -48,7 +48,7 @@ async function open(nodeId: string) {
   const FullscreenNodeModal = (await import('../components/FullscreenNodeModal.vue')).default
   wrapper = mount(FullscreenNodeModal, {
     props: { visible: true, nodeId },
-    global: { plugins: [i18n, createPinia()], stubs: { NodePicker: true } },
+    global: { plugins: [i18n, createPinia()] },
   })
   await nextTick()
   return wrapper
@@ -115,17 +115,17 @@ describe('the fullscreen editor', () => {
     expect(modal.emitted('navigate-to-node')![0]).toEqual(['Beta'])
   })
 
-  it('offers the node picker on [[ and writes the chosen link', async () => {
+  it('links while typing: the typing stays in the note and Enter writes the link', async () => {
     nodes.set('b', { id: 'b', title: 'Beta', markdown_content: '' })
     nodes.set('a', { id: 'a', title: 'Alpha', markdown_content: 'See ' })
     await open('a')
     const view = editorView()
-    view.dispatch({ changes: { from: 4, insert: '[[' }, selection: { anchor: 6 }, userEvent: 'input.type' })
+    view.dispatch({ changes: { from: 4, insert: '[[Be' }, selection: { anchor: 8 }, userEvent: 'input.type' })
     await nextTick()
-    const picker = wrapper!.findComponent({ name: 'NodePicker' })
-    expect(picker.exists()).toBe(true)
-    picker.vm.$emit('select', 'b')
+    expect(inBody('.wikilink-suggest li.highlighted')?.textContent?.trim()).toBe('Beta')
+    view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await nextTick()
     expect(view.state.doc.toString()).toBe('See [[Beta]]')
+    expect(wrapper!.emitted('close')).toBeUndefined()
   })
 })

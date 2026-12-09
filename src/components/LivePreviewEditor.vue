@@ -7,7 +7,7 @@
  * file changes only where the user changed it.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Compartment, EditorState, Transaction } from '@codemirror/state'
+import { Compartment, EditorState, Prec, Transaction } from '@codemirror/state'
 import { EditorView, keymap, placeholder as placeholderText, type ViewUpdate } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { livePreview } from '../lib/livePreview'
@@ -17,13 +17,16 @@ const props = defineProps<{
   wikilinkExists: (target: string) => boolean
   spellcheck?: boolean
   placeholder?: string
+  /** A `[[` link is being typed: the list's keys go to the list, not the text */
+  linkOpen?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
-  /** `[[` was typed at `start`; top and left place the node picker */
-  (e: 'wikilink-trigger', at: { start: number; top: number; left: number }): void
-  (e: 'wikilink-cancel'): void
+  /** The text or the cursor changed; `typed` when the user typed */
+  (e: 'cursor-change', at: { text: string; head: number; typed: boolean }): void
+  /** A list key pressed while a link is being typed */
+  (e: 'link-key', key: string): void
   /** Cmd/Ctrl+Enter is left to the surrounding view, which saves with it */
   (e: 'open-wikilink', target: string): void
   (e: 'open-url', url: string): void
@@ -33,8 +36,8 @@ const host = ref<HTMLElement | null>(null)
 let view: EditorView | null = null
 const spelling = new Compartment()
 
-/** Where the `[[` the picker is open for starts; -1 when it is closed */
-let wikilinkStart = -1
+/** The keys that move through and choose from the link list */
+const LIST_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'])
 
 function spellingAttributes(on: boolean) {
   return EditorView.contentAttributes.of({
@@ -45,24 +48,26 @@ function spellingAttributes(on: boolean) {
 }
 
 function onUpdate(update: ViewUpdate) {
-  if (!update.docChanged) return
-  const state = update.state
-  emit('update:modelValue', state.doc.toString())
-
-  const head = state.selection.main.head
+  if (!update.docChanged && !update.selectionSet) return
+  const text = update.state.doc.toString()
+  if (update.docChanged) emit('update:modelValue', text)
   const typed = update.transactions.some(tr => tr.isUserEvent('input'))
-  if (typed && state.sliceDoc(head - 2, head) === '[[') {
-    wikilinkStart = head - 2
-    const coords = safeCoords(update.view, head)
-    emit('wikilink-trigger', { start: wikilinkStart, top: coords.bottom, left: coords.left })
-  } else if (wikilinkStart >= 0) {
-    const query = head >= wikilinkStart ? state.sliceDoc(wikilinkStart, head) : ''
-    if (!query.startsWith('[[') || query.includes(']]')) {
-      wikilinkStart = -1
-      emit('wikilink-cancel')
-    }
-  }
+  emit('cursor-change', { text, head: update.state.selection.main.head, typed })
 }
+
+// Ahead of every other key handling, and kept from the surrounding view: an
+// Escape that closes the list must not also close the editor
+const listKeys = Prec.highest(
+  EditorView.domEventHandlers({
+    keydown(event) {
+      if (!props.linkOpen || !LIST_KEYS.has(event.key)) return false
+      event.preventDefault()
+      event.stopPropagation()
+      emit('link-key', event.key)
+      return true
+    },
+  })
+)
 
 /** Screen position of a document position; jsdom and hidden views have none */
 function safeCoords(v: EditorView, pos: number) {
@@ -82,6 +87,7 @@ onMounted(() => {
     state: EditorState.create({
       doc: props.modelValue,
       extensions: [
+        listKeys,
         history(),
         keymap.of([...defaultKeymap.filter(binding => binding.key !== 'Mod-Enter'), ...historyKeymap]),
         livePreview({
@@ -121,24 +127,25 @@ onBeforeUnmount(() => {
   view = null
 })
 
-/** Put the picked title in place of the `[[` and the query typed after it */
-function insertWikilink(title: string) {
-  if (!view || wikilinkStart < 0) return
-  const head = view.state.selection.main.head
-  const link = `[[${title}]]`
-  view.dispatch({
-    changes: { from: wikilinkStart, to: head, insert: link },
-    selection: { anchor: wikilinkStart + link.length },
-  })
-  wikilinkStart = -1
+/** Replace a range and put the cursor after what was written */
+function replaceRange(from: number, to: number, insert: string) {
+  if (!view) return
+  view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: 'input.complete' })
   view.focus()
+}
+
+/** Where the cursor is on screen, for placing the link list below it */
+function caretCoords(): { top: number; left: number } {
+  if (!view) return { top: 0, left: 0 }
+  const c = safeCoords(view, view.state.selection.main.head)
+  return { top: c.bottom, left: c.left }
 }
 
 function focus() {
   view?.focus()
 }
 
-defineExpose({ insertWikilink, focus })
+defineExpose({ replaceRange, caretCoords, focus })
 </script>
 
 <template>

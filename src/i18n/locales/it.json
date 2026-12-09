@@ -468,7 +468,8 @@
     "searchPlaceholder": "Cerca nodi...",
     "noMatchingNodes": "Nessun nodo corrispondente",
     "noAvailableNodes": "Nessun nodo disponibile",
-    "create": "Crea"
+    "create": "Crea",
+    "createTitled": "Crea «{title}»"
   },
   "nodePanel": {
     "closePanel": "Chiudi pannello",

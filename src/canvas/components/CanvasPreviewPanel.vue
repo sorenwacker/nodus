@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import NodePicker from '../../components/NodePicker.vue'
-import LivePreviewEditor from '../../components/LivePreviewEditor.vue'
+import NoteTextEditor from '../../components/NoteTextEditor.vue'
 import { useNodesStore } from '../../stores/nodes'
 import { useDisplayStore } from '../../stores/display'
 import { splitFrontmatter, joinFrontmatter, upsertFrontmatterField } from '../../lib/contentParser'
 import { extractFrontmatterField } from '../../lib/timelineDates'
 import { openExternal } from '../../lib/tauri'
 import { notifications$ } from '../../composables/useNotifications'
-import { resolveWikilink, wikilinkExists } from '../../lib/wikilink'
+import { resolveWikilink } from '../../lib/wikilink'
 import { useNodeAgent, type NodeAgentContext } from '../composables/agent/useNodeAgent'
 import MarkdownContent from '../../components/MarkdownContent.vue'
 
@@ -43,32 +42,9 @@ const emit = defineEmits<{
 const isEditing = ref(false)
 const editContent = ref('')
 const editTitle = ref('')
-const editorRef = ref<HTMLTextAreaElement | null>(null)
-const liveEditorRef = ref<InstanceType<typeof LivePreviewEditor> | null>(null)
-// Live preview unless Settings chooses the source (PRODUCT_DESIGN.md > Live preview editing)
-const livePreview = computed(() => displayStore.livePreviewEnabled)
-
-function linkTargetExists(target: string): boolean {
-  return wikilinkExists(target, { nodes: store.nodes })
-}
-
-// `[[` typed in live preview: the picker opens below the cursor
-function onLiveWikilinkTrigger(at: { top: number; left: number }) {
-  linkPickerPosition.value = {
-    top: Math.max(20, Math.min(at.top + 4, window.innerHeight - 320)),
-    left: Math.max(20, Math.min(at.left, window.innerWidth - 340)),
-  }
-  showLinkPicker.value = true
-}
-
 // AI prompt state
 const nodePrompt = ref('')
 const isNodeLLMLoading = ref(false)
-
-// Wikilink autocomplete state
-const showLinkPicker = ref(false)
-const linkPickerPosition = ref({ top: 0, left: 0 })
-const wikilinkStart = ref(-1)
 
 // Metadata header of the edited node: hidden from the editor, kept on save
 let editingFrontmatter: string | null = null
@@ -119,8 +95,6 @@ function closeFieldEditors() {
   // Cleared before the input unmounts, so a blur on removal saves nothing
   tagInput.value = ''
   showTagInput.value = false
-  showLinkPicker.value = false
-  wikilinkStart.value = -1
 }
 
 watch(() => props.visible, (visible) => {
@@ -176,78 +150,6 @@ function saveAndClose() {
 
 function cancelEditing() {
   isEditing.value = false
-  showLinkPicker.value = false
-}
-
-// Handle editor input for wikilink detection
-function onEditorInput(e: Event) {
-  const textarea = e.target as HTMLTextAreaElement
-  const cursorPos = textarea.selectionStart
-  const textBeforeCursor = editContent.value.slice(0, cursorPos)
-
-  // Check if we just typed `[[`
-  if (textBeforeCursor.endsWith('[[')) {
-    wikilinkStart.value = cursorPos - 2
-    showLinkPicker.value = true
-    // Position the picker near the cursor
-    nextTick(() => {
-      if (editorRef.value) {
-        const rect = editorRef.value.getBoundingClientRect()
-        // Approximate picker dimensions
-        const pickerWidth = 320
-        const pickerHeight = 300
-        // Calculate position, clamped to viewport
-        let top = rect.top + 60
-        let left = rect.left + 20
-        const maxTop = window.innerHeight - pickerHeight - 20
-        const maxLeft = window.innerWidth - pickerWidth - 20
-        top = Math.max(20, Math.min(top, maxTop))
-        left = Math.max(20, Math.min(left, maxLeft))
-        linkPickerPosition.value = { top, left }
-      }
-    })
-  } else if (showLinkPicker.value) {
-    // Check if we're still inside a wikilink
-    const textFromStart = editContent.value.slice(wikilinkStart.value, cursorPos)
-    if (textFromStart.includes(']]') || !textFromStart.startsWith('[[')) {
-      showLinkPicker.value = false
-    }
-  }
-}
-
-// Handle node selection from picker
-function onLinkSelect(_nodeId: string, nodeTitle: string) {
-  if (wikilinkStart.value >= 0 && editorRef.value) {
-    const cursorPos = editorRef.value.selectionStart
-    const before = editContent.value.slice(0, wikilinkStart.value)
-    const after = editContent.value.slice(cursorPos)
-    editContent.value = before + '[[' + nodeTitle + ']]' + after
-    showLinkPicker.value = false
-
-    // Restore focus and cursor position
-    nextTick(() => {
-      if (editorRef.value) {
-        editorRef.value.focus()
-        const newPos = wikilinkStart.value + nodeTitle.length + 4 // [[ + title + ]]
-        editorRef.value.setSelectionRange(newPos, newPos)
-      }
-    })
-  }
-}
-
-function closeLinkPicker() {
-  showLinkPicker.value = false
-}
-
-function handleLinkPickerSelect(nodeId: string) {
-  const node = store.getNode(nodeId)
-  if (!node) return
-  if (livePreview.value) {
-    liveEditorRef.value?.insertWikilink(node.title)
-    showLinkPicker.value = false
-  } else {
-    onLinkSelect(nodeId, node.title)
-  }
 }
 
 // Handle wikilink click from MarkdownContent component
@@ -262,16 +164,9 @@ function handleWikilinkClick(target: string) {
   }
 }
 
-// Handle keyboard in editor
+// Escape cancels the edit; an Escape that closes the link list stops in the editor
 function onEditorKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    if (showLinkPicker.value) {
-      e.stopPropagation()
-      showLinkPicker.value = false
-    } else {
-      cancelEditing()
-    }
-  }
+  if (e.key === 'Escape') cancelEditing()
 }
 
 // AI prompt handling
@@ -427,41 +322,15 @@ function stopNodeAgent() {
 
       <!-- Edit mode -->
       <div v-if="isEditing" class="editor-wrapper">
-        <LivePreviewEditor
-          v-if="livePreview"
-          ref="liveEditorRef"
+        <NoteTextEditor
           v-model="editContent"
-          class="preview-editor live-panel-editor"
-          :wikilink-exists="linkTargetExists"
-          :spellcheck="spellcheckEnabled"
-          @wikilink-trigger="onLiveWikilinkTrigger"
-          @wikilink-cancel="closeLinkPicker"
+          class="preview-editor"
+          :node-id="nodeId"
+          :hide-frontmatter="false"
+          :spellcheck-enabled="spellcheckEnabled"
           @open-wikilink="handleWikilinkClick"
           @open-url="openExternal"
           @keydown="onEditorKeydown"
-        />
-        <textarea
-          v-else
-          ref="editorRef"
-          v-model="editContent"
-          class="preview-editor"
-          :spellcheck="spellcheckEnabled"
-          :autocorrect="spellcheckEnabled ? 'on' : 'off'"
-          :autocapitalize="spellcheckEnabled ? 'sentences' : 'off'"
-          @input="onEditorInput"
-          @keydown="onEditorKeydown"
-        ></textarea>
-
-        <!-- Wikilink picker -->
-        <NodePicker
-          v-if="showLinkPicker"
-          class="wikilink-picker"
-          :style="{ position: 'fixed', top: linkPickerPosition.top + 'px', left: linkPickerPosition.left + 'px' }"
-          :exclude-node-ids="[nodeId]"
-          :allow-create="false"
-          :show-search="true"
-          @select="handleLinkPickerSelect"
-          @close="closeLinkPicker"
         />
       </div>
 
@@ -523,7 +392,7 @@ function stopNodeAgent() {
 }
 
 /* Live preview scrolls in its own scroller and pads its own content */
-.preview-editor.live-panel-editor {
+.preview-editor.live-note-editor {
   padding: 0;
   overflow: hidden;
 }
@@ -589,10 +458,6 @@ function stopNodeAgent() {
   flex-direction: column;
   min-height: 0;
   position: relative;
-}
-
-.wikilink-picker {
-  z-index: 3000;
 }
 
 /* AI toolbar styles */
