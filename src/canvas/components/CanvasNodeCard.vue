@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EntityBadge from '../../components/EntityBadge.vue'
+import CardTextEditor from './CardTextEditor.vue'
 import { useNodesStore } from '../../stores/nodes'
 import { upsertFrontmatterField } from '../../lib/contentParser'
 import type { Node as EntityNode, EntityNodeType } from '../../types'
@@ -296,20 +297,16 @@ async function saveDate() {
     </div>
 
     <!-- Editing mode (disabled when collapsed) -->
-    <textarea
+    <CardTextEditor
       v-if="isEditing && !isCollapsed"
-      :value="editContent"
-      class="inline-editor"
+      :model-value="editContent"
+      :spellcheck-enabled="!!spellcheckEnabled"
       :placeholder="t('canvas.node.writePlaceholder')"
-      :spellcheck="spellcheckEnabled"
-      :autocorrect="spellcheckEnabled ? 'on' : 'off'"
-      :autocapitalize="spellcheckEnabled ? 'sentences' : 'off'"
-      @input="emit('update:edit-content', ($event.target as HTMLTextAreaElement).value)"
-      @pointerdown.stop
-      @pointerup.stop
-      @blur="emit('save-editing', $event)"
+      @update:model-value="emit('update:edit-content', $event)"
+      @save="emit('save-editing', $event)"
       @keydown="emit('editor-keydown', $event)"
-    ></textarea>
+      @content-click="emit('content-click', $event)"
+    />
 
     <!-- View mode - hidden when collapsed for performance, v-html required for markdown -->
     <!-- eslint-disable vue/no-v-html -->

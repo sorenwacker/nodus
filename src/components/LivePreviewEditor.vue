@@ -24,6 +24,7 @@ const emit = defineEmits<{
   /** `[[` was typed at `start`; top and left place the node picker */
   (e: 'wikilink-trigger', at: { start: number; top: number; left: number }): void
   (e: 'wikilink-cancel'): void
+  /** Cmd/Ctrl+Enter is left to the surrounding view, which saves with it */
   (e: 'open-wikilink', target: string): void
   (e: 'open-url', url: string): void
 }>()
@@ -82,7 +83,7 @@ onMounted(() => {
       doc: props.modelValue,
       extensions: [
         history(),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        keymap.of([...defaultKeymap.filter(binding => binding.key !== 'Mod-Enter'), ...historyKeymap]),
         livePreview({
           // Read through props, so a renamed or new node is seen at the next edit
           wikilinkExists: target => props.wikilinkExists(target),

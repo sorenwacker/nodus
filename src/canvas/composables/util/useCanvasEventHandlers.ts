@@ -150,9 +150,9 @@ export function useCanvasEventHandlers(
         if (linkTarget) {
           navigateToNode(linkTarget)
         }
-      } else if (link.href) {
-        // External link
-        openExternal(link.href)
+      } else if (link.dataset.url || link.href) {
+        // External link; the live preview editor keeps its URL in data-url
+        openExternal(link.dataset.url || link.href)
       }
     }
   }

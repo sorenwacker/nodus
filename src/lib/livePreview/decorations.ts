@@ -64,6 +64,12 @@ export function buildDecorations(state: EditorState): DecorationSet {
   const mark = (from: number, to: number, cls: string, attributes?: Record<string, string>) => {
     if (to > from) decorations.push(Decoration.mark({ class: cls, attributes }).range(from, to))
   }
+  // Links are anchors in the classes rendered content uses, so a click handler
+  // written for the preview reads them too. A URL is kept in data-url rather
+  // than href, so no click can navigate the window away
+  const anchor = (from: number, to: number, cls: string, attributes: Record<string, string>) => {
+    if (to > from) decorations.push(Decoration.mark({ tagName: 'a', class: cls, attributes }).range(from, to))
+  }
   const line = (pos: number, cls: string) => decorations.push(Decoration.line({ class: cls }).range(lineOf(pos).from))
   /** A mark and the space that separates it from the text it introduces */
   const withSpace = (to: number) => (text(to, to + 1) === ' ' ? to + 1 : to)
@@ -104,8 +110,8 @@ export function buildDecorations(state: EditorState): DecorationSet {
           if (!target) return false
           const label = node.getChild('WikilinkLabel') ?? target
           const name = text(target.from, target.to).trim()
-          const cls = wikilinkExists(name) ? 'cm-lp-wikilink' : 'cm-lp-wikilink cm-lp-missing'
-          mark(label.from, label.to, cls, { 'data-wikilink': name })
+          const cls = wikilinkExists(name) ? 'cm-lp-wikilink wikilink' : 'cm-lp-wikilink wikilink missing'
+          anchor(label.from, label.to, cls, { 'data-target': name })
           if (!onActiveLine(node.from, node.to)) {
             hide(node.from, label.from)
             hide(label.to, node.to)
@@ -116,7 +122,7 @@ export function buildDecorations(state: EditorState): DecorationSet {
           const marks = node.getChildren('LinkMark')
           const url = node.getChild('URL')
           if (marks.length < 2 || !url) return
-          mark(marks[0].to, marks[1].from, 'cm-lp-link', { 'data-url': text(url.from, url.to) })
+          anchor(marks[0].to, marks[1].from, 'cm-lp-link', { 'data-url': text(url.from, url.to) })
           if (!onActiveLine(node.from, node.to)) {
             hide(node.from, marks[0].to)
             hide(marks[1].from, node.to)
@@ -127,7 +133,7 @@ export function buildDecorations(state: EditorState): DecorationSet {
           // A bare or angle-bracketed URL; one inside a link is handled there
           const parent = node.parent?.name
           if (parent === 'Link' || parent === 'Image') return
-          mark(node.from, node.to, 'cm-lp-link', { 'data-url': text(node.from, node.to) })
+          anchor(node.from, node.to, 'cm-lp-link', { 'data-url': text(node.from, node.to) })
           return
         }
         case 'Autolink':

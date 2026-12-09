@@ -71,14 +71,14 @@ describe('live preview', () => {
     const doc = 'See [[Beta|the beta]] now\nnext'
     const s = state(doc, doc.length)
     expect(hidden(s)).toEqual(['[[Beta|', ']]'])
-    const link = drawn(s).find(d => d.kind === 'mark:cm-lp-wikilink')!
+    const link = drawn(s).find(d => d.kind === 'mark:cm-lp-wikilink wikilink')!
     expect(s.sliceDoc(link.from, link.to)).toBe('the beta')
-    expect(link.attrs).toEqual({ 'data-wikilink': 'Beta' })
+    expect(link.attrs).toEqual({ 'data-target': 'Beta' })
   })
 
   it('marks a wikilink whose target does not exist', () => {
     const doc = '[[Nowhere]]\nnext'
-    expect(has(state(doc, doc.length, () => false), 'mark:cm-lp-wikilink cm-lp-missing')).toBe(true)
+    expect(has(state(doc, doc.length, () => false), 'mark:cm-lp-wikilink wikilink missing')).toBe(true)
   })
 
   it('draws a Markdown link as its text, linked to its URL', () => {

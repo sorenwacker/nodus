@@ -3,6 +3,7 @@
  * Manages inline editing of node content and titles with autosave
  */
 import { ref, watch, nextTick } from 'vue'
+import { cardEditorIn } from '../../utils/cardEditor'
 import { splitFrontmatter, joinFrontmatter } from '../../../lib/contentParser'
 import type { Node } from '../../../types'
 
@@ -152,11 +153,7 @@ export function useNodeEditor(options: UseNodeEditorOptions) {
     // Focus the textarea after Vue updates the DOM (but not if editing title)
     setTimeout(() => {
       if (editingTitleId.value) return // Don't steal focus from title editor
-      const textarea = document.querySelector('.inline-editor') as HTMLTextAreaElement
-      if (textarea) {
-        textarea.focus()
-        textarea.setSelectionRange(textarea.value.length, textarea.value.length)
-      }
+      cardEditorIn(document)?.focusEnd()
     }, 10)
   }
 
@@ -254,10 +251,7 @@ export function useNodeEditor(options: UseNodeEditorOptions) {
     window.getSelection()?.removeAllRanges()
     // Refocus the textarea if in edit mode
     if (editingNodeId.value) {
-      setTimeout(() => {
-        const textarea = document.querySelector('.inline-editor') as HTMLTextAreaElement
-        if (textarea) textarea.focus()
-      }, 10)
+      setTimeout(() => cardEditorIn(document)?.focus(), 10)
     }
   }
 
@@ -322,16 +316,8 @@ export function useNodeEditor(options: UseNodeEditorOptions) {
     const len = nodeSearchQuery.value.length
 
     if (editingNodeId.value) {
-      // Edit mode: select text in textarea
-      const textarea = document.querySelector('.inline-editor') as HTMLTextAreaElement
-      if (textarea) {
-        textarea.focus()
-        textarea.setSelectionRange(pos, pos + len)
-        // Scroll to selection
-        const lineHeight = parseInt(getComputedStyle(textarea).lineHeight) || 20
-        const linesBefore = editContent.value.substring(0, pos).split('\n').length - 1
-        textarea.scrollTop = linesBefore * lineHeight - textarea.clientHeight / 2
-      }
+      // Edit mode: select the match in the editor and scroll to it
+      cardEditorIn(document)?.select(pos, pos + len)
     } else if (searchNodeId.value) {
       // View mode: use browser's native find to highlight in rendered content
       const nodeCard = document.querySelector(`[data-node-id="${searchNodeId.value}"]`)

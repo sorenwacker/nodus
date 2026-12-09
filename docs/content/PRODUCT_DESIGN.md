@@ -608,7 +608,7 @@ The editor is built on CodeMirror 6, which keeps the document as text and draws 
 Rollout, one beta each:
 
 1. The fullscreen editor: one live preview pane replaces the reading mode and the split view. Source mode is the split view as it is now.
-2. The card on the canvas: a double-click edits the card in live preview, in place.
+2. The card on the canvas: a double-click edits the card in live preview, in place. The card follows the Settings choice and has no toggle of its own, since a card has no room for one. Its keys stay as they were: Escape and Cmd/Ctrl+Enter save and close, Cmd/Ctrl+F searches the card's text and selects each match in the editor, and the wheel scrolls a card's text before it pans the canvas. Moving focus out of the card saves it; focus moving within the editor does not.
 3. The storyline reader and the preview panel, with the same editor component.
 
 ### Semantic Zooming
