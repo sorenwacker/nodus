@@ -41,7 +41,10 @@ jobs:
       # This tag's CHANGELOG section, used as the release body
       notes: ${{ steps.notes.outputs.body }}
     steps:
+      # The whole history, for the secret scan
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Verify version consistency
         run: |
@@ -69,7 +72,11 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libglib2.0-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libglib2.0-dev gitleaks
+
+      # development.md > Conventions > Secrets
+      - name: Scan for secrets
+        run: gitleaks detect --redact --no-banner --verbose
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
