@@ -3154,7 +3154,7 @@ Editable text, selection and accessibility come from the DOM, which is why the c
 
 1. [x] Finalize product name → **Nodus**
 2. [x] Initialize Tauri v2 + Vue project
-3. [x] Set up LibSQL database with schema
+3. [x] Set up the SQLite database (through sqlx) with schema
 4. [x] Implement Rust file-watcher (notify crate)
 5. [x] Write checksum function (SHA-256)
 6. [x] Canvas with DOM cards, SVG edges and a 2D canvas above the LOD threshold
@@ -3205,7 +3205,7 @@ Editable text, selection and accessibility come from the DOM, which is why the c
 - **Typst:** https://typst.app
 - **typst.ts:** https://github.com/myriaddreamin/typst.ts (WASM)
 - **Yjs:** https://yjs.dev (CRDT library considered for the planned sync layer)
-- **LibSQL:** https://libsql.org (SQLite fork)
+- **sqlx:** https://github.com/launchbadge/sqlx (SQLite access from Rust)
 - **D3-force:** https://d3js.org/d3-force
 - **notify (Rust):** https://docs.rs/notify (file watcher)
 - **Heptabase:** UX reference
