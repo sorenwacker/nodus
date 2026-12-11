@@ -15,9 +15,11 @@ SECTION=$(awk -v ver="$VERSION" '
 ' "$CHANGELOG" | sed -e '/./,$!d')
 
 if [ -z "$(printf '%s' "$SECTION" | tr -d '[:space:]')" ]; then
-  # No entry for this version: point at the changelog rather than ship a
-  # body that claims nothing changed
-  SECTION="See [CHANGELOG.md](https://github.com/sorenwacker/nodus/blob/main/CHANGELOG.md) for details."
+  # No section for this version: refuse, so the release workflow fails instead
+  # of publishing a release whose notes say nothing (development.md >
+  # Continuous integration and releases)
+  echo "Error: CHANGELOG.md has no section for $VERSION" >&2
+  exit 1
 fi
 
 printf '%s\n\nDownloads for macOS, Windows, and Linux: %s\n' "$SECTION" "$DOWNLOADS"

@@ -4,7 +4,7 @@
  * instead of carrying an identical placeholder.
  */
 import { describe, it, expect } from 'vitest'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
 const SCRIPT = resolve(__dirname, '../../scripts/release-notes.sh')
@@ -35,15 +35,13 @@ describe('release notes extraction', () => {
     expect(notesFor('1.2.0')).not.toContain('## [1.2.0]')
   })
 
-  it('falls back to a changelog pointer for a version with no entry', () => {
-    const notes = notesFor('99.9.9')
-    expect(notes).toContain('CHANGELOG.md')
-    expect(notes.trim().length).toBeGreaterThan(0)
+  it('refuses a version with no changelog section, so the release workflow publishes nothing', () => {
+    const run = spawnSync(SCRIPT, ['99.9.9'], { encoding: 'utf8' })
+    expect(run.status).not.toBe(0)
+    expect(run.stdout).toBe('')
   })
 
-  it('always points at the download page', () => {
-    for (const version of ['1.2.0', '99.9.9']) {
-      expect(notesFor(version)).toContain('sorenwacker.net/nodus')
-    }
+  it('points at the download page', () => {
+    expect(notesFor('1.2.0')).toContain('sorenwacker.net/nodus')
   })
 })

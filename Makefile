@@ -1,7 +1,7 @@
 # Nodus Makefile
 # Development workflow automation
 
-.PHONY: help beta rc install dev build test clean docker-dev docker-build lint fmt audit kill docs docs-build docs-rust build-mac install-mac build-inspect
+.PHONY: help beta rc release install dev build test clean docker-dev docker-build lint fmt audit kill docs docs-build docs-rust build-mac install-mac build-inspect
 
 # Default target
 help:
@@ -27,9 +27,8 @@ help:
 	@echo "Release:"
 	@echo "  make beta            1.8.0-beta.2 -> 1.8.0-beta.3, 1.7.0 -> 1.8.0-beta.1"
 	@echo "  make rc              1.8.0-beta.3 -> 1.8.0-rc.1, 1.8.0-rc.1 -> 1.8.0-rc.2"
-	@echo "  make release-patch   0.4.7 -> 0.4.8"
-	@echo "  make release-minor   0.4.7 -> 0.5.0"
-	@echo "  make release-major   0.4.7 -> 1.0.0"
+	@echo "  make release         1.8.0-rc.2 -> 1.8.0, 30 days after the last full release"
+	@echo "  make release EXCEPTION=critical-bugfix|security|owner   earlier"
 
 # =============================================================================
 # Setup
@@ -183,37 +182,15 @@ docs-rust:
 # Release
 # =============================================================================
 
-# Next beta or release candidate (development.md > Continuous integration and releases)
+# Next beta, release candidate or full release (development.md > Continuous integration and releases)
 beta:
-	./scripts/prerelease.sh beta
+	./scripts/cut-release.sh beta
 
 rc:
-	./scripts/prerelease.sh rc
+	./scripts/cut-release.sh rc
 
-# Auto-increment and release
-release-patch:
-	@VERSION=$$(./scripts/bump-version.sh patch) && \
-	git add -A && \
-	git commit -m "Release v$$VERSION" && \
-	git tag v$$VERSION && \
-	git push && git push --tags && \
-	echo "Released v$$VERSION"
-
-release-minor:
-	@VERSION=$$(./scripts/bump-version.sh minor) && \
-	git add -A && \
-	git commit -m "Release v$$VERSION" && \
-	git tag v$$VERSION && \
-	git push && git push --tags && \
-	echo "Released v$$VERSION"
-
-release-major:
-	@VERSION=$$(./scripts/bump-version.sh major) && \
-	git add -A && \
-	git commit -m "Release v$$VERSION" && \
-	git tag v$$VERSION && \
-	git push && git push --tags && \
-	echo "Released v$$VERSION"
+release:
+	./scripts/cut-release.sh release
 
 # =============================================================================
 # Utilities
