@@ -57,7 +57,7 @@ Result: the notes carrying the tag are no longer drawn. The tag node stays where
 
 YAML frontmatter at the top of a note (Open Knowledge Format metadata) is treated as structured node metadata, never as text:
 
-- The block is hidden from rendered cards, and all editors (inline, fullscreen, preview panel) show only the body — the metadata header survives every edit untouched
+- The block is hidden from rendered cards, and all editors (card, fullscreen, storyline reader, preview panel) show only the body — the metadata header survives every edit untouched
 - Its fields surface as chips on the node card: tags, the date (or date range), and the OKF lifecycle `status` when it is `draft` or `deprecated` (`stable` is the silent default)
 - Click the date chip (or the "+ Set date" chip on a selected node) to set or change the node's `date` and `date_end` in place — no YAML editing needed
 - Title and tags from frontmatter also feed the node record during vault sync
@@ -68,20 +68,26 @@ YAML frontmatter at the top of a note (Open Knowledge Format metadata) is treate
 - Lasso selection for multiple nodes
 - Bulk operations on selection
 
+### Editing Notes
+A note can be edited in four places, which all use the same editor: its card on the canvas (double-click the card), the fullscreen editor (Cmd/Ctrl+click the card), the storyline reader, and the preview panel.
+
+- **Live preview**: the note is edited where it is read. Markdown is shown rendered - headings, emphasis, links, wikilinks, tags, lists and task lists, quotes, tables, Typst math, Mermaid diagrams and images - and a line shows its syntax while the cursor is on it; a rendered block shows its source while the cursor is inside it. A task's checkbox ticks with a click. Cmd/Ctrl-click follows a link. The text is saved exactly as typed, so a file changes only where it was edited (PRODUCT_DESIGN.md > Live preview editing)
+- **Source mode**: the plain Markdown source. Settings > Appearance > "Open notes in live preview" chooses which mode the editors open in. The fullscreen editor also has a switch: its Source button shows the source beside a rendered preview, and Live Preview switches back. The card, the reader and the preview panel follow the setting and have no switch of their own
+- **Linking while typing**: typing `[[` opens a list of nodes, filtered by what follows the `[[`, while the typing stays in the note. Up and Down choose a node, and Enter or Tab writes its link. When no node has exactly the typed title, the list ends with **Create "title"**, which creates the note beside the one being edited and writes the link to it. Typing `]]` or pressing Escape closes the list and leaves the text as typed. This works the same in live preview and in source mode
+- **Saving a card**: Escape or Cmd/Ctrl+Enter saves and closes the card, and moving focus out of the card saves it. Cmd/Ctrl+F searches the card's text
+
 ### Fullscreen Editor
 Open any node in a fullscreen editor for focused writing:
 
 - **Trigger**: Cmd+Click (Mac) or Ctrl+Click (Windows/Linux) on any node
 - **Fills the window**: The view covers the whole application window, edge to edge. The canvas, toolbar and panels are hidden until it is closed; it is not a dialog over the canvas, and there is no area outside it to click to close it
-- **Live preview**: the note is edited where it is read. Markdown is shown rendered - headings, emphasis, links, wikilinks, tags, lists and task lists, quotes, tables, Typst math, Mermaid diagrams and images - and a line shows its syntax while the cursor is on it; a rendered block shows its source while the cursor is inside it. A task's checkbox ticks with a click. Cmd/Ctrl-click follows a link. The text is saved exactly as typed, so a file changes only where it was edited (PRODUCT_DESIGN.md > Live preview editing)
-- **Source mode**: the Source button switches to the Markdown source beside a rendered preview, and Live Preview switches back. Settings > Appearance > "Open notes in live preview" chooses which one the editor opens in
+- **Editing**: live preview or source mode, as described under Editing Notes
 - **Auto-save**: Changes save automatically with 500ms debounce
 - **Keyboard shortcuts**:
   - `Escape` - Save and close
   - `Cmd/Ctrl+S` - Save immediately
 - **Features**:
   - Title editing in header
-  - Wikilink autocomplete (type `[[` to trigger)
   - **History**: lists the earlier versions of the card's title and content, newest first, shows each one rendered, and restores the chosen one as a single undo step. A version is kept whenever the card changes after a pause of ten minutes or more, from the editor, the agent, MCP clients or the vault file alike; a restore is always kept
   - Mermaid diagram preview
   - "Zoom to Node" button to locate node on canvas
@@ -167,7 +173,7 @@ Create linear narratives through your knowledge graph:
 
 - Order nodes into a sequence
 - Navigate through storyline in reader mode
-- Edit a section where you read it: double-click its text or its title, then save with Cmd/Ctrl+Enter or by clicking away, or cancel with Escape
+- Edit a section where you read it: double-click its text or its title to edit it in the editor described under Editing Notes, then save with Cmd/Ctrl+Enter or by clicking away, or cancel with Escape
 - Export storylines as documents
 - Color-code storyline edges
 
