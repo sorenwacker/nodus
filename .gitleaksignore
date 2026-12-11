@@ -2,3 +2,5 @@
 # (development.md > Conventions > Secrets).
 # A BibTeX citation key ('einstein1905relativity') in a test, matched by the generic API key rule
 10d7d938e394498f7f9e6a67babf1a26615fce8b:src/__tests__/bibtex.test.ts:generic-api-key:226
+# A SHA-256 test vector (the client proof for secret 'abc' and nonce 'xyz'), matched by gitleaks 8.16's generic API key rule
+124b4df7a250913ee16fa4b96186477dd8bde8ee:src/__tests__/mcp-server-proof.test.ts:generic-api-key:18
