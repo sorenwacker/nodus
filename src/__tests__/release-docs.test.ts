@@ -81,9 +81,9 @@ describe('the changelog documentation check', () => {
   })
 })
 
-describe('make beta and make rc', () => {
+describe('make beta, make rc and make release', () => {
   it('run the check on the new version before they commit', () => {
-    const prerelease = readFileSync(resolve(root, 'scripts/prerelease.sh'), 'utf8')
+    const prerelease = readFileSync(resolve(root, 'scripts/cut-release.sh'), 'utf8')
     const checkAt = prerelease.indexOf('node scripts/check-changelog-docs.mjs "$VERSION"')
     expect(checkAt).toBeGreaterThan(-1)
     expect(checkAt).toBeLessThan(prerelease.indexOf('git commit'))

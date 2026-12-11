@@ -6,15 +6,15 @@
  * release candidate is.
  */
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const root = resolve(__dirname, '../..')
-const script = resolve(root, 'scripts/next-prerelease.sh')
+const script = resolve(root, 'scripts/next-version.sh')
 
-function next(kind: string, current: string): { version: string; ok: boolean } {
-  const run = spawnSync('bash', [script, kind, current], { encoding: 'utf8' })
+function next(kind: string, current: string, ...rest: string[]): { version: string; ok: boolean } {
+  const run = spawnSync('bash', [script, kind, current, ...rest], { encoding: 'utf8' })
   return { version: run.stdout.trim(), ok: run.status === 0 }
 }
 
@@ -37,6 +37,23 @@ describe('the next pre-release version', () => {
     expect(next('rc', '1.7.0').ok).toBe(false)
   })
 
+  it('releases the last release candidate in full once 30 days have passed', () => {
+    expect(next('release', '1.9.0-rc.2', '30')).toEqual({ version: '1.9.0', ok: true })
+    expect(next('release', '1.9.0-rc.2', '29').ok).toBe(false)
+  })
+
+  it('refuses a full release that does not follow a release candidate', () => {
+    expect(next('release', '1.9.0-beta.3', '45').ok).toBe(false)
+    expect(next('release', '1.9.0', '45').ok).toBe(false)
+  })
+
+  it('lets a named exception release early, skip the candidates, or fix a full release', () => {
+    expect(next('release', '1.9.0-rc.1', '3', 'security')).toEqual({ version: '1.9.0', ok: true })
+    expect(next('release', '1.9.0-beta.1', '3', 'owner')).toEqual({ version: '1.9.0', ok: true })
+    expect(next('release', '1.9.0', '3', 'critical-bugfix')).toEqual({ version: '1.9.1', ok: true })
+    expect(next('release', '1.9.0-rc.1', '3', 'impatience').ok).toBe(false)
+  })
+
   it('refuses anything else', () => {
     expect(next('alpha', '1.7.0').ok).toBe(false)
     expect(next('beta', 'nonsense').ok).toBe(false)
@@ -52,14 +69,16 @@ function featuresInCandidates(changelog: string): string[] {
     if (!m) continue
     const [major, minor] = [Number(m[1]), Number(m[2])]
     if (major < 1 || (major === 1 && minor < 8)) continue
-    for (const h of section.matchAll(/^### (Added|Changed)\s*$/gm)) found.push(`${section.split('\n')[0]}: ${h[1]}`)
+    for (const h of section.matchAll(/^### (Added|Changed)\s*$/gm))
+      found.push(`${section.split('\n')[0]}: ${h[1]}`)
   }
   return found
 }
 
 describe('a release candidate in the changelog', () => {
   it('is caught carrying a feature', () => {
-    const sample = '## [1.8.0-rc.2] - 2027-01-10\n\n### Added\n- a feature\n\n## [1.7.0-rc.3] - 2026-11-01\n\n### Added\n- before the rule\n'
+    const sample =
+      '## [1.8.0-rc.2] - 2027-01-10\n\n### Added\n- a feature\n\n## [1.7.0-rc.3] - 2026-11-01\n\n### Added\n- before the rule\n'
     expect(featuresInCandidates(sample)).toEqual(['[1.8.0-rc.2] - 2027-01-10: Added'])
   })
 
@@ -68,11 +87,30 @@ describe('a release candidate in the changelog', () => {
   })
 })
 
-describe('the Makefile', () => {
+describe('cutting a version', () => {
   const makefile = readFileSync(resolve(root, 'Makefile'), 'utf8')
+  const cut = readFileSync(resolve(root, 'scripts/cut-release.sh'), 'utf8')
 
-  it('cuts betas and release candidates through the same script', () => {
-    expect(makefile).toMatch(/^beta:\n\t\.\/scripts\/prerelease\.sh beta$/m)
-    expect(makefile).toMatch(/^rc:\n\t\.\/scripts\/prerelease\.sh rc$/m)
+  it('goes through one script for betas, release candidates and full releases', () => {
+    expect(makefile).toMatch(/^beta:\n\t\.\/scripts\/cut-release\.sh beta$/m)
+    expect(makefile).toMatch(/^rc:\n\t\.\/scripts\/cut-release\.sh rc$/m)
+    expect(makefile).toMatch(/^release:\n\t\.\/scripts\/cut-release\.sh release$/m)
+  })
+
+  it('has no other way to tag a version', () => {
+    expect(makefile).not.toMatch(/git tag|bump-version/)
+    expect(existsSync(resolve(root, 'scripts/release.sh'))).toBe(false)
+    expect(existsSync(resolve(root, 'scripts/prerelease.sh'))).toBe(false)
+  })
+
+  it('commits only the release files and pushes only its own tag', () => {
+    expect(cut).not.toMatch(/git add (-A|--all|\.)/)
+    expect(cut).not.toMatch(/git push.*--tags/)
+    expect(cut).toMatch(/^git push origin main "v\$VERSION"$/m)
+  })
+
+  it('makes an early full release state its exception in the changelog', () => {
+    expect(cut).toMatch(/Exception: /)
+    expect(cut).toContain('EXCEPTION')
   })
 })
