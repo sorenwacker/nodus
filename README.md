@@ -68,7 +68,7 @@ npm run tauri:dev
 | Desktop | Tauri v2 |
 | Frontend | Vue 3 + TypeScript |
 | Canvas | DOM cards, SVG edges, and a 2D canvas above the level-of-detail threshold |
-| Database | LibSQL (SQLite) |
+| Database | SQLite, through sqlx |
 | Math | Typst WASM |
 
 ## Disclaimer

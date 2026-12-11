@@ -39,10 +39,17 @@ describe('declared dependencies are used', () => {
     // Build configuration counts as use: a plugin is imported there, not in src
     const configs = ['vite.config.ts', 'index.html']
       .map(f => {
-        try { return readFileSync(join(ROOT, f), 'utf8') } catch { return '' }
+        try {
+          return readFileSync(join(ROOT, f), 'utf8')
+        } catch {
+          return ''
+        }
       })
       .join('\n')
-    const sources = sourceFiles(SRC).map(f => readFileSync(f, 'utf8')).join('\n') + configs
+    const sources =
+      sourceFiles(SRC)
+        .map(f => readFileSync(f, 'utf8'))
+        .join('\n') + configs
 
     // Packages a build or runtime pulls in without an explicit import
     const implicit = new Set([
@@ -56,8 +63,12 @@ describe('declared dependencies are used', () => {
 
     const unused = Object.keys(pkg.dependencies ?? {}).filter(name => {
       if (implicit.has(name)) return false
-      return !sources.includes(`'${name}'`) && !sources.includes(`"${name}"`) &&
-        !sources.includes(`'${name}/`) && !sources.includes(`"${name}/`)
+      return (
+        !sources.includes(`'${name}'`) &&
+        !sources.includes(`"${name}"`) &&
+        !sources.includes(`'${name}/`) &&
+        !sources.includes(`"${name}/`)
+      )
     })
 
     expect(unused, 'declared but never imported').toEqual([])
@@ -145,5 +156,24 @@ describe('the rendering description matches the renderer', () => {
     }
 
     expect(offenders, 'documentation names a renderer the project does not use').toEqual([])
+  })
+})
+
+describe('the database description matches the database', () => {
+  // PRODUCT_DESIGN.md recorded LibSQL as set up and listed it as a reference,
+  // while the backend uses SQLite through sqlx
+  it('names no database engine the backend does not depend on', () => {
+    const cargo = readFileSync(join(ROOT, 'src-tauri/Cargo.toml'), 'utf8')
+    if (/^libsql\b/m.test(cargo)) return
+    const docs = [
+      'README.md',
+      'CLAUDE.md',
+      'CONTRIBUTING.md',
+      ...readdirSync(join(ROOT, 'docs/content'))
+        .filter(f => f.endsWith('.md'))
+        .map(f => `docs/content/${f}`),
+    ]
+    const offenders = docs.filter(f => /libsql/i.test(readFileSync(join(ROOT, f), 'utf8')))
+    expect(offenders).toEqual([])
   })
 })
