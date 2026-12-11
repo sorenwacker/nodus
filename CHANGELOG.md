@@ -770,6 +770,6 @@ port-cache fix below; edge routing is crossing-free across all styles.
 - Bump lodash from 4.17.23 to 4.18.1
 - Bump vite from 6.4.1 to 6.4.2
 
-## [0.4.19] - Previous Release
+## [0.4.19] - 2026-03-30
 
 See git history for earlier changes.
