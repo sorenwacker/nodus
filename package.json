@@ -4,6 +4,7 @@
   "description": "Visual knowledge graph for thinking and research",
   "type": "module",
   "scripts": {
+    "prepare": "./scripts/setup-hooks.sh",
     "dev": "vite",
     "build": "vite build",
     "build:mcp-client": "npm ci --prefix packages/nodus-mcp-server --no-audit --no-fund && vite build --config packages/nodus-mcp-server/vite.bundle.config.mjs",
