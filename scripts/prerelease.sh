@@ -2,7 +2,8 @@
 # Cut the next beta or release candidate: compute the version with
 # next-prerelease.sh, commit, tag, push. Refuses unless CHANGELOG.md has a
 # section for the new version, because that section becomes the release notes
-# (development.md > Continuous integration and releases).
+# (development.md > Continuous integration and releases), and unless each Added
+# or Changed entry of it names its user guide section (check-changelog-docs.mjs).
 # Usage: scripts/prerelease.sh beta|rc
 set -e
 
@@ -24,6 +25,7 @@ if ! grep -qF "## [$VERSION]" CHANGELOG.md; then
   echo "Error: CHANGELOG.md has no section '## [$VERSION]'" >&2
   exit 1
 fi
+node scripts/check-changelog-docs.mjs "$VERSION"
 
 ./scripts/bump-version.sh "$VERSION" >/dev/null
 npm install --package-lock-only --silent
