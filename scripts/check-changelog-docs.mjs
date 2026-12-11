@@ -20,7 +20,8 @@ function parseArgs(argv) {
     else if (argv[i] === '--since') args.since = argv[++i]
     else args.version = argv[i]
   }
-  if (!args.version === !args.since) {
+  const malformed = [args.version, args.since].some(v => v !== null && !core(v ?? ''))
+  if (!args.version === !args.since || malformed || !args.root) {
     console.error('Usage: check-changelog-docs.mjs [--root DIR] VERSION | --since VERSION')
     process.exit(2)
   }
@@ -40,12 +41,28 @@ function atLeast(version, floor) {
   return true
 }
 
-/** Headings (levels 2 to 6) of each user guide page */
+/** Headings (levels 2 to 6) of a Markdown text, outside fenced code blocks */
+function headingsOf(text) {
+  const found = new Set()
+  let fence = null
+  for (const line of text.split('\n')) {
+    const marker = line.match(/^\s*(`{3,}|~{3,})/)
+    if (marker) {
+      if (fence === null) fence = marker[1][0]
+      else if (marker[1][0] === fence) fence = null
+      continue
+    }
+    const heading = fence === null && line.match(/^#{2,6} +(.+?)\s*$/)
+    if (heading) found.add(heading[1])
+  }
+  return found
+}
+
+/** Headings of each user guide page */
 function guideHeadings(root) {
   const headings = {}
   for (const [title, file] of Object.entries(GUIDE_PAGES)) {
-    const text = readFileSync(join(root, 'docs/content', file), 'utf8')
-    headings[title] = new Set([...text.matchAll(/^#{2,6} +(.+?)\s*$/gm)].map(m => m[1]))
+    headings[title] = headingsOf(readFileSync(join(root, 'docs/content', file), 'utf8'))
   }
   return headings
 }

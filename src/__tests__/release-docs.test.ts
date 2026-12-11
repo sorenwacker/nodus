@@ -5,8 +5,8 @@
  * version's CHANGELOG section names the user guide section describing it.
  * 1.8.0 was tagged while the Features page still described the old editor.
  */
-import { describe, it, expect } from 'vitest'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { afterAll, describe, it, expect } from 'vitest'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -19,13 +19,17 @@ function check(args: string[], at = root): { ok: boolean; stderr: string } {
   return { ok: run.status === 0, stderr: run.stderr }
 }
 
+const sampleDirs: string[] = []
+afterAll(() => sampleDirs.forEach(dir => rmSync(dir, { recursive: true, force: true })))
+
 /** A repository with one user guide page and the given changelog */
 function sampleRepo(changelog: string): string {
   const dir = mkdtempSync(join(tmpdir(), 'release-docs-'))
+  sampleDirs.push(dir)
   mkdirSync(join(dir, 'docs/content'), { recursive: true })
   writeFileSync(
     join(dir, 'docs/content/features.md'),
-    '# Features\n\n## Notes\n\n### Editing Notes\n\nText.\n'
+    '# Features\n\n## Notes\n\n### Editing Notes\n\nText.\n\n```bash\n## Not a heading\n```\n'
   )
   writeFileSync(
     join(dir, 'docs/content/getting-started.md'),
@@ -57,6 +61,20 @@ describe('the changelog documentation check', () => {
     const run = check(['1.9.0'], dir)
     expect(run.ok).toBe(false)
     expect(run.stderr).toContain('Features > Editing Cards')
+  })
+
+  it('does not take a line in a code block for a heading', () => {
+    const dir = sampleRepo(
+      '## [1.9.0] - 2027-01-12\n\n### Added\n- Shell tip (Features > Not a heading)\n'
+    )
+    expect(check(['1.9.0'], dir).ok).toBe(false)
+  })
+
+  it('refuses a malformed --since with a usage message, not a crash', () => {
+    const run = check(['--since', 'latest'], sampleRepo('## [1.9.0] - 2027-01-12\n'))
+    expect(run.ok).toBe(false)
+    expect(run.stderr).toContain('Usage')
+    expect(run.stderr).not.toMatch(/\n\s+at /)
   })
 
   it('refuses a version with no changelog section', () => {
