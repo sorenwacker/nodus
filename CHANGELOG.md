@@ -4,6 +4,10 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-11
+
+Released three days after 1.7.0, outside the monthly schedule, by the owner's decision; it had no betas or release candidates.
+
 ### Added
 - Live preview editing in the fullscreen editor, in cards on the canvas, in the storyline reader and in the preview panel: a note is edited where it is read, with Markdown drawn rendered and a line showing its syntax while the cursor is on it. The text is saved exactly as typed. Source mode, the Markdown beside a preview, stays one click away, and Settings > Appearance chooses which one opens (#58)
 - Linking while typing: `[[` opens a list of nodes while the typing stays in the note. Up and Down choose, Enter or Tab writes the link, and a title no node has offers Create, which makes the note beside the current one and links it. It works the same in every editor, in live preview and in source mode
