@@ -47,7 +47,7 @@ describe('secret scanning', () => {
   })
 
   it('runs in the pre-commit hook on the staged changes, and fails without gitleaks', () => {
-    const hook = read('scripts/pre-commit')
+    const hook = read('.githooks/pre-commit')
     expect(hook).toContain('gitleaks protect --staged --redact --no-banner')
     expect(hook).toMatch(/command -v gitleaks[^\n]*\|\|[\s\S]{0,200}exit 1/)
   })

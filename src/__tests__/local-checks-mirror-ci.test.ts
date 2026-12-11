@@ -2,7 +2,7 @@
  * The local check scripts run what CI runs.
  *
  * `scripts/ci-check.sh` says it runs the same checks as GitHub Actions, and
- * `scripts/setup-hooks.sh` installs `scripts/pre-commit` as the commit gate.
+ * `scripts/setup-hooks.sh` points git at `.githooks/pre-commit`, the commit gate.
  * Both had drifted from CI: the tracked hook only linted staged files, so
  * installing it replaced a hook that ran the test suites with one that ran
  * none, and `ci-check.sh` linted Rust without `--all-targets` and never
@@ -88,7 +88,7 @@ describe('CI checks', () => {
   })
 })
 
-for (const script of ['scripts/ci-check.sh', 'scripts/pre-commit']) {
+for (const script of ['scripts/ci-check.sh', '.githooks/pre-commit']) {
   describe(`${script} runs what CI runs`, () => {
     const text = normalise(read(script))
 
