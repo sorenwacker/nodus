@@ -22,7 +22,7 @@ interface Job {
   steps: Step[]
 }
 
-const HISTORY_SCAN = 'gitleaks detect --redact --no-banner'
+const HISTORY_SCAN = 'gitleaks detect --redact --no-banner --verbose'
 
 /** Whether a job checks out the full history and scans it after installing gitleaks */
 function scansHistory(job: Job | undefined): boolean {

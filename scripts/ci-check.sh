@@ -11,7 +11,7 @@ echo ""
 cd "$(git rev-parse --show-toplevel)"
 
 echo "[1/10] Secret scan..."
-gitleaks detect --redact --no-banner
+gitleaks detect --redact --no-banner --verbose
 
 echo ""
 echo "[2/10] Frontend tests..."

@@ -76,7 +76,7 @@ jobs:
 
       # development.md > Conventions > Secrets
       - name: Scan for secrets
-        run: gitleaks detect --redact --no-banner
+        run: gitleaks detect --redact --no-banner --verbose
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
