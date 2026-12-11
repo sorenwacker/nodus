@@ -11,6 +11,14 @@ STAGED=$(git diff --cached --name-only)
 
 echo "Running pre-commit checks..."
 
+# development.md > Conventions > Secrets
+echo "Secret scan..."
+command -v gitleaks >/dev/null || {
+    echo "gitleaks is not installed, so the commit cannot be scanned for secrets. Install it (brew install gitleaks) and commit again."
+    exit 1
+}
+gitleaks protect --staged --redact --no-banner
+
 echo "Frontend lint..."
 npm run lint --silent
 

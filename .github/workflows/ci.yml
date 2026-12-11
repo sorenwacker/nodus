@@ -113,6 +113,28 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+  secret-scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      # The whole history, so a secret committed and later deleted is found
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gitleaks
+
+      # development.md > Conventions > Secrets
+      - name: Scan for secrets
+        run: gitleaks detect --redact --no-banner
+
   mcp-server:
     name: MCP Server Build
     runs-on: ubuntu-latest
