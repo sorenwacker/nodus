@@ -894,6 +894,19 @@
     "empty": "Noch keine früheren Versionen. Eine Version wird aufbewahrt, wenn sich diese Karte nach einer Pause von mindestens zehn Minuten ändert.",
     "sourceApp": "vor einer Änderung in Nodus",
     "sourceFile": "vor einer Änderung auf der Festplatte",
-    "sourceRestore": "vor einer Wiederherstellung"
+    "sourceRestore": "vor einer Wiederherstellung",
+    "sourceSync": "vor einer Synchronisierung"
+  },
+  "sync": {
+    "title": "Synchronisierung",
+    "host": "Anderer Computer (SSH-Host)",
+    "hostHint": "So, wie Sie ihn nach ssh eingeben, zum Beispiel y2. Die Anmeldung darf kein Passwort verlangen.",
+    "command": "Nodus auf dem anderen Computer",
+    "commandHint": "Leer lassen, wenn nodus im PATH liegt, wie es ein Linux-Paket installiert. Auf einem Mac /Applications/Nodus.app/Contents/MacOS/nodus eingeben.",
+    "now": "Jetzt synchronisieren",
+    "syncing": "Synchronisiere...",
+    "atStartup": "Nodus synchronisiert außerdem einmal bei jedem Start.",
+    "lastSync": "Letzte Synchronisierung: {date}",
+    "counts": "{sent} Änderungen gesendet, {received} empfangen. Auf dem anderen Computer läuft Nodus {version}."
   }
 }

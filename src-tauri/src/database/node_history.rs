@@ -16,6 +16,9 @@ pub const SOURCE_FILE: &str = "file";
 /// An earlier version made current again. Its own source, so the state a
 /// restore replaces is kept even minutes after the edit that made it.
 pub const SOURCE_RESTORE: &str = "restore";
+/// A newer version received from another computer by a sync
+/// (PRODUCT_DESIGN.md > Sync between computers over SSH).
+pub const SOURCE_SYNC: &str = "sync";
 
 /// Writes from the same source within this many seconds of the last kept
 /// version extend it rather than adding one. Autosave fires every second
@@ -134,6 +137,57 @@ pub async fn record_before_write_at(
     .execute(pool)
     .await?;
 
+    Ok(true)
+}
+
+/// Keep the current title and content of a node that a sync is about to
+/// replace, inside the sync's transaction. Unlike an edit, a sync replaces the
+/// work of another computer, so the version is always kept, unless it is
+/// already the latest one. Returns whether a version was added.
+pub async fn keep_replaced(
+    conn: &mut sqlx::SqliteConnection,
+    node_id: &str,
+    source: &str,
+    now: i64,
+) -> Result<bool, DatabaseError> {
+    let Some(current) =
+        sqlx::query_as::<_, Current>("SELECT title, markdown_content FROM nodes WHERE id = ?")
+            .bind(node_id)
+            .fetch_optional(&mut *conn)
+            .await?
+    else {
+        return Ok(false);
+    };
+    let latest: Option<(String, Option<String>)> = sqlx::query_as(
+        "SELECT title, markdown_content FROM node_history WHERE node_id = ? \
+         ORDER BY saved_at DESC, id DESC LIMIT 1",
+    )
+    .bind(node_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if latest == Some((current.title.clone(), current.markdown_content.clone())) {
+        return Ok(false);
+    }
+    sqlx::query(
+        "INSERT INTO node_history (node_id, title, markdown_content, source, saved_at) \
+         VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind(node_id)
+    .bind(&current.title)
+    .bind(&current.markdown_content)
+    .bind(source)
+    .bind(now)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "DELETE FROM node_history WHERE node_id = ? AND id NOT IN \
+         (SELECT id FROM node_history WHERE node_id = ? ORDER BY saved_at DESC, id DESC LIMIT ?)",
+    )
+    .bind(node_id)
+    .bind(node_id)
+    .bind(MAX_VERSIONS_PER_NODE)
+    .execute(&mut *conn)
+    .await?;
     Ok(true)
 }
 
