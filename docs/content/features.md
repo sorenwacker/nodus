@@ -579,8 +579,8 @@ Nodus can bring its database on one computer and on another to the same graph, o
 
 To set up the other computer:
 
-1. Open Settings > Sync.
-2. Enter the SSH host of the other computer, as you would type it after `ssh`, for example `y2`.
+1. Open Settings > Integrations.
+2. Under Sync, enter the SSH host of the other computer, as you would type it after `ssh`, for example `y2`.
 3. If the other computer is a Mac, enter `/Applications/Nodus.app/Contents/MacOS/nodus` under "Nodus on the other computer".
 4. Select "Sync now".
 
@@ -590,12 +590,12 @@ If the sync fails, the settings show why, for example that the SSH login asked f
 
 What a sync carries:
 
-- Workspaces, notes and other nodes with their text, tags, positions, sizes and colours, frames, edges you drew, storylines and canvas views, and your themes.
-- Wikilink and tag edges are rebuilt on each computer from the synced text.
-- A workspace's link to a folder of notes is set on each computer separately. A synced note arrives without a file; a workspace linked to a folder on that computer writes the file there.
+- Workspaces, notes and other nodes with their text, tags, positions, sizes and colours, all edges, and storylines.
+- Themes and the choices in Settings are not synced.
+- A workspace's link to a folder of notes is set on each computer separately, and a sync does not write the files in that folder: a note received from the other computer has no file, and a received change to a note that has one is not written to it.
 - Node history stays on the computer where it was written.
 
-When the same thing was changed on both computers since the last sync, the later change is kept on both. Changes to different properties of one node, such as its position on one computer and its text on the other, are both kept. A note's text or title that is replaced this way is kept in its node history with the source "sync", where you can read and restore it (Fullscreen Editor > History).
+When the same thing was changed on both computers since the last sync, the later change is kept on both. A node added on one computer to a workspace deleted on the other is kept, in the default workspace. If a tag was added on both computers before they synced, its tag node appears twice; Settings > Canvas > Repair Tag Nodes merges the two. Changes to different properties of one node, such as its position on one computer and its text on the other, are both kept. A note's text or title that is replaced this way is kept in its node history with the source "sync", where you can read and restore it (Fullscreen Editor > History).
 
 ### Privacy
 - No telemetry
