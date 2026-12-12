@@ -13,6 +13,7 @@ mod mcp_server_file;
 mod mcp_websocket;
 mod ontology;
 mod pdf;
+mod sync;
 mod themes;
 mod typst_render;
 mod watcher;
@@ -123,6 +124,11 @@ async fn get_mcp_status(state: tauri::State<'_, McpState>) -> Result<serde_json:
 }
 
 fn main() {
+    // Started by ssh from another computer to sync with this one, without a
+    // window (PRODUCT_DESIGN.md > Sync between computers over SSH)
+    if std::env::args().any(|a| a == sync::agent::ARGUMENT) {
+        std::process::exit(sync::agent::run());
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
@@ -352,6 +358,7 @@ fn main() {
             print_page,
             drawing_capture::export_drawing,
             commands::check_for_newer_release,
+            commands::sync_now,
             commands::get_api_keys,
             commands::set_api_key,
             commands::get_nodes,
