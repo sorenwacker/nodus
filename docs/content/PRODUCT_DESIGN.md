@@ -220,7 +220,27 @@ A "Living Documentation" workspace where:
 4. **Compliance:** Not a "data processor" — simplifies GDPR
 5. **Agent-Ready:** Local AI can access all data without cloud roundtrip
 
-### Sync Architecture (Future)
+### Sync between computers over SSH
+
+**Required behavior:** A user who runs Nodus on several computers they can reach with `ssh` brings the databases of two of them to the same graph, in both directions, without a server and without credentials beyond their SSH login. Nothing written on either computer is lost: a value overwritten by the other computer's newer value stays readable where node history keeps it. The procedure is in features.md > Sync between computers.
+
+**Transport.** The other computer is named by an SSH host as the user's `ssh` client resolves it, `y2` or `user@host`, entered in Settings > Sync. Nodus runs the system `ssh` binary as `ssh -o BatchMode=yes -- <host> <command> --sync-agent`, so host aliases, keys, agents and jump hosts in `~/.ssh/config` apply, and a login that would ask for a password fails with a message instead of waiting. `--` keeps a host value that begins with `-` from being read as an option. `<command>` is `nodus` unless the peer setting names another path, such as `/Applications/Nodus.app/Contents/MacOS/nodus` on a Mac without Nodus on its `PATH`. `--sync-agent` starts the installed Nodus binary without a window: it opens that computer's own database, exchanges length-prefixed JSON messages over standard input and output, and exits when the connection closes. SQLite's locking lets it run while Nodus is open there. The peer host can be set only in Settings; no MCP tool and no agent tool reads or changes it, so a tool call cannot direct Nodus to log in to another computer.
+
+**Change log.** Every change to a synced column is recorded in a `sync_log` table by SQLite triggers, so the editor, the agent, the MCP server, undo and the vault watcher are all covered without calling anything, and a new writer cannot forget. The log keeps one entry per table, row and column: the value, a clock and the device that made the change. Deleting a row records a tombstone for it; a row deleted through a foreign key cascade is recorded the same way. Each entry also carries a local sequence number, and each computer stores, per peer, the highest sequence number the peer has received from it, so a sync sends only what changed since the last one, including changes this computer received from a third.
+
+**Clock and conflicts.** The clock is a hybrid logical clock packed into one integer: wall time in milliseconds shifted left 16 bits, plus a counter. A local change takes the larger of the wall time and the last clock plus one; receiving a change raises the local clock to at least the received one. An incoming value replaces the local one when its clock is higher, and the device id decides between equal clocks, so both computers choose the same value. Comparison is per column, not per row: moving a card on one computer and editing its text on the other keeps both changes. When an incoming value replaces a note's text or title that differs from it, the replaced version goes into node history with the source "sync", where it can be read and restored as any other version (Data Model > Node history). A deletion is a change like any other: the later of an edit and a deletion wins.
+
+**What is synced.** Workspaces, nodes, frames, drawn edges, storylines and their order, canvas views and user themes. Not synced, because each computer derives or owns them: a workspace's folder link (`vault_path`, `sync_enabled`), a node's or frame's file path and checksum, `wikilink_synced_hash`, node history, the Typst cache, pending wikilinks and ontology relations, trusted MCP clients and built-in themes. Wikilink and `tagged` edges are not synced either: each computer builds them from the synced text and tags. A node arrives without a file; a workspace linked to a folder on a computer writes the files there as for any node.
+
+**Collisions.** Two rows created separately on two computers can claim the same unique key: the same edge between the same nodes, a tag node for the same tag, a theme name, a storyline position. The row with the smaller id is kept and the other is deleted with a tombstone, and its references are moved to the kept row. Every computer applies the same rule, so they converge on the same row instead of each deleting the other's. A storyline whose positions collide is renumbered in the order of the merged sequence.
+
+**Failure.** Each side applies what it receives in one transaction, with foreign key checks deferred to the commit. A failed apply leaves that database as it was, and the sequence number for that peer moves only after the commit, so the next sync sends the same changes again. Both computers must run the same database schema; the agent reports its schema version first and a mismatch stops the sync with a message naming the version to install.
+
+**When it runs.** When the user presses Sync now in Settings > Sync, and once when Nodus starts if a peer is set. The settings show the time of the last sync, the number of changes sent and received, and the last error.
+
+**Security.** The agent can read and write only the database that the SSH user can already read and write, so it gives a login nothing it did not have. It opens no port and needs no key of its own. Data travels inside the SSH connection.
+
+### Hosted sync (planned, not built)
 
 - **CRDT-based** for conflict-free merging (planned; no CRDT library is wired up yet)
 - **Zero-knowledge E2E encryption** — server cannot read content

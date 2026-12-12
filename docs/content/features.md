@@ -567,6 +567,36 @@ All data stored on your device:
 - **Markdown files** - Content (Obsidian-compatible)
 - **No cloud required** - Works fully offline
 
+### Sync between computers
+
+Nodus can bring its database on one computer and on another to the same graph, over an SSH connection between them. A sync sends each side the changes the other has not seen, in both directions; there is no server, and the data travels inside the SSH connection.
+
+**Prerequisites:**
+
+- The same version of Nodus is installed on both computers.
+- From this computer, `ssh <host>` logs in to the other one without asking for a password, for example with a key in `~/.ssh/config`.
+- On the other computer, `nodus` is on the `PATH`. A Linux package installs it there. On a Mac it is not; enter its full path in step 3 instead.
+
+To set up the other computer:
+
+1. Open Settings > Sync.
+2. Enter the SSH host of the other computer, as you would type it after `ssh`, for example `y2`.
+3. If the other computer is a Mac, enter `/Applications/Nodus.app/Contents/MacOS/nodus` under "Nodus on the other computer".
+4. Select "Sync now".
+
+**Result:** the workspaces of both computers appear on both. The settings show the time of the sync and the number of changes sent and received. Each later start of Nodus syncs once with the computer set here; select "Sync now" to sync at any other time.
+
+If the sync fails, the settings show why, for example that the SSH login asked for a password or that the other computer runs a different version of Nodus. A failed sync changes neither database.
+
+What a sync carries:
+
+- Workspaces, notes and other nodes with their text, tags, positions, sizes and colours, frames, edges you drew, storylines and canvas views, and your themes.
+- Wikilink and tag edges are rebuilt on each computer from the synced text.
+- A workspace's link to a folder of notes is set on each computer separately. A synced note arrives without a file; a workspace linked to a folder on that computer writes the file there.
+- Node history stays on the computer where it was written.
+
+When the same thing was changed on both computers since the last sync, the later change is kept on both. Changes to different properties of one node, such as its position on one computer and its text on the other, are both kept. A note's text or title that is replaced this way is kept in its node history with the source "sync", where you can read and restore it (Fullscreen Editor > History).
+
 ### Privacy
 - No telemetry
 - No data collection
