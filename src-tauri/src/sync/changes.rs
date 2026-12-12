@@ -4,7 +4,7 @@
 use super::schema::{synced_table, SYNCED_TABLES};
 use super::{Batch, Entry, RowChange, SyncError};
 use crate::database::DbPool;
-use sqlx::{AssertSqlSafe, SqliteConnection};
+use sqlx::{AssertSqlSafe, Row, SqliteConnection, TypeInfo, ValueRef};
 
 /// This database's device id.
 pub async fn device_id(pool: &DbPool) -> Result<String, SyncError> {
@@ -55,30 +55,46 @@ pub(crate) async fn values_of(
             "{table} is not a synced table"
         )));
     };
-    let pairs = spec
-        .columns
-        .iter()
-        .map(|c| format!("'{c}', {c}"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let json: Option<String> =
-        // Table and column names come from SYNCED_TABLES, not from the caller
-        sqlx::query_scalar(AssertSqlSafe(format!(
-            "SELECT json_object({pairs}) FROM {} WHERE id = ?",
-            spec.name
-        )))
-            .bind(id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    match json {
-        None => Ok(None),
-        Some(text) => match serde_json::from_str(&text) {
-            Ok(serde_json::Value::Object(map)) => Ok(Some(map)),
-            _ => Err(SyncError::Protocol(format!(
-                "{table} {id} has no readable values"
-            ))),
-        },
+    let columns = spec.columns.join(", ");
+    // Table and column names come from SYNCED_TABLES, not from the caller
+    let row = sqlx::query(AssertSqlSafe(format!(
+        "SELECT {columns} FROM {} WHERE id = ?",
+        spec.name
+    )))
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let mut values = serde_json::Map::new();
+    for (index, column) in spec.columns.iter().enumerate() {
+        values.insert(column.to_string(), stored_value(&row, index)?);
     }
+    Ok(Some(values))
+}
+
+/// A column's value as stored. Read by storage class rather than through
+/// SQLite's json_object, which prints a REAL with 15 significant digits and
+/// so would move a position the other computer receives.
+fn stored_value(
+    row: &sqlx::sqlite::SqliteRow,
+    index: usize,
+) -> Result<serde_json::Value, SyncError> {
+    let raw = row.try_get_raw(index)?;
+    if raw.is_null() {
+        return Ok(serde_json::Value::Null);
+    }
+    Ok(match raw.type_info().name() {
+        "INTEGER" => row.try_get::<i64, _>(index)?.into(),
+        "REAL" => row.try_get::<f64, _>(index)?.into(),
+        "TEXT" => row.try_get::<String, _>(index)?.into(),
+        other => {
+            return Err(SyncError::Protocol(format!(
+                "a synced column holds a {other} value"
+            )))
+        }
+    })
 }
 
 /// Every row with an entry newer than `since`, with all its entries and its

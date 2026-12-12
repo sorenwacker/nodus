@@ -283,6 +283,25 @@ async fn once_both_computers_agree_a_sync_carries_nothing() {
 }
 
 #[tokio::test]
+async fn a_position_arrives_with_every_digit() {
+    let (a, b) = (computer().await, computer().await);
+    node(&a, "n", "N").await;
+    exec(
+        &a,
+        "UPDATE nodes SET canvas_x = 278.3299211913263, height = 227.4073155396875, canvas_y = 1439.1764831232663 WHERE id = 'n'",
+    )
+    .await;
+    sync(&a, &b).await.expect("sync");
+
+    // json_object would shorten the first two; serde_json's default parser
+    // reads the third one bit off
+    let read = "SELECT canvas_x, height, canvas_y FROM nodes WHERE id = 'n'";
+    let sent: (f64, f64, f64) = sqlx::query_as(read).fetch_one(&a).await.expect("a");
+    let arrived: (f64, f64, f64) = sqlx::query_as(read).fetch_one(&b).await.expect("b");
+    assert_eq!(arrived, sent);
+}
+
+#[tokio::test]
 async fn a_change_reaches_a_third_computer_through_the_second() {
     let (a, b, c) = (computer().await, computer().await, computer().await);
     node(&a, "n", "from a").await;
@@ -398,13 +417,14 @@ async fn measure_first_sync_of_a_real_database() {
     let edges: i64 = count(&empty, "SELECT count(*) FROM edges").await;
     eprintln!("nodes {nodes}, edges {edges}");
     for table in super::schema::SYNCED_TABLES {
-        let pairs = table
+        // quote() keeps every digit of a REAL; json_object would round it
+        let quoted = table
             .columns
             .iter()
-            .map(|c| format!("'{c}', {c}"))
+            .map(|c| format!("quote({c})"))
             .collect::<Vec<_>>()
-            .join(", ");
-        let sql = format!("SELECT group_concat(id || json_object({pairs}), char(10)) FROM (SELECT * FROM {} ORDER BY id)", table.name);
+            .join(" || ',' || ");
+        let sql = format!("SELECT group_concat(id || ':' || {quoted}, char(10)) FROM (SELECT * FROM {} ORDER BY id)", table.name);
         let left: Option<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql.clone()))
             .fetch_one(&big)
             .await
