@@ -14,6 +14,7 @@ import CanvasSettingsPanel from './settings/CanvasSettingsPanel.vue'
 import LLMSettingsPanel from './settings/LLMSettingsPanel.vue'
 import ZoteroSettingsPanel from './settings/ZoteroSettingsPanel.vue'
 import McpSettingsPanel from './settings/McpSettingsPanel.vue'
+import SyncSettingsPanel from './settings/SyncSettingsPanel.vue'
 import WorkspaceDiagnosticsSection from './settings/WorkspaceDiagnosticsSection.vue'
 import { SETTINGS_TABS, type SettingsTabId } from './settings/tabs'
 import { useUpdateCheck } from '../composables/useUpdateCheck'
@@ -203,6 +204,12 @@ function handleClose() {
               <span class="integration-title">{{ t('mcp.server') }}</span>
             </div>
             <McpSettingsPanel />
+          </div>
+          <div class="integration-section">
+            <div class="integration-header">
+              <span class="integration-title">{{ t('sync.title') }}</span>
+            </div>
+            <SyncSettingsPanel />
           </div>
         </div>
       </div>

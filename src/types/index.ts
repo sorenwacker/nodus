@@ -90,8 +90,8 @@ export interface NodeVersion {
   node_id: string
   title: string
   markdown_content: string | null
-  /** The write that replaced this version: 'app' for Nodus itself, 'file' for the vault file, 'restore' for a restore */
-  source: 'app' | 'file' | 'restore' | string
+  /** The write that replaced this version: 'app' for Nodus itself, 'file' for the vault file, 'restore' for a restore, 'sync' for a newer version from another computer */
+  source: 'app' | 'file' | 'restore' | 'sync' | string
   /** Unix seconds */
   saved_at: number
 }

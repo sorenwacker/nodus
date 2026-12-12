@@ -45,6 +45,7 @@ function savedAt(version: NodeVersion): string {
 function replacedBy(version: NodeVersion): string {
   if (version.source === 'file') return t('history.sourceFile')
   if (version.source === 'restore') return t('history.sourceRestore')
+  if (version.source === 'sync') return t('history.sourceSync')
   return t('history.sourceApp')
 }
 

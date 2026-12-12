@@ -252,6 +252,7 @@ import { useUndoRedo } from './composables/useUndoRedo'
 // NodeService for guaranteed undo on deletions and moves
 import { NodeService } from './services/nodeService'
 import { NODE_SERVICE_KEY } from './composables/useNodeService'
+import { syncAtStartup } from './lib/peerSync'
 
 // StorylineService for guaranteed undo on storyline operations
 import { StorylineService } from './services/storylineService'
@@ -349,6 +350,9 @@ async function handleMcpReject(connectionId: string) {
 
 // Expose undo functions to child components
 provideUndoHandlers(provide, undoRedo)
+
+// A sync that brought changes reloads the graph (PRODUCT_DESIGN.md > Sync between computers over SSH)
+provide('reloadData', () => store.initialize())
 
 // Expose MCP status and controls to child components
 provide('mcpRunning', mcpServer.isRunning)
@@ -624,6 +628,8 @@ onMounted(async () => {
   await themesStore.initialize()
   // Then initialize data
   await store.initialize()
+  // Sync with the computer set in Settings; not awaited, the canvas must not wait on SSH
+  void syncAtStartup(() => store.initialize())
 
   // Auto-start MCP server if enabled in settings
   const mcpEnabled = localStorage.getItem('nodus-mcp-enabled') === 'true'
@@ -643,10 +649,6 @@ onMounted(async () => {
     setTimeout(async () => {
       try {
         const workspace = await import('./lib/tauri').then(m => m.getWorkspace(workspaceId))
-        console.log('[App] Workspace sync settings:', {
-          sync_enabled: workspace?.sync_enabled,
-          vault_path: workspace?.vault_path
-        })
         if (workspace?.sync_enabled && workspace?.vault_path) {
           // Start watching for changes first (fast)
           console.log('[App] Starting file watcher for:', workspace.vault_path)
