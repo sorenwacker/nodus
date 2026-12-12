@@ -46,8 +46,10 @@ function tagKey(node: Node): string {
  * Work out what a vault's tag nodes need.
  *
  * Duplicates are grouped per workspace, because the same tag in two workspaces
- * is two different nodes by design. The first of a group survives; the rest are
- * dropped once their tagged edges are moved onto it, and an edge whose
+ * is two different nodes by design. The one with the smallest id survives, so
+ * two computers that sync choose the same one (PRODUCT_DESIGN.md > Sync between
+ * computers over SSH > Collisions); the rest are dropped once their tagged
+ * edges are moved onto it, and an edge whose
  * connection the survivor already has is deleted rather than duplicated.
  *
  * Args:
@@ -82,7 +84,7 @@ export function planTagNodeRepair(
   for (const group of groups.values()) {
     if (group.length < 2) continue
 
-    const [keep, ...drops] = group
+    const [keep, ...drops] = [...group].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     const dropIds = drops.map(n => n.id)
     const keptSources = new Set(
       edges.filter(e => e.link_type === 'tagged' && e.target_node_id === keep.id).map(e => e.source_node_id)
