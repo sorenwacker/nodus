@@ -163,7 +163,7 @@ where
     };
     apply(pool, &peer, &incoming).await?;
 
-    let mut outgoing = changes_since(pool, applied_from_us).await?;
+    let mut outgoing = changes_since(pool, applied_from_us, &peer).await?;
     // A row whose clocks are exactly those the agent just sent is in the
     // state the agent has: sending it back would double a first sync
     let received: HashMap<(&str, &str), &Vec<Entry>> = incoming
@@ -227,7 +227,7 @@ where
         Message::Request { since } => since,
         other => return Err(SyncError::Protocol(format!("{other:?}"))),
     };
-    let reply = match changes_since(pool, since).await {
+    let reply = match changes_since(pool, since, &peer).await {
         Ok(batch) => Message::Changes { batch },
         Err(e) => Message::Error {
             message: e.to_string(),

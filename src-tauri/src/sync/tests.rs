@@ -277,9 +277,8 @@ async fn once_both_computers_agree_a_sync_carries_nothing() {
     node(&a, "from-a", "A").await;
     node(&b, "from-b", "B").await;
     sync(&a, &b).await.expect("first");
-    sync(&a, &b).await.expect("second");
 
-    let quiet = sync(&a, &b).await.expect("third");
+    let quiet = sync(&a, &b).await.expect("second");
     assert_eq!((quiet.sent, quiet.received), (0, 0));
 }
 

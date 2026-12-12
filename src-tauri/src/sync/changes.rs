@@ -83,8 +83,10 @@ pub(crate) async fn values_of(
 
 /// Every row with an entry newer than `since`, with all its entries and its
 /// current values, parents before children. Read in one transaction, so the
-/// sequence number returned covers exactly what was read.
-pub async fn changes_since(pool: &DbPool, since: i64) -> Result<Batch, SyncError> {
+/// sequence number returned covers exactly what was read. A row whose every
+/// entry `peer` wrote is left out: `peer` holds those entries or later ones,
+/// and sending them back would repeat every row it sent in its last sync.
+pub async fn changes_since(pool: &DbPool, since: i64, peer: &str) -> Result<Batch, SyncError> {
     let mut tx = pool.begin().await?;
     let up_to: i64 = sqlx::query_scalar("SELECT seq FROM sync_state")
         .fetch_one(&mut *tx)
@@ -92,10 +94,12 @@ pub async fn changes_since(pool: &DbPool, since: i64) -> Result<Batch, SyncError
     let mut rows = Vec::new();
     for table in SYNCED_TABLES {
         let ids: Vec<String> = sqlx::query_scalar(
-            "SELECT DISTINCT row_id FROM sync_log WHERE tbl = ? AND seq > ? ORDER BY row_id",
+            "SELECT row_id FROM sync_log WHERE tbl = ? GROUP BY row_id \
+             HAVING max(seq) > ? AND max(device <> ?) = 1 ORDER BY row_id",
         )
         .bind(table.name)
         .bind(since)
+        .bind(peer)
         .fetch_all(&mut *tx)
         .await?;
         for id in ids {
