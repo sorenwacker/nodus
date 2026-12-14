@@ -894,6 +894,19 @@
     "empty": "No earlier versions yet. A version is kept whenever this card changes after a pause of ten minutes or more.",
     "sourceApp": "before an edit in Nodus",
     "sourceFile": "before a change on disk",
-    "sourceRestore": "before a restore"
+    "sourceRestore": "before a restore",
+    "sourceSync": "before a sync"
+  },
+  "sync": {
+    "title": "Sync",
+    "host": "Other computer (SSH host)",
+    "hostHint": "As you would type it after ssh, for example y2. The login must not ask for a password.",
+    "command": "Nodus on the other computer",
+    "commandHint": "Leave empty when nodus is on its PATH, as a Linux package installs it. On a Mac enter /Applications/Nodus.app/Contents/MacOS/nodus.",
+    "now": "Sync now",
+    "syncing": "Syncing...",
+    "atStartup": "Nodus also syncs once each time it starts.",
+    "lastSync": "Last sync: {date}",
+    "counts": "{sent} changes sent, {received} received. The other computer runs Nodus {version}."
   }
 }

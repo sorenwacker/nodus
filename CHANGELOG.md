@@ -4,6 +4,9 @@ All notable changes to Nodus are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Sync between computers over SSH: Settings > Integrations > Sync names another computer by its SSH host, and Sync now, or the start of Nodus, brings the two databases to the same graph in both directions, without a server. A change made on both computers keeps the later one, per property, and a replaced note text or title stays in node history (Features > Sync between computers)
+
 ## [1.8.0] - 2026-12-11
 
 Released three days after 1.7.0, outside the monthly schedule, by the owner's decision; it had no betas or release candidates.

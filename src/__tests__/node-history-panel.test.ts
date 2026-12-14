@@ -10,6 +10,8 @@ import { createPinia } from 'pinia'
 import { nextTick } from 'vue'
 import en from '../i18n/locales/en.json'
 import type { NodeVersion } from '../types'
+import { readFileSync } from 'fs'
+import { resolve } from 'path'
 
 const nodes = new Map<string, { id: string; title: string; markdown_content: string }>()
 const versions: NodeVersion[] = [
@@ -114,5 +116,14 @@ describe('node history in the fullscreen editor', () => {
     expect((inBody('.fullscreen-title-input').element as HTMLInputElement).value).toBe('First draft')
     // The list is reloaded, since the restore kept the version it replaced
     expect(getNodeHistory).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('a version replaced by a sync', () => {
+  it('is labelled as replaced by a sync', () => {
+    expect(en.history).toHaveProperty('sourceSync')
+    const panel = readFileSync(resolve(__dirname, '../components/NodeHistoryPanel.vue'), 'utf8')
+    expect(panel).toContain("version.source === 'sync'")
+    expect(panel).toContain("t('history.sourceSync')")
   })
 })

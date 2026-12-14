@@ -102,3 +102,15 @@ describe('runTagNodeRepair', () => {
     expect(result).toEqual({ merged: 1, edgesRepointed: 1, edgesDeleted: 1, renamed: 1, removedUnused: 0 })
   })
 })
+
+describe('planTagNodeRepair after a sync', () => {
+  // Two computers that each made a tag node for the same tag must keep the
+  // same one, or each would delete the other's and the sync would carry both
+  // deletions (PRODUCT_DESIGN.md > Sync between computers over SSH > Collisions)
+  it('keeps the tag node with the smaller id, whatever order the nodes are in', () => {
+    const forward = planTagNodeRepair([tag('t-a', '#idea'), tag('t-b', '#idea')], [], null)
+    const reverse = planTagNodeRepair([tag('t-b', '#idea'), tag('t-a', '#idea')], [], null)
+    expect(forward.merges[0].keepId).toBe('t-a')
+    expect(reverse.merges[0].keepId).toBe('t-a')
+  })
+})

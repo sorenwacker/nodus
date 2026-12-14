@@ -48,12 +48,9 @@ pub async fn initialize(app: &AppHandle) -> Result<(), DatabaseError> {
 
     std::fs::create_dir_all(&app_dir).map_err(|e| DatabaseError::Path(e.to_string()))?;
 
-    let db_path = app_dir.join("nodus.db");
-    let db_url = format!("sqlite:{}?mode=rwc", db_path.display());
-
     let pool = SqlitePoolOptions::new()
         .max_connections(5)
-        .connect(&db_url)
+        .connect_with(connect_options(&app_dir.join("nodus.db")))
         .await?;
 
     // Run migrations
@@ -64,6 +61,21 @@ pub async fn initialize(app: &AppHandle) -> Result<(), DatabaseError> {
         .map_err(|_| DatabaseError::Migration("Database already initialized".into()))?;
 
     Ok(())
+}
+
+/// How long a write waits for another to finish before it fails. The app and
+/// `nodus --sync-agent` share the database, and a first sync applies tens of
+/// thousands of rows in one transaction, which takes several seconds; a shorter
+/// wait would fail an edit made meanwhile
+/// (PRODUCT_DESIGN.md > Sync between computers over SSH > Failure).
+pub const BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// How the app and the sync agent open the database file.
+pub fn connect_options(path: &std::path::Path) -> sqlx::sqlite::SqliteConnectOptions {
+    sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(path)
+        .create_if_missing(true)
+        .busy_timeout(BUSY_TIMEOUT)
 }
 
 /// Get database pool
@@ -252,7 +264,7 @@ pub(crate) async fn run_migrations(pool: &DbPool) -> Result<(), DatabaseError> {
     .await?;
     let converted = comment_type_to_dashed_notes(pool).await?;
     if converted > 0 {
-        println!("{converted} nodes of the former comment type are notes with a dashed border");
+        eprintln!("{converted} nodes of the former comment type are notes with a dashed border");
     }
     // Earlier versions of a node (docs/content/PRODUCT_DESIGN.md > Node history)
     sqlx::query(include_str!("../../migrations/016_node_history.sql"))
@@ -262,15 +274,29 @@ pub(crate) async fn run_migrations(pool: &DbPool) -> Result<(), DatabaseError> {
     // Frames are removed; their titles become tags (docs/design/remove-frames.md)
     let (frames, tagged) = remove_frames::run(pool).await?;
     if frames > 0 {
-        println!("Removed {frames} frames; {tagged} nodes gained a tag from their frame's title");
+        eprintln!("Removed {frames} frames; {tagged} nodes gained a tag from their frame's title");
     }
 
     // Papers fetched from Semantic Scholar were stored as notes
     // (docs/content/PRODUCT_DESIGN.md > Zotero takes citation nodes)
     let converted = fetched_papers::run(pool).await?;
     if converted > 0 {
-        println!("Converted {converted} fetched papers from notes to citation nodes");
+        eprintln!("Converted {converted} fetched papers from notes to citation nodes");
     }
+
+    // The change log for sync between computers, after every migration that
+    // shapes the synced tables (PRODUCT_DESIGN.md > Sync between computers over SSH)
+    for statement in include_str!("../../migrations/018_sync.sql").split(';') {
+        // A piece that is only comments has nothing to run
+        if statement
+            .lines()
+            .all(|l| l.trim().is_empty() || l.trim().starts_with("--"))
+        {
+            continue;
+        }
+        sqlx::query(statement).execute(pool).await?;
+    }
+    crate::sync::schema::install(pool).await?;
 
     Ok(())
 }
