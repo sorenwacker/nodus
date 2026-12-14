@@ -28,7 +28,7 @@ fs2 = "0.4"
 
 # PDF extraction
 pdf-extract = "0.12"
-lopdf = "0.47"
+lopdf = "0.48"
 
 # RDF/Ontology parsing
 rio_api = "0.8"
