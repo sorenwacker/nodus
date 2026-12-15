@@ -270,10 +270,18 @@ export function useEdgeRouting(ctx: UseEdgeRoutingContext): UseEdgeRoutingReturn
       geometry += node.canvas_x + node.canvas_y * 31
     }
 
+    // Every edge field an edge line copies is in the key, so an edit to a
+    // label, colour, type, direction or storyline is drawn
+    // (PRODUCT_DESIGN.md > Re-routing edges during an interaction)
     const fullKey =
       `${edges.length}|${style}|${isHugeGraph.value}|${store.nodeLayoutVersion}|${geometry}|` +
       `${displayNodes.value.length}|` +
-      edges.map(e => `${e.id}:${e.source_node_id}>${e.target_node_id}`).join(',')
+      edges
+        .map(e =>
+          `${e.id}:${e.source_node_id}>${e.target_node_id}:${e.link_type}:${e.directed}:` +
+          `${e.storyline_id ?? ''}:${e.color ?? ''}:${e.label ?? ''}`
+        )
+        .join('\u0001')
     if (
       memoEdgeLines &&
       fullKey === memoKey &&

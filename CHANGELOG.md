@@ -24,6 +24,7 @@ All notable changes to Nodus are documented in this file.
 - The fullscreen editor writes only the title or text edited in it; opening a note and closing it again reverted a change the vault, the agent, an MCP client or a sync had made meanwhile
 - The agent's `delete_matching` and `delete_edges` delete nothing without a filter; a missing, empty or unparsable filter deleted every node or edge in the workspace. `even` no longer deletes the nodes whose title has no number
 - When loading fails, the desktop app shows no nodes and reports the error; it showed two invented sample nodes, whose edits were sent to the database for ids it does not have
+- A change to an edge's label, colour, type or direction appears on the canvas at once; it appeared only after a node moved (#294)
 
 ## [1.8.0] - 2026-12-11
 
