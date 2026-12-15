@@ -9,6 +9,7 @@ All notable changes to Nodus are documented in this file.
 
 ### Fixed
 - Nodus and its sync agent no longer fail to start on an older database that holds an edge of a deleted storyline or an edge to a deleted node; the upgrade clears the storyline reference and leaves out the edge to the missing node (#291)
+- A note in a synced vault is saved to its file while it is open in the editor; every save failed with "File is locked by another application" because Nodus refused its own edit lock (#289)
 
 ## [1.8.0] - 2026-12-11
 

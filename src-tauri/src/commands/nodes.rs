@@ -2,7 +2,6 @@
 
 use crate::database::{self, node_history::NodeVersion, nodes::Node};
 use crate::import_helpers;
-use crate::watcher::write_file_locked;
 use serde::{Deserialize, Serialize};
 
 // ============================================================================
@@ -196,97 +195,6 @@ pub async fn get_node_history(id: String) -> Result<Vec<NodeVersion>, String> {
         .map_err(|e| e.to_string())
 }
 
-/// Update node content. Returns the new checksum if file was written.
-/// `source` names the writer for the node's history; a restore says so, any
-/// other caller leaves it out (docs/content/PRODUCT_DESIGN.md > Node history).
-#[tauri::command]
-pub async fn update_node_content(
-    id: String,
-    content: String,
-    source: Option<String>,
-) -> Result<Option<String>, String> {
-    let pool = database::get_pool().map_err(|e| e.to_string())?;
-    let source = database::node_history::history_source(source.as_deref());
-    update_node_content_with_source(pool, &id, &content, source).await
-}
-
-pub(crate) async fn update_node_content_impl(
-    pool: &database::DbPool,
-    id: &str,
-    content: &str,
-) -> Result<Option<String>, String> {
-    update_node_content_with_source(pool, id, content, database::node_history::SOURCE_APP).await
-}
-
-async fn update_node_content_with_source(
-    pool: &database::DbPool,
-    id: &str,
-    content: &str,
-    source: &str,
-) -> Result<Option<String>, String> {
-    // Write back to the backing file only while folder sync is active for it
-    if let Some(node) = database::nodes::get_by_id(pool, id)
-        .await
-        .map_err(|e| e.to_string())?
-    {
-        if let Some(ref file_path) = node.file_path {
-            let path = std::path::Path::new(file_path);
-            if path.exists() && file_write_allowed(pool, &node, path).await {
-                // Keep a frontmatter block already present in the file (e.g.
-                // OKF metadata written at creation) instead of stripping it
-                let existing = std::fs::read_to_string(path).unwrap_or_default();
-                let to_write = super::okf::preserve_frontmatter(&existing, content);
-
-                // Write to file with exclusive lock and get new checksum
-                let checksum = write_file_locked(path, &to_write).map_err(|e| e.to_string())?;
-
-                // Update content and checksum in database
-                database::nodes::update_content_and_checksum(pool, id, content, &checksum, source)
-                    .await
-                    .map_err(|e| e.to_string())?;
-
-                return Ok(Some(checksum));
-            }
-        }
-    }
-
-    // Sync off, no file_path, or file doesn't exist - just update database
-    database::nodes::update_content(pool, id, content, source)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    Ok(None)
-}
-
-/// A node's file may be rewritten only when a workspace with sync enabled
-/// covers it: the node's own workspace, or - for nodes without a workspace -
-/// any workspace whose vault contains the file.
-async fn file_write_allowed(pool: &database::DbPool, node: &Node, path: &std::path::Path) -> bool {
-    let Ok(file) = path.canonicalize() else {
-        return false;
-    };
-
-    let workspaces = match node.workspace_id.as_deref() {
-        Some(ws_id) => match database::workspaces::get_by_id(pool, ws_id).await {
-            Ok(Some(workspace)) => vec![workspace],
-            _ => return false,
-        },
-        None => match database::workspaces::get_all(pool).await {
-            Ok(workspaces) => workspaces,
-            _ => return false,
-        },
-    };
-
-    workspaces.iter().any(|workspace| {
-        workspace.sync_enabled
-            && workspace
-                .vault_path
-                .as_deref()
-                .and_then(|vault| std::path::Path::new(vault).canonicalize().ok())
-                .is_some_and(|vault| file.starts_with(&vault))
-    })
-}
-
 /// Rename a node. Returns the new path of its vault file when the file was
 /// renamed with it (features.md > Bi-directional Sync), and the notes whose
 /// links to it were rewritten (features.md > Wikilink Edges).
@@ -296,6 +204,7 @@ pub async fn update_node_title(
     title: String,
     source: Option<String>,
     watcher_state: tauri::State<'_, super::WatcherState>,
+    locks_state: tauri::State<'_, super::LocksState>,
 ) -> Result<TitleUpdate, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
     let source = database::node_history::history_source(source.as_deref());
@@ -310,7 +219,9 @@ pub async fn update_node_title(
         .map(|n| n.title);
     let file_path = update_node_title_impl(pool, &id, &title, source, &before_rename).await?;
     let relinked = match old_title {
-        Some(old) if old != title => relink_after_rename(pool, &id, &old, &title).await?,
+        Some(old) if old != title => {
+            relink_after_rename(pool, &id, &old, &title, &locks_state.0).await?
+        }
         _ => Vec::new(),
     };
     Ok(TitleUpdate {
@@ -342,6 +253,7 @@ pub(crate) async fn relink_after_rename(
     id: &str,
     old_title: &str,
     new_title: &str,
+    locks: &super::HeldLocks,
 ) -> Result<Vec<RelinkedNote>, String> {
     let edges = database::edges::get_edges_for_node(pool, id)
         .await
@@ -360,7 +272,8 @@ pub(crate) async fn relink_after_rename(
         let content = source.markdown_content.unwrap_or_default();
         let rewritten = import_helpers::rename_wikilinks(&content, old_title, new_title);
         if rewritten != content {
-            update_node_content_impl(pool, &source.id, &rewritten).await?;
+            super::node_content::update_node_content_impl(pool, &source.id, &rewritten, locks)
+                .await?;
             relinked.push(RelinkedNote {
                 id: source.id,
                 content: rewritten,
@@ -409,7 +322,7 @@ async fn rename_synced_file(
         return Ok(None);
     };
     let path = std::path::Path::new(file_path);
-    if !path.exists() || !file_write_allowed(pool, node, path).await {
+    if !path.exists() || !super::node_content::file_write_allowed(pool, node, path).await {
         return Ok(None);
     }
     let new_name = super::node_files::file_name_for_title(&node.title);
@@ -481,13 +394,13 @@ pub async fn update_node_tags(id: String, tags: Vec<String>) -> Result<(), Strin
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     use crate::database::DbPool;
     use sqlx::sqlite::SqlitePoolOptions;
 
-    async fn memory_pool() -> DbPool {
+    pub(crate) async fn memory_pool() -> DbPool {
         let pool = SqlitePoolOptions::new()
             .max_connections(1)
             .connect("sqlite::memory:")
@@ -538,7 +451,12 @@ mod tests {
         assert_eq!(stored.border_style.as_deref(), Some("dashed"));
     }
 
-    async fn insert_workspace(pool: &DbPool, id: &str, vault_path: &str, sync_enabled: bool) {
+    pub(crate) async fn insert_workspace(
+        pool: &DbPool,
+        id: &str,
+        vault_path: &str,
+        sync_enabled: bool,
+    ) {
         let workspace = database::workspaces::Workspace {
             id: id.to_string(),
             name: id.to_string(),
@@ -553,7 +471,7 @@ mod tests {
             .expect("insert workspace");
     }
 
-    async fn insert_file_node(
+    pub(crate) async fn insert_file_node(
         pool: &DbPool,
         id: &str,
         file_path: &str,
@@ -586,7 +504,7 @@ mod tests {
             .expect("insert node");
     }
 
-    fn vault_with_file(content: &str) -> (tempfile::TempDir, String) {
+    pub(crate) fn vault_with_file(content: &str) -> (tempfile::TempDir, String) {
         let vault = tempfile::tempdir().unwrap();
         let file = vault.path().join("note.md");
         std::fs::write(&file, content).unwrap();
@@ -708,89 +626,6 @@ mod tests {
         assert_eq!(edges[0].source_node_id, node.id);
     }
 
-    #[tokio::test]
-    async fn sync_disabled_updates_database_only() {
-        let pool = memory_pool().await;
-        let (vault, file) = vault_with_file("original");
-        insert_workspace(&pool, "ws", &vault.path().to_string_lossy(), false).await;
-        insert_file_node(&pool, "n", &file, Some("ws")).await;
-
-        let result = update_node_content_impl(&pool, "n", "changed")
-            .await
-            .unwrap();
-
-        assert_eq!(result, None, "no checksum: file must not be written");
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), "original");
-        let node = database::nodes::get_by_id(&pool, "n")
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(node.markdown_content.as_deref(), Some("changed"));
-    }
-
-    #[tokio::test]
-    async fn sync_enabled_writes_file_in_vault() {
-        let pool = memory_pool().await;
-        let (vault, file) = vault_with_file("original");
-        insert_workspace(&pool, "ws", &vault.path().to_string_lossy(), true).await;
-        insert_file_node(&pool, "n", &file, Some("ws")).await;
-
-        let result = update_node_content_impl(&pool, "n", "changed")
-            .await
-            .unwrap();
-
-        assert!(result.is_some(), "checksum expected: file must be written");
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), "changed");
-    }
-
-    #[tokio::test]
-    async fn sync_enabled_ignores_file_outside_vault() {
-        let pool = memory_pool().await;
-        let vault = tempfile::tempdir().unwrap();
-        let (_outside_dir, file) = vault_with_file("original");
-        insert_workspace(&pool, "ws", &vault.path().to_string_lossy(), true).await;
-        insert_file_node(&pool, "n", &file, Some("ws")).await;
-
-        let result = update_node_content_impl(&pool, "n", "changed")
-            .await
-            .unwrap();
-
-        assert_eq!(result, None);
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), "original");
-    }
-
-    #[tokio::test]
-    async fn write_back_keeps_file_frontmatter() {
-        let pool = memory_pool().await;
-        let (vault, file) = vault_with_file("---\ntype: Note\n---\noriginal");
-        insert_workspace(&pool, "ws", &vault.path().to_string_lossy(), true).await;
-        insert_file_node(&pool, "n", &file, Some("ws")).await;
-
-        update_node_content_impl(&pool, "n", "changed")
-            .await
-            .unwrap();
-
-        assert_eq!(
-            std::fs::read_to_string(&file).unwrap(),
-            "---\ntype: Note\n---\nchanged"
-        );
-    }
-
-    #[tokio::test]
-    async fn workspaceless_node_in_synced_vault_writes_file() {
-        let pool = memory_pool().await;
-        let (vault, file) = vault_with_file("original");
-        insert_workspace(&pool, "ws", &vault.path().to_string_lossy(), true).await;
-        insert_file_node(&pool, "n", &file, None).await;
-
-        let result = update_node_content_impl(&pool, "n", "changed")
-            .await
-            .unwrap();
-
-        assert!(result.is_some());
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), "changed");
-    }
-
     /// Renaming rewrites the links to the node in the notes linking to it
     /// (features.md > Wikilink Edges).
     #[tokio::test]
@@ -821,9 +656,10 @@ mod tests {
         )
         .await
         .unwrap();
-        let relinked = relink_after_rename(&pool, "target", "target", "Renamed")
-            .await
-            .unwrap();
+        let relinked =
+            relink_after_rename(&pool, "target", "target", "Renamed", &Default::default())
+                .await
+                .unwrap();
 
         let expected = "see [[Renamed]] and [[Renamed|it]]";
         assert_eq!(relinked.len(), 1);

@@ -2931,7 +2931,7 @@ User saves → Write to .md → Release lock
 
 **Important:** Do NOT lock during initial import checksum scan — only during active editing.
 
-Editing a node on the canvas takes this lock, as editing in the reader does, through one composable for both. A second request for a lock Nodus already holds on the same node succeeds: Nodus is not another application, and reporting it as one locked the user out of their own note.
+Editing a node on the canvas takes this lock, as editing in the reader does, through one composable for both. A second request for a lock Nodus already holds on the same node succeeds: Nodus is not another application, and reporting it as one locked the user out of their own note. Saving the note, by the editor or by a rename that rewrites links in it, writes the file under the lock Nodus holds instead of taking a second one: the operating system refuses a second exclusive lock on the file to the same process, so every save failed while the note was being edited.
 
 ### CRDT to canvas integration (planned)
 
