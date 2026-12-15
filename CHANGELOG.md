@@ -9,6 +9,7 @@ All notable changes to Nodus are documented in this file.
 
 ### Security
 - The node agent's `fetch_url` refuses loopback and private addresses written as IPv4-mapped IPv6 (`[::ffff:127.0.0.1]`), which passed the check as public, and addresses in the shared range `100.64.0.0/10`
+- serde_json 1.0.157 replaces 1.0.154, which could overflow the stack while parsing crafted JSON (RUSTSEC-2026-0650, with RUSTSEC-2026-0649 and RUSTSEC-2026-0659); the MCP connection and the sync parse JSON from outside the app
 
 ### Fixed
 - Nodus and its sync agent no longer fail to start on an older database that holds an edge of a deleted storyline or an edge to a deleted node; the upgrade clears the storyline reference and leaves out the edge to the missing node (#291)

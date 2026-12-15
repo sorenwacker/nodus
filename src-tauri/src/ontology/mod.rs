@@ -6,6 +6,8 @@
 //! - JSON-LD (.jsonld) - basic support
 
 pub mod parser;
+#[cfg(test)]
+mod real_ontologies;
 pub mod transformer;
 pub mod types;
 
