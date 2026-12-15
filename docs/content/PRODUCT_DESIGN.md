@@ -559,6 +559,8 @@ Scope is whatever the user is looking at when they ask:
 - **A storyline** exports in storyline order. The sequence is the argument the user built; reordering it by canvas geometry would destroy the one thing that makes a storyline a document.
 - **A selection** exports in reading order - top to bottom, left to right - because a loose set of nodes has no order of its own.
 
+Note text becomes Typst markup, and Typst markup is code: `#` starts an expression, `<` a label and `@` a reference. The text is therefore converted, not copied. The frontmatter block at the start of a note is metadata and is left out. In the text, `#`, `<` and `@` are escaped, so a `#tag`, an e-mail address or an angle-bracketed word prints as written. Code spans, code blocks and `$` math pass through unchanged, and the Markdown structure (headings, emphasis, links, quotes, lists, rules) is translated to its Typst form. Copied as it was, a note with a tag failed the compile on an unknown variable, its frontmatter was printed as text between two rules, and a note's text could call Typst functions, such as reading a file, in the backend compiler.
+
 The export dialog collects title, author, paper size and whether to append the connections between exported nodes. The backend then opens the save dialog and writes the file, so the chosen path never round-trips through the interface: a path the interface names is not a path the user chose, and only the second may be written to. This mirrors how dropped files are granted for reading - from the operating system's own event rather than a caller-supplied string. Compilation failures are reported in the dialog; a PDF that failed to compile must never be written as an empty or partial file.
 
 ### "Modernize My Math" Import

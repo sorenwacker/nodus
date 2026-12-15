@@ -204,4 +204,59 @@ describe('Typst Export', () => {
       expect(result).toContain('+ Second')
     })
   })
+  /**
+   * Note text is Typst markup, so it is converted rather than copied
+   * (PRODUCT_DESIGN.md > Document export). Copied, a #tag was a variable the
+   * compile could not find, and the frontmatter was printed as text.
+   */
+  describe('note text as Typst markup', () => {
+    const body = (markdown: string) => {
+      const out = nodeToTypst(createNode({ title: 'T', markdown_content: markdown }))
+      return out.slice(out.indexOf('\n') + 1)
+    }
+
+    it('prints a tag as text', () => {
+      expect(body('Planning notes #demo #planning')).toContain('Planning notes \\#demo \\#planning')
+    })
+
+    it('leaves the frontmatter out', () => {
+      const out = body('---\ntype: note\ntags: [demo]\n---\nThe body')
+      expect(out).not.toContain('type: note')
+      expect(out).not.toContain('#line')
+      expect(out).toContain('The body')
+    })
+
+    it('prints an address and an angle-bracketed word as text', () => {
+      expect(body('Mail jane@example.org about <draft>')).toContain('Mail jane\\@example.org about \\<draft>')
+    })
+
+    it('runs no Typst code written in the text', () => {
+      expect(body('#read("/etc/hosts")')).not.toMatch(/(^|[^\\])#read/)
+    })
+
+    it('keeps code and math as written', () => {
+      const out = body('Use `#set` here.\n\n```\n#let x = 1\n```\n\nThen $a^2 + #b$ holds.')
+      expect(out).toContain('`#set`')
+      expect(out).toContain('#let x = 1')
+      expect(out).toContain('$a^2 + #b$')
+    })
+
+    it('still converts a heading, whose # is Markdown rather than text', () => {
+      expect(body('## Results for #demo')).toContain('== Results for \\#demo')
+    })
+
+    it('prints the abstract and venue of a citation as text', () => {
+      const out = nodeToTypst(createNode({
+        title: 'Paper',
+        node_type: 'citation',
+        markdown_content: '*Journal of #methods*\n\n## Abstract\nWe measured <n> samples #field @lab',
+      }))
+      expect(out).toContain('Journal of \\#methods')
+      expect(out).toContain('We measured \\<n> samples \\#field \\@lab')
+    })
+
+    it('keeps a link working when its address has a fragment', () => {
+      expect(body('[the section](https://example.org/page#part)')).toContain('#link("https://example.org/page#part")[the section]')
+    })
+  })
 })

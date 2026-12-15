@@ -4,6 +4,7 @@
  */
 
 import type { Node, Edge } from '../types'
+import { splitFrontmatter } from './contentParser'
 
 export interface ExportOptions {
   title?: string
@@ -79,31 +80,57 @@ function generatePreamble(options: ExportOptions): string {
 }
 
 /**
- * Escape special Typst characters
+ * Escape every character with a meaning in Typst markup, for plain text such
+ * as a title or a citation's abstract
  */
 function escapeTypst(text: string): string {
   return text
     .replace(/\\/g, '\\\\')
     .replace(/\$/g, '\\$')
     .replace(/#/g, '\\#')
+    .replace(/</g, '\\<')
     .replace(/@/g, '\\@')
     .replace(/\*/g, '\\*')
     .replace(/_/g, '\\_')
 }
 
 /**
- * Convert markdown-style content to Typst
+ * Escape the characters that start an expression (`#`), a label (`<`) or a
+ * reference (`@`) in Typst markup, so text prints as written
+ */
+function escapeMarkupText(text: string): string {
+  return text.replace(/[#<@]/g, c => `\\${c}`)
+}
+
+/** A string literal for Typst code, such as a link's address */
+function typstString(text: string): string {
+  return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+}
+
+/**
+ * Convert a note's Markdown to Typst markup. Typst markup is code, so the text
+ * is escaped rather than copied: the frontmatter is left out, code spans, code
+ * blocks and math pass through, and `#`, `<` and `@` in the remaining text
+ * print as written (PRODUCT_DESIGN.md > Document export).
  */
 function markdownToTypst(content: string): string {
-  let result = content
+  // Code, math and links are set aside, so neither the escaping nor the
+  // Markdown translation below touches them
+  const kept: string[] = []
+  const keep = (typst: string) => `\x01${kept.push(typst) - 1}\x01`
 
-  // Headings: # -> =
-  result = result.replace(/^######\s+(.+)$/gm, '====== $1')
-  result = result.replace(/^#####\s+(.+)$/gm, '===== $1')
-  result = result.replace(/^####\s+(.+)$/gm, '==== $1')
-  result = result.replace(/^###\s+(.+)$/gm, '=== $1')
-  result = result.replace(/^##\s+(.+)$/gm, '== $1')
-  result = result.replace(/^#\s+(.+)$/gm, '= $1')
+  let result = splitFrontmatter(content).body
+  result = result.replace(/```\w*\n[\s\S]*?```/g, keep)
+  result = result.replace(/`[^`\n]+`/g, keep)
+  result = result.replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+\$/g, keep)
+  result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text: string, url: string) =>
+    keep(`#link(${typstString(url)})[${escapeMarkupText(text)}]`)
+  )
+
+  // Headings: the leading #s are Markdown, not text
+  result = result.replace(/^(#{1,6})\s+(.+)$/gm, (_, marks: string, text: string) => `${'='.repeat(marks.length)} ${text}`)
+
+  result = escapeMarkupText(result)
 
   // Bold: **text** -> *text* (use placeholder to avoid italic conversion)
   result = result.replace(/\*\*([^*]+)\*\*/g, '\x00BOLD\x00$1\x00/BOLD\x00')
@@ -118,17 +145,6 @@ function markdownToTypst(content: string): string {
   // eslint-disable-next-line no-control-regex
   result = result.replace(/\x00\/BOLD\x00/g, '*')
 
-  // Code blocks
-  result = result.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
-    return `\`\`\`${lang}\n${code}\`\`\``
-  })
-
-  // Inline code
-  result = result.replace(/`([^`]+)`/g, '`$1`')
-
-  // Links: [text](url) -> #link("url")[text]
-  result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '#link("$2")[$1]')
-
   // Blockquotes: > text -> #quote[text]
   result = result.replace(/^>\s+(.+)$/gm, '#quote[$1]')
 
@@ -139,7 +155,8 @@ function markdownToTypst(content: string): string {
   // Horizontal rules
   result = result.replace(/^---+$/gm, '#line(length: 100%)')
 
-  return result
+  // eslint-disable-next-line no-control-regex
+  return result.replace(/\x01(\d+)\x01/g, (_, i: string) => kept[Number(i)])
 }
 
 /**
@@ -158,14 +175,14 @@ function citationToTypst(node: Node): string {
     // Extract authors and year from citation format
     const authorMatch = content.match(/\*\*([^*]+)\*\*\s*\((\d{4})\)/)
     if (authorMatch) {
-      lines.push(`*${authorMatch[1]}* (${authorMatch[2]})`)
+      lines.push(`*${escapeTypst(authorMatch[1])}* (${authorMatch[2]})`)
       lines.push('')
     }
 
     // Extract journal/venue
     const journalMatch = content.match(/\*([^*]+)\*/)
     if (journalMatch && !authorMatch) {
-      lines.push(`_${journalMatch[1]}_`)
+      lines.push(`_${escapeTypst(journalMatch[1])}_`)
       lines.push('')
     }
 
@@ -181,7 +198,7 @@ function citationToTypst(node: Node): string {
     if (abstractMatch) {
       lines.push(`=== Abstract`)
       lines.push('')
-      lines.push(abstractMatch[1].split('\n')[0].trim())
+      lines.push(escapeTypst(abstractMatch[1].split('\n')[0].trim()))
       lines.push('')
     }
   }
