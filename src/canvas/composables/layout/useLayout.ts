@@ -159,9 +159,9 @@ export function useLayout(options: UseLayoutOptions) {
   /**
    * Run a layout against an overlay rather than the canvas.
    *
-   * Every layout algorithm already reads its graph through injected accessors
-   * and writes through an injected sink, so scoping a run to the overlay is a
-   * matter of narrowing both. Nothing is persisted and no undo entry is pushed:
+   * Every layout algorithm reads its graph through injected accessors and
+   * writes through injected sinks, so scoping a run to the overlay is a matter
+   * of narrowing both. Nothing is persisted and no undo entry is pushed:
    * an overlay position was never stored, so there is nothing to undo to.
    */
   async function layoutOverlay(layout: LayoutType, overlay: LayoutOverlay): Promise<void> {
@@ -202,6 +202,7 @@ export function useLayout(options: UseLayoutOptions) {
     await executeAutoLayout(layout, {
       store: scopedStore,
       animateToPositions: targets => overlay.apply(targets),
+      placePositions: targets => overlay.apply(targets),
       labelFontSize: labelFontSize(),
     })
   }
@@ -235,6 +236,8 @@ export function useLayout(options: UseLayoutOptions) {
       await executeAutoLayout(layout, {
         store,
         animateToPositions,
+        // Batched so a large run does not block the interface
+        placePositions: targets => batchUpdatePositions(targets, store.updateNodePosition, 200),
         labelFontSize: labelFontSize(),
       })
     } finally {

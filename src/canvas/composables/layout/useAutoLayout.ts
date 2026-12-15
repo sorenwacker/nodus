@@ -4,7 +4,7 @@
  */
 import { NODE_DEFAULTS } from '../../constants'
 import { applyForceLayout, applyHierarchicalLayout } from '../../layout'
-import { fastGridLayout, batchUpdatePositions } from '../../layout/fastGrid'
+import { fastGridLayout } from '../../layout/fastGrid'
 import { tetrisGridLayout } from './useTetrisLayout'
 
 /** The fields a layout reads; callers pass store nodes or overlay subsets */
@@ -32,12 +32,20 @@ export interface AutoLayoutStore {
   getFilteredNodes: () => Node[]
   getFilteredEdges: () => Edge[]
   getSelectedNodeIds: () => string[]
-  updateNodePosition: (id: string, x: number, y: number) => void
 }
 
+/**
+ * Where a run's result goes. A run reads through the store and writes only
+ * through these two sinks, so a caller that narrows them, such as a
+ * neighbourhood overlay, receives every result (PRODUCT_DESIGN.md >
+ * Neighborhood Mode).
+ */
 export interface AutoLayoutOptions {
   store: AutoLayoutStore
+  /** Receives a result to move to by animation */
   animateToPositions: (targets: Map<string, { x: number; y: number }>, duration?: number) => void
+  /** Receives a result over more nodes than are animated, to place at once */
+  placePositions: (targets: Map<string, { x: number; y: number }>) => Promise<void> | void
   /** The size edge labels are drawn at at the lowest zoom that shows them, in canvas units */
   labelFontSize?: number
 }
@@ -50,7 +58,7 @@ export async function executeAutoLayout(
   layout: LayoutType,
   options: AutoLayoutOptions
 ): Promise<boolean> {
-  const { store, animateToPositions } = options
+  const { store, animateToPositions, placePositions } = options
 
   // Radial layout is handled separately (requires exactly one selected node)
   if (layout === 'radial') {
@@ -93,8 +101,7 @@ export async function executeAutoLayout(
       gap: 360,
     })
 
-    // Batch update positions to avoid blocking UI
-    await batchUpdatePositions(positions, store.updateNodePosition, 200)
+    await placePositions(positions)
     return true
   }
 
@@ -163,9 +170,9 @@ export async function executeAutoLayout(
       })
     }
 
-    // Apply positions with animation or batch update
+    // Too many nodes to animate: placed at once
     if (positions.size > 500) {
-      await batchUpdatePositions(positions, store.updateNodePosition, 200)
+      await placePositions(positions)
     } else {
       animateToPositions(positions, layout === 'force' ? 800 : 600)
     }
