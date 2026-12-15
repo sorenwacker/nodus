@@ -234,7 +234,8 @@ fn get_string(doc: &Document, obj: &Object) -> Option<String> {
 fn get_number(obj: &Object) -> Option<f32> {
     match obj {
         Object::Integer(i) => Some(*i as f32),
-        Object::Real(r) => Some(*r),
+        // lopdf 0.48 stores a real as f64; page geometry needs no more than f32
+        Object::Real(r) => Some(*r as f32),
         _ => None,
     }
 }
