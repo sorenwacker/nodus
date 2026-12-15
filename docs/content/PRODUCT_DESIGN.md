@@ -2186,6 +2186,8 @@ A gesture costs one write per thing it moved, not one per event. Dragging or res
 
 Resizing wrote both position and size on every `pointermove`, so dragging a corner across the canvas issued hundreds of backend calls for one resize. The node drag path already had the mechanism - `skipPersist` on the update, a flush at the end - and the resize path did not use it.
 
+Resizing one of several selected cards gives every selected card the new size, and each of them is stored when the gesture ends. The in-memory update during the gesture must not count as the stored one: the store skips a size a card already has, so the other cards were shown at the new size and came back at the old one after a restart.
+
 ### Telling a click from a drag
 
 A click is not a drag. An undo step is recorded only when the pointer actually moved a node.

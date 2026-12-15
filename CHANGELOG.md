@@ -12,6 +12,7 @@ All notable changes to Nodus are documented in this file.
 - A note in a synced vault is saved to its file while it is open in the editor; every save failed with "File is locked by another application" because Nodus refused its own edit lock (#289)
 - The node agent in the preview panel writes its result to the node it was asked from; opening another node while it worked wrote the generated text over that node and renamed it (#293)
 - A layout run in neighbourhood mode over more than 500 nodes arranges the overlay; it moved and saved the stored positions of those nodes, without an undo entry (#295)
+- Resizing one of several selected cards saves the new size of all of them; only the dragged card's size was saved, and the others returned to their old size after a restart (#296)
 
 ## [1.8.0] - 2026-12-11
 
