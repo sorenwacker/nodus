@@ -8,7 +8,22 @@ All notable changes to Nodus are documented in this file.
 - Sync between computers over SSH: Settings > Integrations > Sync names another computer by its SSH host, and Sync now, or the start of Nodus, brings the two databases to the same graph in both directions, without a server. A change made on both computers keeps the later one, per property, and a replaced note text or title stays in node history (Features > Sync between computers)
 
 ### Security
+- The node agent's `fetch_url` refuses loopback and private addresses written as IPv4-mapped IPv6 (`[::ffff:127.0.0.1]`), which passed the check as public, and addresses in the shared range `100.64.0.0/10`
 - serde_json 1.0.157 replaces 1.0.154, which could overflow the stack while parsing crafted JSON (RUSTSEC-2026-0650, with RUSTSEC-2026-0649 and RUSTSEC-2026-0659); the MCP connection and the sync parse JSON from outside the app
+
+### Fixed
+- Nodus and its sync agent no longer fail to start on an older database that holds an edge of a deleted storyline or an edge to a deleted node; the upgrade clears the storyline reference and leaves out the edge to the missing node (#291)
+- A note in a synced vault is saved to its file while it is open in the editor; every save failed with "File is locked by another application" because Nodus refused its own edit lock (#289)
+- The node agent in the preview panel writes its result to the node it was asked from; opening another node while it worked wrote the generated text over that node and renamed it (#293)
+- A layout run in neighbourhood mode over more than 500 nodes arranges the overlay; it moved and saved the stored positions of those nodes, without an undo entry (#295)
+- Resizing one of several selected cards saves the new size of all of them; only the dragged card's size was saved, and the others returned to their old size after a restart (#296)
+- PDF and Typst export print a note's `#tags`, e-mail addresses and angle-bracketed words as text and leave out its frontmatter; a note with a tag failed the PDF compile, and note text could run Typst code in the compiler (#297)
+- OKF export writes every document inside the chosen folder; a node type containing `..` or a path separator placed a document outside it
+- Deleting a note keeps its file in a trash folder of its own (`.nodus-trash/<node id>/`); a second note deleted under the same file name replaced the first one's copy, and undoing the first delete brought back the wrong text
+- Reordering a storyline that has a node in the trash is saved; it failed on the trashed node's place, and the storyline showed the new order until the next load. A reorder the backend refuses now restores the stored order and says so
+- The fullscreen editor writes only the title or text edited in it; opening a note and closing it again reverted a change the vault, the agent, an MCP client or a sync had made meanwhile
+- The agent's `delete_matching` and `delete_edges` delete nothing without a filter; a missing, empty or unparsable filter deleted every node or edge in the workspace. `even` no longer deletes the nodes whose title has no number
+- When loading fails, the desktop app shows no nodes and reports the error; it showed two invented sample nodes, whose edits were sent to the database for ids it does not have
 
 ## [1.8.0] - 2026-12-11
 

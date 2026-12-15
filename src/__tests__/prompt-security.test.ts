@@ -40,4 +40,26 @@ describe('isValidFetchUrl SSRF guard', () => {
     expect(isValidFetchUrl('http://[fe80::1]/')).toBe(false)
     expect(isValidFetchUrl('http://[fc00::1]/')).toBe(false)
   })
+
+  /**
+   * The URL parser rewrites an IPv4-mapped IPv6 address to hex
+   * (`[::ffff:127.0.0.1]` becomes `[::ffff:7f00:1]`), so a check for the
+   * dotted form never matched and these addresses passed as public.
+   */
+  it('blocks private and loopback addresses written as IPv4-mapped IPv6', () => {
+    expect(isValidFetchUrl('http://[::ffff:127.0.0.1]/')).toBe(false)
+    expect(isValidFetchUrl('http://[::ffff:10.0.0.1]/')).toBe(false)
+    expect(isValidFetchUrl('http://[::ffff:169.254.169.254]/')).toBe(false)
+    expect(isValidFetchUrl('http://[::ffff:7f00:1]/')).toBe(false)
+  })
+
+  it('allows a public address written as IPv4-mapped IPv6', () => {
+    expect(isValidFetchUrl('http://[::ffff:93.184.216.34]/')).toBe(true)
+  })
+
+  it('blocks the shared address space of carrier-grade NAT and tailnets', () => {
+    expect(isValidFetchUrl('http://100.64.0.1/')).toBe(false)
+    expect(isValidFetchUrl('http://100.127.255.254/')).toBe(false)
+    expect(isValidFetchUrl('http://100.128.0.1/')).toBe(true)
+  })
 })

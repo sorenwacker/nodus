@@ -25,9 +25,19 @@ CREATE TABLE edges_new (
 );
 
 -- Step 2: Copy data from old table
+-- A database 001 created had no foreign key on storyline_id, so deleting a
+-- storyline left its edges naming it. Such a reference becomes NULL, as
+-- ON DELETE SET NULL would have made it, and an edge to a node deleted while
+-- foreign keys were off is left out, as ON DELETE CASCADE would have removed
+-- it. Copied as they were, either failed the new foreign keys and the whole
+-- migration with them, and Nodus did not start.
 INSERT INTO edges_new (id, source_node_id, target_node_id, label, link_type, weight, color, storyline_id, created_at, directed)
-SELECT id, source_node_id, target_node_id, label, link_type, weight, color, storyline_id, created_at, directed
-FROM edges;
+SELECT id, source_node_id, target_node_id, label, link_type, weight, color,
+    CASE WHEN storyline_id IN (SELECT id FROM storylines) THEN storyline_id END,
+    created_at, directed
+FROM edges
+WHERE source_node_id IN (SELECT id FROM nodes)
+  AND target_node_id IN (SELECT id FROM nodes);
 
 -- Step 3: Drop old table
 DROP TABLE edges;

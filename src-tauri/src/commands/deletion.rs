@@ -30,7 +30,7 @@ pub(crate) async fn delete_node_impl(pool: &database::DbPool, id: &str) -> Resul
         // (PRODUCT_DESIGN.md > Validating caller-supplied paths)
         let path = std::path::Path::new(file_path);
         if super::stored_path_in_vaults(path, &super::vaults_in(pool).await?) {
-            super::trash::move_to_trash(path)?;
+            super::trash::move_to_trash(path, id)?;
         }
     }
 
@@ -106,7 +106,7 @@ pub async fn restore_node(node: Node) -> Result<(), String> {
         if let Some(parent) = path.parent() {
             super::validate_target_dir_in_workspace(parent).await?;
         }
-        super::trash::restore_from_trash(path)?;
+        super::trash::restore_from_trash(path, &node.id)?;
     }
 
     database::nodes::restore(pool, &node.id)
@@ -242,7 +242,7 @@ mod tests {
         delete_node_impl(&pool, "n").await.expect("deleted");
 
         assert!(!inside.exists());
-        assert!(vault.path().join(".nodus-trash").join("note.md").exists());
+        assert!(vault.path().join(".nodus-trash/n/note.md").exists());
     }
 
     #[tokio::test]

@@ -74,13 +74,20 @@ const historyRefresh = ref(0)
 // (PRODUCT_DESIGN.md > Saving edits when the open node changes)
 let saveTimeout: ReturnType<typeof setTimeout> | null = null
 
+/** The fields edited in the editor; a field left as it was is null */
 interface PendingSave {
   nodeId: string
-  title: string
-  content: string
-  frontmatter: string | null
+  title: string | null
+  /** The full text, frontmatter included */
+  content: string | null
 }
 let pendingSave: PendingSave | null = null
+
+// The title and full text the buffers hold unedited: as loaded, or as last
+// written. A write carries only the fields that differ from it, so a change
+// made elsewhere while the editor is open is not written over
+// (PRODUCT_DESIGN.md > Saving edits when the open node changes)
+let baseline = { title: '', content: '' }
 
 // Load node data when nodeId changes
 const node = computed(() => props.nodeId ? store.getNode(props.nodeId) : null)
@@ -110,7 +117,18 @@ function loadFromNode() {
   dateInput.value = extractFrontmatterField(stored, 'date') || ''
   dateEndInput.value = extractFrontmatterField(stored, 'date_end') || ''
   editContent.value = body
+  baseline = { title: editTitle.value, content: stored }
   hasUnsavedChanges.value = false
+}
+
+/** What the open node's buffers change, against what they were loaded with */
+function editsOf(nodeId: string): PendingSave {
+  const content = joinFrontmatter(editingFrontmatter, editContent.value)
+  return {
+    nodeId,
+    title: editTitle.value !== baseline.title ? editTitle.value : null,
+    content: content !== baseline.content ? content : null,
+  }
 }
 
 watch(() => props.nodeId, (id) => {
@@ -216,12 +234,7 @@ function applyDate() {
 function scheduleSave() {
   if (!props.nodeId) return
   hasUnsavedChanges.value = true
-  pendingSave = {
-    nodeId: props.nodeId,
-    title: editTitle.value,
-    content: editContent.value,
-    frontmatter: editingFrontmatter,
-  }
+  pendingSave = editsOf(props.nodeId)
   if (saveTimeout) clearTimeout(saveTimeout)
   saveTimeout = setTimeout(() => {
     void flushPendingSave()
@@ -241,13 +254,17 @@ async function flushPendingSave() {
   const stored = store.getNode(target.nodeId)
   if (!stored) return
 
-  // Only write what actually differs from what is stored
-  if (target.title !== stored.title) {
+  // Only write an edited field, and only where it differs from what is stored
+  if (target.title !== null && target.title !== stored.title) {
     await store.updateNodeTitle(target.nodeId, target.title)
   }
-  const fullContent = joinFrontmatter(target.frontmatter, target.content)
-  if (fullContent !== stored.markdown_content) {
-    await store.updateNodeContent(target.nodeId, fullContent)
+  if (target.content !== null && target.content !== stored.markdown_content) {
+    await store.updateNodeContent(target.nodeId, target.content)
+  }
+  // What was written is now what the buffers hold unedited
+  if (target.nodeId === props.nodeId) {
+    if (target.title !== null) baseline.title = target.title
+    if (target.content !== null) baseline.content = target.content
   }
 
   hasUnsavedChanges.value = false
@@ -256,12 +273,7 @@ async function flushPendingSave() {
 /** Write the open node's current buffers at once, for Cmd+S and explicit saves */
 async function save() {
   if (!props.nodeId) return
-  pendingSave = {
-    nodeId: props.nodeId,
-    title: editTitle.value,
-    content: editContent.value,
-    frontmatter: editingFrontmatter,
-  }
+  pendingSave = editsOf(props.nodeId)
   await flushPendingSave()
 }
 

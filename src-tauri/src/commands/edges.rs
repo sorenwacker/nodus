@@ -4,8 +4,6 @@ use crate::database::{self, edges::Edge};
 use crate::import_helpers;
 use serde::Deserialize;
 
-use super::update_node_content;
-
 // ============================================================================
 // Edge Commands
 // ============================================================================
@@ -88,7 +86,10 @@ fn wikilink_cleanup_pairs<'a>(
 /// Delete an edge. Returns the wikilink edges its deletion brought back
 /// (PRODUCT_DESIGN.md > Deleting an edge that held back a wikilink)
 #[tauri::command]
-pub async fn delete_edge(id: String) -> Result<Vec<Edge>, String> {
+pub async fn delete_edge(
+    id: String,
+    locks_state: tauri::State<'_, super::LocksState>,
+) -> Result<Vec<Edge>, String> {
     let pool = database::get_pool().map_err(|e| e.to_string())?;
 
     // Get the edge first to check if it's a wikilink
@@ -116,9 +117,13 @@ pub async fn delete_edge(id: String) -> Result<Vec<Edge>, String> {
                 };
                 let new_content = import_helpers::remove_wikilinks_to_target(content, other_title);
                 if new_content != *content {
-                    update_node_content(node.id.clone(), new_content, None)
-                        .await
-                        .map_err(|e| e.to_string())?;
+                    super::node_content::update_node_content_impl(
+                        pool,
+                        &node.id,
+                        &new_content,
+                        &locks_state.0,
+                    )
+                    .await?;
                 }
             }
         }

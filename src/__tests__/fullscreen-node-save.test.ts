@@ -111,4 +111,36 @@ describe('fullscreen editor saves', () => {
 
     expect(updateNodeContent).toHaveBeenCalledWith('a', 'alpha body edited')
   })
+
+  /**
+   * The editor writes what was edited in it. Its buffers were loaded once and
+   * written back on every close, so a change made elsewhere while it was open
+   * - by the vault watcher, the agent, an MCP client or a sync - was reverted
+   * by opening the note and closing it again.
+   */
+  it('closing without an edit keeps a change made elsewhere while it was open', async () => {
+    await mountEditor('a')
+    nodes.set('a', { id: 'a', title: 'Alpha renamed', markdown_content: 'changed by sync' })
+
+    await inBody('button.fullscreen-close-btn').trigger('click')
+    await vi.runAllTimersAsync()
+
+    expect(updateNodeTitle).not.toHaveBeenCalled()
+    expect(updateNodeContent).not.toHaveBeenCalled()
+    expect(nodes.get('a')).toMatchObject({ title: 'Alpha renamed', markdown_content: 'changed by sync' })
+  })
+
+  it('an edit to the text leaves a title changed elsewhere as it is', async () => {
+    await mountEditor('a')
+    nodes.get('a')!.title = 'Alpha renamed'
+
+    await inBody('textarea.fullscreen-editor').setValue('alpha body edited')
+    await nextTick()
+    await inBody('button.fullscreen-close-btn').trigger('click')
+    await vi.runAllTimersAsync()
+
+    expect(updateNodeContent).toHaveBeenCalledWith('a', 'alpha body edited')
+    expect(updateNodeTitle).not.toHaveBeenCalled()
+    expect(nodes.get('a')!.title).toBe('Alpha renamed')
+  })
 })

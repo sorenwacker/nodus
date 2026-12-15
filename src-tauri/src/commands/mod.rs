@@ -8,6 +8,7 @@ mod edges;
 mod exports;
 mod file_locks;
 mod http;
+mod node_content;
 mod node_files;
 mod nodes;
 mod okf;
@@ -34,6 +35,7 @@ pub use edges::*;
 pub use exports::*;
 pub use file_locks::*;
 pub use http::*;
+pub use node_content::*;
 pub use node_files::*;
 pub use nodes::*;
 pub use okf::*;
@@ -51,8 +53,11 @@ pub use workspaces::*;
 /// Global watcher state
 pub struct WatcherState(pub Mutex<Option<crate::watcher::VaultWatcher>>);
 
+/// The edit locks this session holds, by node id
+pub(crate) type HeldLocks = Mutex<std::collections::HashMap<String, FileLock>>;
+
 /// Global file locks state for tracking active edit locks
-pub struct LocksState(pub Mutex<std::collections::HashMap<String, FileLock>>);
+pub struct LocksState(pub HeldLocks);
 
 /// Fetch the canonicalized vault paths of all workspaces
 async fn workspace_vaults() -> Result<Vec<std::path::PathBuf>, String> {

@@ -52,7 +52,18 @@ pub async fn apply(pool: &DbPool, peer: &str, batch: &Batch) -> Result<usize, Sy
     let mut changed = 0;
     let mut positions = Vec::new();
     for table in SYNCED_TABLES {
+        // Rows this database has go first: one that moves off a unique key
+        // frees it before a new row claims it
+        let mut present = Vec::new();
+        let mut new = Vec::new();
         for row in batch.rows.iter().filter(|r| r.table == table.name) {
+            if values_of(&mut tx, table.name, &row.id).await?.is_some() {
+                present.push(row);
+            } else {
+                new.push(row);
+            }
+        }
+        for row in present.into_iter().chain(new) {
             if apply_row(&mut tx, table, row, seq, &mut positions).await? {
                 changed += 1;
             }
@@ -237,7 +248,7 @@ async fn apply_row(
                     .filter(|c| values.get(*c) != current.get(*c))
                     .collect();
                 if !winners.is_empty() {
-                    update_row(tx, table, &row.id, &winners, values, positions).await?;
+                    update_row(tx, table, &row.id, &winners, current, values, positions).await?;
                     data_changed = true;
                 }
             }
@@ -290,12 +301,15 @@ async fn insert_row(
 }
 
 /// Update the columns a received row wins. A node's title or text that is
-/// replaced is kept in its history first.
+/// replaced is kept in its history first. A unique-key collision is judged on
+/// the row as the update leaves it: `values` for the columns it wins,
+/// `current` for the others.
 async fn update_row(
     tx: &mut SqliteConnection,
     table: &SyncedTable,
     id: &str,
     columns: &[&str],
+    current: &Values,
     values: &Values,
     positions: &mut Vec<Position>,
 ) -> Result<(), SyncError> {
@@ -312,7 +326,14 @@ async fn update_row(
         )
         .await?;
     }
-    for other in collisions(tx, table, id, values).await? {
+    let mut merged = current.clone();
+    for column in columns {
+        merged.insert(
+            column.to_string(),
+            values.get(*column).cloned().unwrap_or(Value::Null),
+        );
+    }
+    for other in collisions(tx, table, id, &merged).await? {
         if other.as_str() < id {
             delete_recorded(tx, table.name, id).await?;
             return Ok(());
@@ -320,9 +341,8 @@ async fn update_row(
         delete_recorded(tx, table.name, &other).await?;
     }
 
-    let mut values = values.clone();
     if columns.contains(&"sequence_order") {
-        defer_position(table, id, &mut values, positions);
+        defer_position(table, id, &mut merged, positions);
     }
     let set = columns
         .iter()
@@ -332,7 +352,7 @@ async fn update_row(
     let sql = format!("UPDATE {} SET {set} WHERE id = ?", table.name);
     let mut query = sqlx::query(AssertSqlSafe(sql));
     for column in columns {
-        query = bind_value(query, values.get(*column).unwrap_or(&Value::Null));
+        query = bind_value(query, merged.get(*column).unwrap_or(&Value::Null));
     }
     query.bind(id.to_string()).execute(&mut *tx).await?;
     Ok(())

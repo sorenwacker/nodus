@@ -140,19 +140,16 @@ describe('hierarchical layout spacing', () => {
       getFilteredNodes: () => nodes,
       getFilteredEdges: () => edges,
       getSelectedNodeIds: () => [],
-      updateNodePosition: (id, x, y) => {
+    }
+    const place = (targets: Map<string, { x: number; y: number }>) => {
+      for (const [id, pos] of targets) {
         const n = nodes.find(n => n.id === id)!
-        n.canvas_x = x
-        n.canvas_y = y
-      },
+        n.canvas_x = pos.x
+        n.canvas_y = pos.y
+      }
     }
 
-    await executeAutoLayout('hierarchical', {
-      store,
-      animateToPositions: targets => {
-        for (const [id, pos] of targets) store.updateNodePosition(id, pos.x, pos.y)
-      },
-    })
+    await executeAutoLayout('hierarchical', { store, animateToPositions: place, placePositions: place })
 
     const [root, c1, c2] = nodes
     const [left, right] = [c1, c2].sort((a, b) => a.canvas_x - b.canvas_x)

@@ -463,6 +463,55 @@ mod tests {
         assert_eq!(created_at, 42);
     }
 
+    /// A database 001 created had no foreign key on `edges.storyline_id`, so
+    /// deleting a storyline left its edges naming it. Copying such an edge
+    /// into 008's table failed the new foreign key, which rolled back the
+    /// migration and stopped Nodus and the sync agent from starting. An edge
+    /// to a node deleted while foreign keys were off fails the same way; it
+    /// is dropped, as ON DELETE CASCADE would have dropped it.
+    #[tokio::test]
+    async fn upgrading_keeps_an_edge_whose_storyline_was_deleted() {
+        let pool = memory_pool().await;
+        for migration in [
+            include_str!("../../migrations/001_init.sql"),
+            include_str!("../../migrations/002_storylines.sql"),
+        ] {
+            sqlx::query(migration)
+                .execute(&pool)
+                .await
+                .expect("applied");
+        }
+        for statement in [
+            "INSERT INTO nodes (id, title, created_at, updated_at) VALUES ('n1', 'n', 0, 0), ('n2', 'n', 0, 0)",
+            "INSERT INTO storylines (id, title, created_at, updated_at) VALUES ('kept', 'k', 0, 0), ('gone', 'g', 0, 0)",
+            "INSERT INTO edges (id, source_node_id, target_node_id, link_type, storyline_id, created_at)
+             VALUES ('e-kept', 'n1', 'n2', 'related', 'kept', 0), ('e-gone', 'n2', 'n1', 'related', 'gone', 0)",
+            "DELETE FROM storylines WHERE id = 'gone'",
+            // An edge whose node was deleted while foreign keys were off
+            "PRAGMA foreign_keys = OFF",
+            "INSERT INTO edges (id, source_node_id, target_node_id, link_type, created_at)
+             VALUES ('e-orphan', 'n1', 'missing', 'related', 0)",
+            "PRAGMA foreign_keys = ON",
+        ] {
+            sqlx::query(statement).execute(&pool).await.expect(statement);
+        }
+
+        run_migrations(&pool).await.expect("migrations");
+
+        let edges: Vec<(String, Option<String>)> =
+            sqlx::query_as("SELECT id, storyline_id FROM edges ORDER BY id")
+                .fetch_all(&pool)
+                .await
+                .expect("edges");
+        assert_eq!(
+            edges,
+            [
+                ("e-gone".to_string(), None),
+                ("e-kept".to_string(), Some("kept".to_string()))
+            ]
+        );
+    }
+
     #[tokio::test]
     async fn deleting_a_storyline_clears_the_edges_that_referenced_it() {
         let pool = memory_pool().await;

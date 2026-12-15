@@ -75,11 +75,13 @@ describe('a pinned card', () => {
       getFilteredNodes: () => nodes,
       getFilteredEdges: () => [{ id: 'e', source_node_id: 'a', target_node_id: 'pinned' }] as never,
       getSelectedNodeIds: () => [],
-      updateNodePosition: (id, x, y) => moved.set(id, { x, y }),
+    }
+    const place = (targets: Map<string, { x: number; y: number }>) => {
+      for (const [id, p] of targets) moved.set(id, p)
     }
     for (const layout of ['grid', 'horizontal', 'vertical', 'hierarchical'] as const) {
       moved.clear()
-      await executeAutoLayout(layout, { store, animateToPositions: targets => { for (const [id, p] of targets) moved.set(id, p) } })
+      await executeAutoLayout(layout, { store, animateToPositions: place, placePositions: place })
       expect(moved.has('pinned'), `${layout} moved the pinned card`).toBe(false)
       expect([...moved.keys()].sort(), `${layout} arranged the rest`).toEqual(['a', 'b', 'c'])
     }

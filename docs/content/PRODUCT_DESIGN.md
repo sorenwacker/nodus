@@ -232,7 +232,7 @@ A "Living Documentation" workspace where:
 
 **What is synced.** Workspaces, nodes, edges, storylines and the order of their nodes. Wikilink and `tagged` edges are synced like drawn ones, so a computer that receives a note has its links without rebuilding them, and the wikilink pass there finds them present and adds nothing. Not synced, because each computer owns them: a workspace's folder link (`vault_path`, `sync_enabled`), a node's file path, checksum, `wikilink_synced_hash` and `frame_id`, node history, the Typst cache, pending wikilinks and ontology relations, trusted MCP clients and themes. Frames and canvas views are not synced: frames are removed and canvas views are never written. A sync writes the database only, not the files of a folder linked to a workspace: a node received from the other computer has no file there, and a received change to a node that has a file there is not written to the file. The folder link and the sync are two separate ways to keep a workspace in step; a workspace kept in a folder that a file sync tool already carries between the computers needs only one of them.
 
-**Collisions.** Two rows created separately on two computers can claim the same unique key: an edge with the same source, target and link type, or the same node twice in one storyline. The row with the smaller id is kept and the other is deleted with a tombstone. Every computer applies the same rule, so they converge on the same row instead of each deleting the other's. When two nodes of one storyline claim the same position, the node whose row has the smaller id keeps it and the other moves to the end. Two tag nodes for the same tag in one workspace are not a key collision; Settings > Canvas > Repair Tag Nodes merges them, keeping the one with the smaller id, so the repair has the same result on every computer.
+**Collisions.** Two rows created separately on two computers can claim the same unique key: an edge with the same source, target and link type, or the same node twice in one storyline. The row with the smaller id is kept and the other is deleted with a tombstone. Every computer applies the same rule, so they converge on the same row instead of each deleting the other's. A collision is judged on the key a row holds after the merge: the received value of each key column whose change is later, the local value of the others. Of the rows received for a table, those the receiving computer already has are applied before new ones, so a row that moves off a key frees it before a new row claims it. Judged on the received values alone, an edge edited on both computers was deleted on both although it collided with nothing, or the sync stopped on a unique-constraint error at every attempt. When two nodes of one storyline claim the same position, the node whose row has the smaller id keeps it and the other moves to the end. Two tag nodes for the same tag in one workspace are not a key collision; Settings > Canvas > Repair Tag Nodes merges them, keeping the one with the smaller id, so the repair has the same result on every computer.
 
 **References to deleted rows.** A row can arrive whose parent the receiving computer has deleted, such as an edge to a node deleted there, or a node in a workspace deleted there. After applying, Nodus does what the foreign key does on deletion: a row whose key cascades (an edge, a storyline entry) is deleted with a tombstone, and a key that is set to null (a node's workspace) is set to null and recorded as a change. A node added to a workspace that the other computer deleted therefore survives in the default workspace.
 
@@ -559,6 +559,8 @@ Scope is whatever the user is looking at when they ask:
 - **A storyline** exports in storyline order. The sequence is the argument the user built; reordering it by canvas geometry would destroy the one thing that makes a storyline a document.
 - **A selection** exports in reading order - top to bottom, left to right - because a loose set of nodes has no order of its own.
 
+Note text becomes Typst markup, and Typst markup is code: `#` starts an expression, `<` a label and `@` a reference. The text is therefore converted, not copied. The frontmatter block at the start of a note is metadata and is left out. In the text, `#`, `<` and `@` are escaped, so a `#tag`, an e-mail address or an angle-bracketed word prints as written. Code spans, code blocks and `$` math pass through unchanged, and the Markdown structure (headings, emphasis, links, quotes, lists, rules) is translated to its Typst form. Copied as it was, a note with a tag failed the compile on an unknown variable, its frontmatter was printed as text between two rules, and a note's text could call Typst functions, such as reading a file, in the backend compiler.
+
 The export dialog collects title, author, paper size and whether to append the connections between exported nodes. The backend then opens the save dialog and writes the file, so the chosen path never round-trips through the interface: a path the interface names is not a path the user chose, and only the second may be written to. This mirrors how dropped files are granted for reading - from the operating system's own event rather than a caller-supplied string. Compilation failures are reported in the dialog; a PDF that failed to compile must never be written as an empty or partial file.
 
 ### "Modernize My Math" Import
@@ -864,7 +866,7 @@ Focus view that isolates a node and its connected neighbors:
 - **Changing the layout:** While the mode is active, the grid, force, hierarchical and radial controls apply to the visible subgraph rather than the whole canvas. The subgraph is the whole scope of such a run: the selection that put the canvas into the mode does not narrow it. Only a radial run reads the focus node, as its centre - handed to the others, which read a selection as "lay out only these", it made them arrange the focus node alone and leave the subgraph as it was.
 - **The layout is remembered:** the layout last chosen in the mode is used whenever the mode arranges a subgraph: on entering it, on moving the focus, and on changing the depth. It is stored per workspace (`canvasStorage.getNeighborhoodLayout`) and starts as radial. The layout run reports its type through the overlay (`LayoutOverlay.onLayout`), and the mode runs a remembered non-radial layout through an injected `arrange` function, so neither composable imports the other.
 - **The subgraph stays in view:** after every arrangement in the mode the view is centred on the bounding box of the subgraph at the current zoom, so changing the layout never moves the graph out of sight. Before, only the radial run re-centred, on the focus node; grid, force and hierarchical runs wrote new positions and left the view where it was.
-- **Positions are not stored:** Every arrangement computed in this mode is an ephemeral overlay. Stored coordinates are untouched, so leaving the mode restores the canvas exactly as it was.
+- **Positions are not stored:** Every arrangement computed in this mode is an ephemeral overlay. Stored coordinates are untouched, so leaving the mode restores the canvas exactly as it was. This holds for a subgraph of any size: a run over more than 500 nodes, which the canvas places at once rather than animating, hands its result to the overlay like any other. A layout run writes only through the sinks its caller supplies, so the overlay receives every result.
 - **The minimap follows:** it shows the subgraph on screen at its overlay positions, not the workspace behind it.
 - **Visual highlighting:** Focus node and neighbors highlighted, rest dimmed
 - **Reading a node:** Selecting a single node opens its preview panel wherever the card does not show the content - cards collapsed to their titles, or bubbles - exactly as outside the mode. The mode had been excluded from that rule, so in a zoomed-out neighbourhood a click selected a node and showed nothing of it. Double-click keeps its meaning of moving the focus.
@@ -1326,6 +1328,8 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | `format_math()` | Reformat the math in the note to Typst syntax using the model. Use this when the note contains LaTeX (like \frac{a}{b} or \alpha) or other non-Typst math that should render correctly |
 | `node_done(summary)` | Signal that the node editing task is complete. You MUST call update_content first |
 
+**Agent tools that delete in bulk (required behavior):** `delete_matching` and `delete_edges` delete only what their filter names. Everything is deleted only for the filter `all`, written out; a missing, empty or blank filter deletes nothing and returns an error that asks for one. The tool registry turns arguments it cannot parse into none, and a filter that fell back to `all` turned such a call into deleting every node or edge in the workspace. The filters `even` and `odd` read the first number in a title and leave out a node whose title has none; read as 0, which is even, such a node was deleted with the even-numbered ones.
+
 *Zotero* (rules: Zotero Integration > Zotero library tools)
 
 | Tool | Description |
@@ -1472,7 +1476,7 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 
 9. **Content Enforcement:** Node agent must call `update_content()` before `done()` or request is rejected.
 
-10. **The node agent fetches only URLs it was given (required behavior):** `fetch_url` accepts a URL only when it appeared, exactly, in the note, its connected notes, or a search result returned earlier in the same run. The agent holds the user's notes and reads text from the web in the same conversation, so a page can instruct it, and a URL the model composes can carry the notes in its query string to any host. Refusing URLs nobody supplied closes that channel, while following a link from a search result or the note still works. A page can still steer which of the given URLs the agent opens, which leaks at most a choice among URLs already present, not the text of the notes. Until this rule `fetch_url` took any public URL the model chose.
+10. **The node agent fetches only URLs it was given (required behavior):** `fetch_url` accepts a URL only when it appeared, exactly, in the note, its connected notes, or a search result returned earlier in the same run. The agent holds the user's notes and reads text from the web in the same conversation, so a page can instruct it, and a URL the model composes can carry the notes in its query string to any host. Refusing URLs nobody supplied closes that channel, while following a link from a search result or the note still works. A page can still steer which of the given URLs the agent opens, which leaks at most a choice among URLs already present, not the text of the notes. Until this rule `fetch_url` took any public URL the model chose. The URL must also name a public host. Its host is checked as written: a loopback, private, link-local, unique-local or shared (`100.64.0.0/10`, used by carrier-grade NAT and by tailnets) address is refused in every notation, an IPv4 address written as IPv4-mapped IPv6 included. The URL parser rewrites `[::ffff:127.0.0.1]` to `[::ffff:7f00:1]`, and a check that looked only for the dotted form let such addresses through. The check resolves no names, so a name that resolves to a private address passes it; the backend's resolver refuses link-local addresses for every request and allows loopback, where a local model server listens.
 
 ### Internationalization (i18n)
 
@@ -1637,6 +1641,7 @@ The budget subtracts the border the card actually draws. The collapsed card's bo
 - A failed create adds nothing. A node that was never stored can still be linked and edited, then disappears on the next load and takes those links with it.
 - A failed delete removes nothing, as deleting several nodes already does.
 - The browser build has no backend, so there creates stay local and the interface can be developed without the desktop shell. That exception depends on whether a backend exists, never on whether a call failed. A delete has nothing to confirm it there, so the browser build cannot delete.
+- A failed load shows no nodes and reports the error. Sample nodes are for the browser build only. Shown in the desktop app, they could be edited and linked, and every such write went to the backend for ids it does not have.
 
 ### Creating a link that already exists
 
@@ -1650,6 +1655,8 @@ The budget subtracts the border the card actually draws. The collapsed card's bo
 ### Deleting nodes with files
 
 Deleting a node moves its file to the vault's `.nodus-trash` folder, so the delete can be undone and no text is destroyed.
+
+Each node's file goes into a folder of its own in the trash, named after the node's id: `.nodus-trash/<node id>/<file name>`. Named after the file alone, a second note deleted under the same file name, after the first was deleted and a new one written in its place, replaced the first copy in the trash, and undoing the first delete brought back the second note's text. Restoring a node takes its file from that folder, or, for a file an earlier version moved to the trash, from `.nodus-trash/<file name>`.
 
 A node is deleted only once its file is in the trash. Deleting the row while the file stays in the vault leaves the file watcher to read it back, and the node returns - the user deletes something and it reappears. A node with no file has nothing to move and is deleted.
 
@@ -1697,6 +1704,8 @@ Whether such an edge already exists is decided by source, target, **and** storyl
 Removing a node from a storyline changes the chain edges only after the backend has removed the node.
 
 The sequence stays numbered from zero without gaps, whatever reorders came before. A removal either completes or changes nothing: closing the gap after a reorder violated the unique order constraint, and because the removal and the renumbering were not one transaction, the node was gone while the call reported failure.
+
+A reorder names the nodes the user sees, which leaves out a member in the trash: its storyline entry stays so that restoring the node puts it back. The named nodes take the first places, in the order given, and every member not named follows in its current order, so the whole sequence is renumbered in one transaction. Renumbering only the named nodes collided with a trashed member's place, the reorder was rolled back, and the interface, which keeps the order it showed, lost it on the next load.
 
 ### Recording an undo step
 
@@ -2186,6 +2195,8 @@ A gesture costs one write per thing it moved, not one per event. Dragging or res
 
 Resizing wrote both position and size on every `pointermove`, so dragging a corner across the canvas issued hundreds of backend calls for one resize. The node drag path already had the mechanism - `skipPersist` on the update, a flush at the end - and the resize path did not use it.
 
+Resizing one of several selected cards gives every selected card the new size, and each of them is stored when the gesture ends. The in-memory update during the gesture must not count as the stored one: the store skips a size a card already has, so the other cards were shown at the new size and came back at the old one after a restart.
+
 ### Telling a click from a drag
 
 A click is not a drag. An undo step is recorded only when the pointer actually moved a node.
@@ -2223,6 +2234,8 @@ The closing fence is a line that is exactly `---`, so a `---` inside a value doe
 An exported document carries exactly one frontmatter block: the one built for the export, from the node's current metadata.
 
 A file-backed node's content already holds a block, because Nodus writes one into the file. Prepending without removing it produced two, and every reader treats the second as body text. The export strips whatever block the content opens with, then writes the block it built.
+
+Every document is written inside the folder the user chose. A document's folder is named after its node type, and a node type is free text that the app or an MCP client sets, so the name keeps only the type's letters, digits, `-` and `_`, with any other run of characters made one `-`. Joined on as it was, a type such as `../../x` wrote the document outside the chosen folder.
 
 ### One schema, however you got there
 
@@ -2310,7 +2323,9 @@ Both editors debounce writes, so a write can still be pending when the node bein
 - A scheduled write records the node it was armed for, along with the title and body to store.
 - Changing the open node flushes the pending write first, then loads the new node.
 - Closing the editor flushes rather than drops.
+- The editor writes only the fields edited in it. A title or text changed elsewhere while the editor is open - by the vault watcher, the agent, an MCP client or a sync - stays as it is unless the user edits that field; writing the buffers back on close reverted such a change whenever a note was opened and closed again.
 - An editor opened for one field, such as a date, a tag or the link picker, belongs to the node it was opened on. Changing the node closes it without writing, so nothing typed for one node is written into another.
+- A request to the node agent belongs to the node it was sent from. The text and title the agent returns are written to that node, and into the editor only while that node is still the one open, even when another node was opened while the agent was working.
 
 Without this, the write compares the new node's stored text against the previous node's buffer, finds no difference to make, and the previous node's last keystrokes are lost with nothing reported.
 
@@ -2931,7 +2946,7 @@ User saves → Write to .md → Release lock
 
 **Important:** Do NOT lock during initial import checksum scan — only during active editing.
 
-Editing a node on the canvas takes this lock, as editing in the reader does, through one composable for both. A second request for a lock Nodus already holds on the same node succeeds: Nodus is not another application, and reporting it as one locked the user out of their own note.
+Editing a node on the canvas takes this lock, as editing in the reader does, through one composable for both. A second request for a lock Nodus already holds on the same node succeeds: Nodus is not another application, and reporting it as one locked the user out of their own note. Saving the note, by the editor or by a rename that rewrites links in it, writes the file under the lock Nodus holds instead of taking a second one: the operating system refuses a second exclusive lock on the file to the same process, so every save failed while the note was being edited.
 
 ### CRDT to canvas integration (planned)
 

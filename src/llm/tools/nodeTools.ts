@@ -227,7 +227,11 @@ export function registerNodeTools(): void {
       required: ['filter'],
     },
     async (args, ctx) => {
-      const filter = args.filter || 'all'
+      // Everything only when asked for by name: arguments the registry could
+      // not parse arrive as none (PRODUCT_DESIGN.md > Agent tools that delete
+      // in bulk)
+      const filter = args.filter?.trim()
+      if (!filter) return 'Error: give a filter: "all", or the title of a node whose edges to delete'
       let edges = [...ctx.store.filteredEdges]
 
       if (filter !== 'all') {
@@ -308,18 +312,20 @@ export function registerNodeTools(): void {
       required: ['filter'],
     },
     async (args, ctx) => {
-      const filter = args.filter || 'all'
+      // Everything only when asked for by name: arguments the registry could
+      // not parse arrive as none (PRODUCT_DESIGN.md > Agent tools that delete
+      // in bulk)
+      const filter = args.filter?.trim()
+      if (!filter) return 'Error: give a filter: "all", "even", "odd", "empty", or a search term'
       let nodes = [...ctx.store.filteredNodes]
 
-      if (filter === 'even') {
+      // The first number in a title; a title without one is neither even nor odd
+      const numberIn = (title: string) => title.match(/\d+/)?.[0]
+      if (filter === 'even' || filter === 'odd') {
+        const remainder = filter === 'even' ? 0 : 1
         nodes = nodes.filter(n => {
-          const num = parseInt(n.title.match(/\d+/)?.[0] || '0')
-          return num % 2 === 0
-        })
-      } else if (filter === 'odd') {
-        nodes = nodes.filter(n => {
-          const num = parseInt(n.title.match(/\d+/)?.[0] || '0')
-          return num % 2 === 1
+          const digits = numberIn(n.title)
+          return digits !== undefined && parseInt(digits) % 2 === remainder
         })
       } else if (filter === 'empty') {
         nodes = nodes.filter(n => !n.markdown_content?.trim())

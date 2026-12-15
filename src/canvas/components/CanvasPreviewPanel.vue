@@ -180,20 +180,24 @@ async function sendNodePrompt() {
   const prompt = nodePrompt.value
   nodePrompt.value = ''
 
+  // The result belongs to the node the request was sent from, whichever node
+  // is open when it arrives (PRODUCT_DESIGN.md > Saving edits when the open
+  // node changes)
+  const nodeId = props.nodeId
   try {
     const ctx: NodeAgentContext = {
-      nodeId: props.nodeId,
+      nodeId,
       nodeTitle: props.title || 'Untitled',
       nodeContent: currentContent,
       connectedNodes: props.connectedNodes || [],
       updateContent: async (content: string) => {
-        if (isEditing.value) {
+        if (isEditing.value && props.nodeId === nodeId) {
           editContent.value = content
         }
-        emit('contentUpdated', props.nodeId, content)
+        emit('contentUpdated', nodeId, content)
       },
       updateTitle: async (title: string) => {
-        emit('saveTitle', props.nodeId, title)
+        emit('saveTitle', nodeId, title)
       },
     }
 

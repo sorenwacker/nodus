@@ -3,7 +3,7 @@
  */
 
 import { ref, computed } from 'vue'
-import { invoke } from '../../lib/tauri'
+import { invoke, isTauri } from '../../lib/tauri'
 import { storeLogger } from '../../lib/logger'
 import { tagStorage } from '../../lib/storage'
 import { runHashtagBackfill } from './hashtagBackfill'
@@ -233,8 +233,15 @@ export async function initializeStore(
   } catch (e) {
     state.error.value = String(e)
     storeLogger.error('Failed to load nodes:', e)
-    notifications$.error('Failed to load data', 'Using offline mode with sample data')
-    state.nodes.value = createMockNodes()
+    // Sample nodes only where no backend exists; in the desktop app they
+    // would take edits for ids the database does not have
+    // (PRODUCT_DESIGN.md > A write the backend refused)
+    if (isTauri()) {
+      notifications$.error('Failed to load data', String(e))
+    } else {
+      notifications$.error('Failed to load data', 'Using offline mode with sample data')
+      state.nodes.value = createMockNodes()
+    }
   } finally {
     state.loading.value = false
   }

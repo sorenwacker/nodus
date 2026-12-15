@@ -21,17 +21,29 @@ function node(id: string, x = 0, y = 0): Node {
   } as unknown as Node
 }
 
-function setup(overlay: LayoutOverlay | null) {
-  const nodes = [
-    node('hub'),
-    node('a'),
-    node('b'),
-    node('outside', 9999, 9999),
-  ]
-  const edges = [
+type TestEdge = { id: string; source_node_id: string; target_node_id: string }
+
+const SMALL_GRAPH = {
+  nodes: [node('hub'), node('a'), node('b'), node('outside', 9999, 9999)],
+  edges: [
     { id: 'e1', source_node_id: 'a', target_node_id: 'hub' },
     { id: 'e2', source_node_id: 'b', target_node_id: 'hub' },
-  ]
+  ],
+}
+
+/**
+ * More nodes than a run animates. Without edges, so the hierarchical layout
+ * stays fast enough for a test run under load
+ */
+function largeGraph(size: number) {
+  const nodes = Array.from({ length: size }, (_, i) => node(`n${i}`, i, i))
+  return { nodes: [node('hub'), ...nodes], edges: [] as TestEdge[] }
+}
+
+function setup(
+  overlay: LayoutOverlay | null,
+  { nodes, edges }: { nodes: Node[]; edges: TestEdge[] } = SMALL_GRAPH,
+) {
   const updateNodePosition = vi.fn()
   const pushUndo = vi.fn()
 
@@ -117,6 +129,31 @@ describe('layout while an overlay is open', () => {
       const placed = new Set(applied.flatMap(p => [...p.keys()]))
       expect([...placed].sort()).toEqual(['a', 'b', 'hub'])
     }
+  )
+
+  it.each(['grid', 'hierarchical'] as const)(
+    'hands a %s run over more nodes than it animates to the overlay, not the store',
+    async layoutType => {
+      // Above 500 nodes a run writes in batches instead of animating. That
+      // path wrote to the store, so a large neighbourhood moved and saved the
+      // stored positions of its nodes, with no undo entry, and left the
+      // overlay as it was
+      const graph = largeGraph(600)
+      const placed = new Set<string>()
+      const overlay: LayoutOverlay = {
+        nodeIds: new Set(graph.nodes.map(n => n.id)),
+        centerId: 'hub',
+        apply: p => {
+          for (const id of p.keys()) placed.add(id)
+        },
+      }
+      const { layout, updateNodePosition } = setup(overlay, graph)
+
+      await layout.autoLayout(layoutType)
+
+      expect(updateNodePosition).not.toHaveBeenCalled()
+      expect(placed.size).toBe(graph.nodes.length)
+    },
   )
 
   it('writes to the store when no overlay is open', async () => {

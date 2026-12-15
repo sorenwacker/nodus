@@ -27,18 +27,15 @@ async function layout(kind: 'grid' | 'horizontal' | 'vertical') {
       { id: 'e2', source_node_id: 'b', target_node_id: 'c' },
     ],
     getSelectedNodeIds: () => [],
-    updateNodePosition: (id, x, y) => {
-      const n = nodes.find(n => n.id === id)!
-      n.canvas_x = x
-      n.canvas_y = y
-    },
   }
-  await executeAutoLayout(kind, {
-    store,
-    animateToPositions: targets => {
-      for (const [id, pos] of targets) store.updateNodePosition(id, pos.x, pos.y)
-    },
-  })
+  const place = (targets: Map<string, { x: number; y: number }>) => {
+    for (const [id, pos] of targets) {
+      const n = nodes.find(n => n.id === id)!
+      n.canvas_x = pos.x
+      n.canvas_y = pos.y
+    }
+  }
+  await executeAutoLayout(kind, { store, animateToPositions: place, placePositions: place })
   return nodes
 }
 

@@ -87,6 +87,27 @@ pub(crate) async fn acquire_edit_lock_impl(
     Ok(())
 }
 
+/// Write `content` to the file of node `id` and return its checksum. While
+/// this session holds the node's edit lock the file is written under that
+/// lock, not a second one, which the operating system refuses to the same
+/// process (PRODUCT_DESIGN.md > File Locking Workflow). It is written by path,
+/// so a file another application has replaced since the lock was taken gets
+/// the text, not the replaced file.
+pub(crate) fn write_node_file(
+    locks: &super::HeldLocks,
+    id: &str,
+    path: &std::path::Path,
+    content: &str,
+) -> Result<String, crate::watcher::WatcherError> {
+    let held = locks.lock().unwrap();
+    if held.contains_key(id) {
+        std::fs::write(path, content)?;
+        return Ok(crate::checksum::compute_string(content));
+    }
+    drop(held);
+    crate::watcher::write_file_locked(path, content)
+}
+
 /// Release an edit lock on a file
 #[tauri::command]
 pub async fn release_edit_lock(

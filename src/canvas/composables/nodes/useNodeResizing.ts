@@ -239,10 +239,18 @@ export function useNodeResizing(ctx: UseNodeResizingContext): UseNodeResizingRet
         store.updateNodePosition(nodeId, x, y)
       }
 
-      // Update all other selected nodes to the SAME size
+      // Update all other selected nodes to the SAME size. The live preview
+      // already wrote that size into them, and the store skips a size a node
+      // already has, so the size from before the drag goes back first;
+      // otherwise the new size was shown but never saved
       if (multiResizeInitial.value.size > 0) {
-        for (const [id] of multiResizeInitial.value) {
+        for (const [id, initial] of multiResizeInitial.value) {
           if (id === nodeId) continue
+          const n = store.getNode(id)
+          if (n) {
+            n.width = initial.width
+            n.height = initial.height
+          }
           store.updateNodeSize(id, width, height)
         }
       }

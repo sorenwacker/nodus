@@ -200,6 +200,86 @@ async fn the_same_edge_drawn_on_both_computers_keeps_the_smaller_id_on_both() {
     }
 }
 
+async fn edges(pool: &DbPool) -> Vec<(String, String, String, Option<String>)> {
+    sqlx::query_as("SELECT id, target_node_id, link_type, label FROM edges ORDER BY id")
+        .fetch_all(pool)
+        .await
+        .expect("edges")
+}
+
+fn edge(
+    id: &str,
+    target: &str,
+    link_type: &str,
+    label: Option<&str>,
+) -> (String, String, String, Option<String>) {
+    (
+        id.into(),
+        target.into(),
+        link_type.into(),
+        label.map(Into::into),
+    )
+}
+
+/// B moves e1 off (x, y, related) and draws e0 there; A edits e1's label.
+/// Judged on A's values, e1 seemed to claim e0's key on B, and e0 seemed to
+/// claim e1's on A, so the sync deleted one edge although none collided.
+#[tokio::test]
+async fn an_edge_edited_on_both_computers_is_judged_on_its_merged_key() {
+    let (a, b) = (computer().await, computer().await);
+    node(&a, "x", "X").await;
+    node(&a, "y", "Y").await;
+    exec(&a, "INSERT INTO edges (id, source_node_id, target_node_id, link_type, created_at) VALUES ('e1', 'x', 'y', 'related', 0)").await;
+    sync(&a, &b).await.expect("first sync");
+
+    clock(&b, T1).await;
+    exec(
+        &b,
+        "UPDATE edges SET link_type = 'supports' WHERE id = 'e1'",
+    )
+    .await;
+    exec(&b, "INSERT INTO edges (id, source_node_id, target_node_id, link_type, created_at) VALUES ('e0', 'x', 'y', 'related', 0)").await;
+    clock(&a, T2).await;
+    exec(&a, "UPDATE edges SET label = 'because' WHERE id = 'e1'").await;
+    sync(&b, &a).await.expect("sync");
+
+    let expected = vec![
+        edge("e0", "y", "related", None),
+        edge("e1", "y", "supports", Some("because")),
+    ];
+    assert_eq!(edges(&a).await, expected);
+    assert_eq!(edges(&b).await, expected);
+}
+
+/// B points e1 at z, where e3 already has link type supports; A changes e1's
+/// link type to supports. The merged key (x, z, supports) is e3's, so the
+/// smaller id is kept. Judged on A's values, (x, y, supports), the collision
+/// went unseen and the update failed on the unique index at every sync.
+#[tokio::test]
+async fn a_key_only_the_merge_produces_is_a_collision() {
+    let (a, b) = (computer().await, computer().await);
+    for id in ["x", "y", "z"] {
+        node(&a, id, id).await;
+    }
+    exec(&a, "INSERT INTO edges (id, source_node_id, target_node_id, link_type, created_at) VALUES ('e1', 'x', 'y', 'related', 0)").await;
+    sync(&a, &b).await.expect("first sync");
+
+    clock(&b, T1).await;
+    exec(&b, "INSERT INTO edges (id, source_node_id, target_node_id, link_type, created_at) VALUES ('e3', 'x', 'z', 'supports', 0)").await;
+    exec(&b, "UPDATE edges SET target_node_id = 'z' WHERE id = 'e1'").await;
+    clock(&a, T2).await;
+    exec(
+        &a,
+        "UPDATE edges SET link_type = 'supports' WHERE id = 'e1'",
+    )
+    .await;
+    sync(&b, &a).await.expect("sync");
+
+    let expected = vec![edge("e1", "z", "supports", None)];
+    assert_eq!(edges(&a).await, expected);
+    assert_eq!(edges(&b).await, expected);
+}
+
 #[tokio::test]
 async fn a_node_added_to_a_workspace_deleted_on_the_other_computer_survives_without_it() {
     let (a, b) = (computer().await, computer().await);
