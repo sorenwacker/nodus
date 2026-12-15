@@ -741,233 +741,69 @@ ex:jane a ex:Person ;
         );
     }
 
+    /// An .owl file in RDF/XML, the format most published ontologies use
     #[test]
-    fn test_parse_ppeo() {
-        let path = std::path::Path::new("/Users/sdrwacker/workspace/ontologies/PPEO/PPEO.owl");
-        if !path.exists() {
-            return;
-        }
+    fn test_parse_rdf_xml() {
+        let owl = r#"<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#">
+  <owl:Class rdf:about="http://example.org/Study">
+    <rdfs:label>Study</rdfs:label>
+  </owl:Class>
+  <owl:Class rdf:about="http://example.org/FieldStudy">
+    <rdfs:label>Field study</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://example.org/Study"/>
+  </owl:Class>
+  <owl:Class rdf:about="http://example.org/Site"/>
+  <owl:ObjectProperty rdf:about="http://example.org/hasSite">
+    <rdfs:domain rdf:resource="http://example.org/FieldStudy"/>
+    <rdfs:range rdf:resource="http://example.org/Site"/>
+  </owl:ObjectProperty>
+  <owl:NamedIndividual rdf:about="http://example.org/trial1">
+    <rdf:type rdf:resource="http://example.org/FieldStudy"/>
+    <rdfs:label>Trial 1</rdfs:label>
+  </owl:NamedIndividual>
+</rdf:RDF>
+"#;
+        let mut file = NamedTempFile::with_suffix(".owl").unwrap();
+        file.write_all(owl.as_bytes()).unwrap();
 
-        let result = parse_ontology(path).unwrap();
-        assert_eq!(result.classes.len(), 31, "Expected 31 classes per README");
-    }
+        let result = parse_ontology(file.path()).unwrap();
 
-    #[test]
-    fn test_parse_prov_o() {
-        let path = std::path::Path::new("/Users/sdrwacker/workspace/ontologies/PROV-O/prov-o.ttl");
-        if !path.exists() {
-            return;
-        }
-
-        let result = parse_ontology(path).unwrap();
-        // README says 21 classes
-        assert!(
-            result.classes.len() >= 20,
-            "Expected ~21 classes, got {}",
-            result.classes.len()
+        let mut classes: Vec<&str> = result.classes.iter().map(|c| c.iri.as_str()).collect();
+        classes.sort();
+        assert_eq!(
+            classes,
+            [
+                "http://example.org/FieldStudy",
+                "http://example.org/Site",
+                "http://example.org/Study"
+            ]
         );
-    }
-
-    #[test]
-    fn test_parse_sosa_ssn_directory() {
-        use crate::ontology::types::OntologyData;
-
-        let dir = std::path::Path::new("/Users/sdrwacker/workspace/ontologies/SOSA-SSN");
-        if !dir.exists() {
-            return;
-        }
-
-        // Parse all TTL files (avoid RDF duplicates)
-        let mut combined = OntologyData::default();
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let entry = entry.unwrap();
-            let path = entry.path();
-            if path.extension().is_some_and(|e| e == "ttl") {
-                if let Ok(data) = parse_ontology(&path) {
-                    combined.classes.extend(data.classes);
-                }
-            }
-        }
-
-        // Dedupe by IRI
-        let unique: std::collections::HashSet<String> =
-            combined.classes.iter().map(|c| c.iri.clone()).collect();
-        // README says 19 classes but SOSA+SSN together may have more
-        assert!(
-            unique.len() >= 19,
-            "Expected ~19 classes, got {}",
-            unique.len()
+        let field = result
+            .classes
+            .iter()
+            .find(|c| c.iri.ends_with("FieldStudy"))
+            .unwrap();
+        assert_eq!(field.label.as_deref(), Some("Field study"));
+        assert!(result
+            .subclass_relations
+            .iter()
+            .any(|r| r.subclass_iri == "http://example.org/FieldStudy"
+                && r.superclass_iri == "http://example.org/Study"));
+        let has_site = result
+            .property_definitions
+            .iter()
+            .find(|p| p.iri == "http://example.org/hasSite")
+            .unwrap();
+        assert_eq!(has_site.domains, ["http://example.org/FieldStudy"]);
+        assert_eq!(has_site.ranges, ["http://example.org/Site"]);
+        assert_eq!(result.individuals.len(), 1);
+        assert_eq!(result.individuals[0].label.as_deref(), Some("Trial 1"));
+        assert_eq!(
+            result.individuals[0].class_iri.as_deref(),
+            Some("http://example.org/FieldStudy")
         );
-    }
-
-    #[test]
-    fn test_parse_oeso() {
-        let path = std::path::Path::new("/Users/sdrwacker/workspace/ontologies/OESO/oeso.owl");
-        if !path.exists() {
-            return;
-        }
-
-        let result = parse_ontology(path).unwrap();
-        // README says 120 classes
-        assert!(
-            result.classes.len() >= 100,
-            "Expected ~120 classes, got {}",
-            result.classes.len()
-        );
-    }
-
-    #[test]
-    fn test_parse_oboe_directory() {
-        use crate::ontology::types::OntologyData;
-
-        let dir = std::path::Path::new("/Users/sdrwacker/workspace/ontologies/OBOE");
-        if !dir.exists() {
-            return;
-        }
-
-        let mut combined = OntologyData::default();
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let entry = entry.unwrap();
-            let path = entry.path();
-            if path.extension().is_some_and(|e| e == "owl") {
-                if let Ok(data) = parse_ontology(&path) {
-                    combined.classes.extend(data.classes);
-                }
-            }
-        }
-
-        let unique: std::collections::HashSet<String> =
-            combined.classes.iter().map(|c| c.iri.clone()).collect();
-        // README says 291 classes
-        assert!(
-            unique.len() >= 250,
-            "Expected ~291 classes, got {}",
-            unique.len()
-        );
-    }
-
-    #[test]
-    #[ignore] // Large file, run manually with --ignored
-    fn test_parse_obi() {
-        let path = std::path::Path::new("/Users/sdrwacker/workspace/ontologies/OBI/obi.owl");
-        if !path.exists() {
-            return;
-        }
-
-        let result = parse_ontology(path).unwrap();
-        // README says 5074 classes
-        println!("OBI: {} classes", result.classes.len());
-        assert!(
-            result.classes.len() >= 5000,
-            "Expected ~5074 classes, got {}",
-            result.classes.len()
-        );
-    }
-
-    #[test]
-    fn test_all_ontologies_summary() {
-        use crate::ontology::{
-            transformer::{transform_to_nodus, TransformOptions},
-            types::OntologyData,
-        };
-
-        // Expected class counts from README.md
-        let ontologies: &[(&str, &str, usize)] = &[
-            (
-                "PPEO",
-                "/Users/sdrwacker/workspace/ontologies/PPEO/PPEO.owl",
-                31,
-            ),
-            (
-                "PROV-O",
-                "/Users/sdrwacker/workspace/ontologies/PROV-O/prov-o.ttl",
-                21,
-            ),
-            (
-                "OESO",
-                "/Users/sdrwacker/workspace/ontologies/OESO/oeso.owl",
-                120,
-            ),
-            (
-                "SOSA-SSN",
-                "/Users/sdrwacker/workspace/ontologies/SOSA-SSN",
-                19,
-            ),
-            ("OBOE", "/Users/sdrwacker/workspace/ontologies/OBOE", 291),
-        ];
-
-        println!("\n=== Ontology Import Validation ===\n");
-        println!(
-            "{:<12} {:>8} {:>8} {:>8} {:>8}",
-            "Ontology", "Expected", "Classes", "Nodes", "Edges"
-        );
-        println!("{}", "-".repeat(56));
-
-        for (name, path_str, expected_min) in ontologies {
-            let path = std::path::Path::new(path_str);
-            if !path.exists() {
-                println!("{:<12} {:>8} {:>8} SKIP", name, expected_min, "-");
-                continue;
-            }
-
-            let data = if path.is_dir() {
-                let mut combined = OntologyData::default();
-                if let Ok(entries) = std::fs::read_dir(path) {
-                    for entry in entries.flatten() {
-                        let file_path = entry.path();
-                        if let Some(ext) = file_path.extension().and_then(|e| e.to_str()) {
-                            if ["ttl", "owl"].contains(&ext) {
-                                if let Ok(d) = parse_ontology(&file_path) {
-                                    combined.individuals.extend(d.individuals);
-                                    combined.object_properties.extend(d.object_properties);
-                                    combined.classes.extend(d.classes);
-                                    combined.subclass_relations.extend(d.subclass_relations);
-                                }
-                            }
-                        }
-                    }
-                }
-                // Dedupe by IRI
-                let mut seen = std::collections::HashSet::new();
-                combined.classes.retain(|c| seen.insert(c.iri.clone()));
-                combined
-            } else {
-                parse_ontology(path).unwrap()
-            };
-
-            let result = transform_to_nodus(
-                &data,
-                &TransformOptions {
-                    create_class_nodes: true,
-                    workspace_id: Some(format!("{}-workspace", name.to_lowercase())),
-                    ..Default::default()
-                },
-            );
-
-            let status = if data.classes.len() >= *expected_min {
-                "OK"
-            } else {
-                "LOW"
-            };
-            println!(
-                "{:<12} {:>8} {:>8} {:>8} {:>8} {}",
-                name,
-                expected_min,
-                data.classes.len(),
-                result.nodes.len(),
-                result.edges.len(),
-                status
-            );
-
-            assert!(
-                data.classes.len() >= *expected_min,
-                "{}: Expected {} classes, got {}",
-                name,
-                expected_min,
-                data.classes.len()
-            );
-        }
-
-        println!("\n{}", "=".repeat(56));
     }
 }
