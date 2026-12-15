@@ -2082,6 +2082,7 @@ Each of the three calls passed the opposite of the segment's own orientation, so
 - Keyed on the version alone, the memo reported a hit on entering the mode and returned edges routed against the positions the nodes had left. On screen the edges became stubs radiating from the focus node while its neighbours sat elsewhere, unconnected.
 - The key therefore carries a running total over the displayed positions. It costs one pass of arithmetic and no allocation - cheaper than the edge-id string already in the key - and it notices a move no version counter saw.
 - The routing cache under the memo carries the same total. Keyed on the version alone it answered a fresh memo with the paths it had routed against the previous geometry, so the cards moved and their edges stayed where the cards had been.
+- The memo key also carries every edge field an edge line copies: label, colour, type, direction and storyline. An edit replaces the edge with a copy and so invalidates the memo, but a key holding only each edge's id and ends reported a hit and handed back the lines with the old values: a new label, colour, type or direction did not appear until something moved a node. The routing cache does not need these fields, because a route depends only on the ends and the geometry.
 
 Edges are re-routed when the graph changes, and live while a node is dragged, because the edges attached to it must follow. A cached path cannot do that.
 

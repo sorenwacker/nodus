@@ -24,6 +24,9 @@ All notable changes to Nodus are documented in this file.
 - The fullscreen editor writes only the title or text edited in it; opening a note and closing it again reverted a change the vault, the agent, an MCP client or a sync had made meanwhile
 - The agent's `delete_matching` and `delete_edges` delete nothing without a filter; a missing, empty or unparsable filter deleted every node or edge in the workspace. `even` no longer deletes the nodes whose title has no number
 - When loading fails, the desktop app shows no nodes and reports the error; it showed two invented sample nodes, whose edits were sent to the database for ids it does not have
+- A change to an edge's label, colour, type or direction appears on the canvas at once; it appeared only after a node moved (#294)
+- An ontology file in a folder whose name has a space or a `#`, such as one under `Application Support`, imports; it failed with "Invalid base IRI" (#292)
+- A `[[link]]` resolves to a note in its own workspace; with same-titled notes in two workspaces it could link to the other workspace's note, an edge no view shows (#290). At startup, a link edge that joins two workspaces is resolved again in its note's own workspace
 
 ## [1.8.0] - 2026-12-11
 

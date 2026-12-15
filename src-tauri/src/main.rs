@@ -158,6 +158,17 @@ fn main() {
             tauri::async_runtime::block_on(async move { database::initialize(&app_handle).await })
                 .map_err(|e| format!("Failed to initialize database: {}", e))?;
 
+            // Before the canvas loads its edges: links that join two
+            // workspaces are resolved again in their own (features.md >
+            // Wikilink Edges). A failure leaves them as they were.
+            if let Ok(pool) = database::get_pool() {
+                match tauri::async_runtime::block_on(commands::correct_cross_workspace_links(pool)) {
+                    Ok(0) => {}
+                    Ok(n) => println!("[Wikilinks] Resolved again in their own workspace: {n} notes"),
+                    Err(e) => eprintln!("[Wikilinks] Correcting cross-workspace links failed: {e}"),
+                }
+            }
+
             // Build macOS menu
             #[cfg(target_os = "macos")]
             {
