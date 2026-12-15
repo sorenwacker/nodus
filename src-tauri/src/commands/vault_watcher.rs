@@ -514,7 +514,7 @@ pub(crate) async fn import_vault_impl(
     // Wikilinks are resolved by the sync's resolver, so a link the import
     // cannot resolve is remembered and becomes an edge when its note is
     // created later (PRODUCT_DESIGN.md > Syncing wikilink edges)
-    let title_to_id = build_title_to_id_map(&nodes);
+    let title_to_id = build_title_to_id_map(&nodes, workspace_id.as_deref());
     let mut edge_count = 0;
     for (source_id, links) in node_links {
         match sync_wikilinks_for_node_with_map(pool, &source_id, &links, &title_to_id).await {
@@ -574,8 +574,9 @@ pub async fn refresh_workspace(workspace_id: Option<String>) -> Result<u32, Stri
         .await
         .map_err(|e| e.to_string())?;
 
-    // Build title map ONCE for wikilink resolution (performance)
-    let title_to_id = build_title_to_id_map(&nodes);
+    // Build title map ONCE for wikilink resolution (performance), from this
+    // workspace's notes (features.md > Wikilink Edges)
+    let title_to_id = build_title_to_id_map(&nodes, workspace_id.as_deref());
 
     let mut updated = 0u32;
 

@@ -26,6 +26,7 @@ All notable changes to Nodus are documented in this file.
 - When loading fails, the desktop app shows no nodes and reports the error; it showed two invented sample nodes, whose edits were sent to the database for ids it does not have
 - A change to an edge's label, colour, type or direction appears on the canvas at once; it appeared only after a node moved (#294)
 - An ontology file in a folder whose name has a space or a `#`, such as one under `Application Support`, imports; it failed with "Invalid base IRI" (#292)
+- A `[[link]]` resolves to a note in its own workspace; with same-titled notes in two workspaces it could link to the other workspace's note, an edge no view shows (#290). An existing link is resolved again when its note's links are next synced
 
 ## [1.8.0] - 2026-12-11
 

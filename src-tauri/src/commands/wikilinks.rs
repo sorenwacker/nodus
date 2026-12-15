@@ -86,10 +86,14 @@ pub(crate) async fn resolve_pending_links_to(
     let all_nodes = database::nodes::get_all(pool)
         .await
         .map_err(|e| e.to_string())?;
-    let title_to_id = build_title_to_id_map(&all_nodes);
+    let title_to_id = build_title_to_id_map(&all_nodes, node.workspace_id.as_deref());
     let mut created = 0;
     for source_id in sources {
-        let Some(source) = all_nodes.iter().find(|n| n.id == source_id) else {
+        // Only a link in this node's workspace waits for it
+        let Some(source) = all_nodes
+            .iter()
+            .find(|n| n.id == source_id && n.workspace_id == node.workspace_id)
+        else {
             continue;
         };
         let content = source.markdown_content.clone().unwrap_or_default();
@@ -131,8 +135,12 @@ pub(crate) async fn sync_workspace_wikilinks_impl(
         .await
         .map_err(|e| e.to_string())?;
 
-    // Build title map lazily: only needed once a node actually syncs
-    let mut title_to_id: Option<std::collections::HashMap<String, String>> = None;
+    // Title maps by workspace, built lazily: only needed once a node of that
+    // workspace actually syncs
+    let mut maps: std::collections::HashMap<
+        Option<String>,
+        std::collections::HashMap<String, String>,
+    > = std::collections::HashMap::new();
 
     let mut total_created = 0;
     let mut total_removed = 0;
@@ -168,13 +176,9 @@ pub(crate) async fn sync_workspace_wikilinks_impl(
         };
         let links = import_helpers::extract_wikilinks(&content);
 
-        let map = match &title_to_id {
-            Some(map) => map,
-            None => {
-                title_to_id = Some(build_title_to_id_map(&all_nodes));
-                title_to_id.as_ref().unwrap()
-            }
-        };
+        let map = maps
+            .entry(node.workspace_id.clone())
+            .or_insert_with(|| build_title_to_id_map(&all_nodes, node.workspace_id.as_deref()));
         match sync_wikilinks_for_node_with_map(pool, &node.id, &links, map).await {
             Ok((created, removed)) => {
                 total_created += created;
@@ -194,11 +198,19 @@ pub(crate) async fn sync_workspace_wikilinks_impl(
     Ok((total_created, total_removed, processed, skipped))
 }
 
-/// Build title-to-id map for wikilink resolution
-pub(crate) fn build_title_to_id_map(nodes: &[Node]) -> std::collections::HashMap<String, String> {
+/// Build the title-to-id map a link in `workspace_id` resolves against: the
+/// notes of that workspace only, since each workspace is its own graph
+/// (features.md > Wikilink Edges)
+pub(crate) fn build_title_to_id_map(
+    nodes: &[Node],
+    workspace_id: Option<&str>,
+) -> std::collections::HashMap<String, String> {
     let mut title_to_id: std::collections::HashMap<String, String> =
         std::collections::HashMap::new();
-    for node in nodes {
+    for node in nodes
+        .iter()
+        .filter(|n| n.workspace_id.as_deref() == workspace_id)
+    {
         // Map by title
         title_to_id.insert(node.title.to_lowercase(), node.id.clone());
 
@@ -334,7 +346,11 @@ pub(crate) async fn sync_wikilinks_for_node(
     let all_nodes = database::nodes::get_all(pool)
         .await
         .map_err(|e| e.to_string())?;
-    let title_to_id = build_title_to_id_map(&all_nodes);
+    let workspace_id = all_nodes
+        .iter()
+        .find(|n| n.id == source_id)
+        .and_then(|n| n.workspace_id.as_deref());
+    let title_to_id = build_title_to_id_map(&all_nodes, workspace_id);
     let (created, _removed) =
         sync_wikilinks_for_node_with_map(pool, source_id, links, &title_to_id).await?;
     Ok(created)
@@ -386,7 +402,7 @@ mod tests {
 
     async fn sync(pool: &DbPool, source: &str, links: &[&str]) -> (usize, usize) {
         let all_nodes = database::nodes::get_all(pool).await.unwrap();
-        let map = build_title_to_id_map(&all_nodes);
+        let map = build_title_to_id_map(&all_nodes, None);
         let links: Vec<String> = links.iter().map(|l| l.to_string()).collect();
         sync_wikilinks_for_node_with_map(pool, source, &links, &map)
             .await
@@ -505,6 +521,104 @@ mod tests {
         let (created, removed, processed, skipped) =
             sync_workspace_wikilinks_impl(&pool, None).await.unwrap();
         assert_eq!((created, removed, processed, skipped), (0, 1, 1, 1));
+    }
+
+    async fn workspace(pool: &DbPool, id: &str) {
+        sqlx::query(
+            "INSERT OR IGNORE INTO workspaces (id, name, created_at, updated_at) VALUES (?, ?, 0, 0)",
+        )
+        .bind(id)
+        .bind(id)
+        .execute(pool)
+        .await
+        .expect("insert workspace");
+    }
+
+    async fn node_in(
+        pool: &DbPool,
+        id: &str,
+        title: &str,
+        workspace_id: &str,
+        content: &str,
+        at: i64,
+    ) {
+        workspace(pool, workspace_id).await;
+        let workspace = workspace_id;
+        sqlx::query(
+            "INSERT INTO nodes (id, title, workspace_id, markdown_content, created_at, updated_at) \
+             VALUES (?, ?, ?, ?, ?, ?)",
+        )
+        .bind(id)
+        .bind(title)
+        .bind(workspace)
+        .bind(content)
+        .bind(at)
+        .bind(at)
+        .execute(pool)
+        .await
+        .expect("insert node");
+    }
+
+    fn input(title: &str, workspace: &str) -> crate::commands::nodes::CreateNodeInput {
+        crate::commands::nodes::CreateNodeInput {
+            title: title.to_string(),
+            file_path: None,
+            markdown_content: None,
+            node_type: None,
+            canvas_x: 0.0,
+            canvas_y: 0.0,
+            width: None,
+            height: None,
+            tags: None,
+            workspace_id: Some(workspace.to_string()),
+            color_theme: None,
+            border_style: None,
+        }
+    }
+
+    async fn edge_pairs(pool: &DbPool) -> Vec<(String, String)> {
+        let mut pairs: Vec<_> = database::edges::get_all(pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|e| (e.source_node_id, e.target_node_id))
+            .collect();
+        pairs.sort();
+        pairs
+    }
+
+    /// A link resolves among the notes of its own workspace. Resolved across
+    /// all of them, `[[README]]` went to whichever workspace's README came
+    /// last, an edge no view shows (features.md > Wikilink Edges).
+    #[tokio::test]
+    async fn a_link_resolves_to_the_note_in_its_own_workspace() {
+        let pool = memory_pool().await;
+        node_in(&pool, "a", "Notes", "wa", "see [[README]]", 1).await;
+        node_in(&pool, "ra", "README", "wa", "", 2).await;
+        node_in(&pool, "rb", "README", "wb", "", 3).await;
+
+        sync_workspace_wikilinks_impl(&pool, None).await.unwrap();
+
+        assert_eq!(edge_pairs(&pool).await, vec![("a".into(), "ra".into())]);
+    }
+
+    #[tokio::test]
+    async fn a_dangling_link_waits_for_a_note_in_its_own_workspace() {
+        use crate::commands::nodes::create_node_impl;
+        let pool = memory_pool().await;
+        node_in(&pool, "a", "Notes", "wa", "see [[Glossary]]", 1).await;
+        workspace(&pool, "wb").await;
+        sync_workspace_wikilinks_impl(&pool, None).await.unwrap();
+
+        create_node_impl(&pool, input("Glossary", "wb"))
+            .await
+            .unwrap();
+        assert_eq!(edge_pairs(&pool).await, vec![]);
+
+        let glossary = create_node_impl(&pool, input("Glossary", "wa"))
+            .await
+            .unwrap();
+        assert_eq!(edge_pairs(&pool).await, vec![("a".into(), glossary.id)]);
     }
 
     #[tokio::test]
