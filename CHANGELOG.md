@@ -7,6 +7,9 @@ All notable changes to Nodus are documented in this file.
 ### Added
 - Sync between computers over SSH: Settings > Integrations > Sync names another computer by its SSH host, and Sync now, or the start of Nodus, brings the two databases to the same graph in both directions, without a server. A change made on both computers keeps the later one, per property, and a replaced note text or title stays in node history (Features > Sync between computers)
 
+### Security
+- serde_json 1.0.157 replaces 1.0.154, which could overflow the stack while parsing crafted JSON (RUSTSEC-2026-0650, with RUSTSEC-2026-0649 and RUSTSEC-2026-0659); the MCP connection and the sync parse JSON from outside the app
+
 ## [1.8.0] - 2026-12-11
 
 Released three days after 1.7.0, outside the monthly schedule, by the owner's decision; it had no betas or release candidates.

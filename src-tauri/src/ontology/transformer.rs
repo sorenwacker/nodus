@@ -668,231 +668,40 @@ mod tests {
         assert_eq!(edge.link_type, "knows");
     }
 
+    /// Classes, individuals or both become nodes, as the import dialog chooses
     #[test]
-    fn test_transform_ppeo_with_classes() {
-        use crate::ontology::parse_ontology;
+    fn test_transform_classes_individuals_or_both() {
+        use std::io::Write;
+        let ttl = r#"
+@prefix ex: <http://example.org/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
 
-        let path = std::path::Path::new("/Users/sdrwacker/workspace/ontologies/PPEO/PPEO.owl");
-        if !path.exists() {
-            return;
-        }
+ex:Study a owl:Class ; rdfs:label "Study" .
+ex:FieldStudy a owl:Class ; rdfs:label "Field study" ; rdfs:subClassOf ex:Study .
+ex:trial1 a ex:FieldStudy ; rdfs:label "Trial 1" .
+"#;
+        let mut file = tempfile::NamedTempFile::with_suffix(".ttl").unwrap();
+        file.write_all(ttl.as_bytes()).unwrap();
+        let data = crate::ontology::parse_ontology(file.path()).unwrap();
 
-        let data = parse_ontology(path).unwrap();
-
-        // Classes only (no individuals) - this is the default now
-        let result_classes_only = transform_to_nodus(
-            &data,
-            &TransformOptions {
-                create_class_nodes: true,
-                create_individual_nodes: false,
-                ..Default::default()
-            },
-        );
-        assert_eq!(
-            result_classes_only.nodes.len(),
-            31,
-            "Should have 31 class nodes only"
-        );
-        assert_eq!(result_classes_only.class_nodes_created, 31);
-
-        // Both classes and individuals
-        let result_both = transform_to_nodus(
-            &data,
-            &TransformOptions {
-                create_class_nodes: true,
-                create_individual_nodes: true,
-                ..Default::default()
-            },
-        );
-        assert_eq!(
-            result_both.nodes.len(),
-            42,
-            "Should have 31 classes + 11 individuals"
-        );
-
-        // Individuals only
-        let result_individuals = transform_to_nodus(
-            &data,
-            &TransformOptions {
-                create_class_nodes: false,
-                create_individual_nodes: true,
-                ..Default::default()
-            },
-        );
-        assert_eq!(
-            result_individuals.nodes.len(),
-            11,
-            "Should have 11 individuals only"
-        );
-    }
-
-    #[test]
-    fn test_miappe_properties() {
-        use crate::ontology::parse_ontology;
-
-        let path = std::path::Path::new("/Users/sdrwacker/workspace/ontologies/PPEO/PPEO.owl");
-        if !path.exists() {
-            println!("PPEO.owl not found, skipping");
-            return;
-        }
-
-        let data = parse_ontology(path).unwrap();
-
-        println!("\n=== MIAPPE Property Definitions ===");
-        println!(
-            "Total property_definitions: {}",
-            data.property_definitions.len()
-        );
-
-        for prop in &data.property_definitions {
-            println!("\nProperty: {}", prop.iri);
-            if let Some(label) = &prop.label {
-                println!("  Label: {}", label);
-            }
-            println!("  Domains: {:?}", prop.domains);
-            println!("  Ranges: {:?}", prop.ranges);
-        }
-
-        // Transform and check edges
-        let result = transform_to_nodus(
-            &data,
-            &TransformOptions {
-                create_class_nodes: true,
-                create_individual_nodes: false,
-                ..Default::default()
-            },
-        );
-
-        println!("\n=== Edges Created ===");
-        println!("Total edges: {}", result.edges.len());
-
-        // Build node ID to title map
-        let id_to_title: std::collections::HashMap<String, String> = result
-            .nodes
-            .iter()
-            .map(|n| (n.id.clone(), n.title.clone()))
-            .collect();
-
-        for edge in &result.edges {
-            let src = id_to_title
-                .get(&edge.source_node_id)
-                .cloned()
-                .unwrap_or_else(|| edge.source_node_id.clone());
-            let tgt = id_to_title
-                .get(&edge.target_node_id)
-                .cloned()
-                .unwrap_or_else(|| edge.target_node_id.clone());
-            println!(
-                "  {} --[{}]--> {}",
-                src,
-                edge.label.as_deref().unwrap_or("?"),
-                tgt
-            );
-        }
-
-        // Check for duplicate node pairs with different edge types
-        let mut edge_pairs: std::collections::HashMap<(String, String), Vec<String>> =
-            std::collections::HashMap::new();
-        for edge in &result.edges {
-            edge_pairs
-                .entry((edge.source_node_id.clone(), edge.target_node_id.clone()))
-                .or_default()
-                .push(edge.label.clone().unwrap_or_default());
-        }
-
-        println!("\n=== Multi-edge pairs ===");
-        for ((src, tgt), types) in &edge_pairs {
-            if types.len() > 1 {
-                let src_name = id_to_title.get(src).cloned().unwrap_or_else(|| src.clone());
-                let tgt_name = id_to_title.get(tgt).cloned().unwrap_or_else(|| tgt.clone());
-                println!("  {} -> {}: {:?}", src_name, tgt_name, types);
-            }
-        }
-    }
-
-    #[test]
-    fn test_sosa_properties() {
-        use crate::ontology::parse_ontology;
-
-        let dir = std::path::Path::new("/Users/sdrwacker/workspace/ontologies/SOSA-SSN");
-        if !dir.exists() {
-            println!("SOSA-SSN not found, skipping");
-            return;
-        }
-
-        // Parse all TTL files
-        let mut combined = OntologyData::default();
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let entry = entry.unwrap();
-            let path = entry.path();
-            if path.extension().is_some_and(|e| e == "ttl") {
-                if let Ok(data) = parse_ontology(&path) {
-                    combined.individuals.extend(data.individuals);
-                    combined.object_properties.extend(data.object_properties);
-                    combined.classes.extend(data.classes);
-                    combined.subclass_relations.extend(data.subclass_relations);
-                    combined
-                        .property_definitions
-                        .extend(data.property_definitions);
-                }
-            }
-        }
-
-        println!("\n=== SOSA Property Definitions ===");
-        println!(
-            "Total property_definitions: {}",
-            combined.property_definitions.len()
-        );
-
-        for prop in &combined.property_definitions {
-            if !prop.domains.is_empty() && !prop.ranges.is_empty() {
-                println!("\nProperty: {}", prop.iri);
-                if let Some(label) = &prop.label {
-                    println!("  Label: {}", label);
-                }
-                println!("  Domains: {:?}", prop.domains);
-                println!("  Ranges: {:?}", prop.ranges);
-            }
-        }
-
-        // Dedupe classes
-        let mut seen = std::collections::HashSet::new();
-        combined.classes.retain(|c| seen.insert(c.iri.clone()));
-
-        // Transform and check edges
-        let result = transform_to_nodus(
-            &combined,
-            &TransformOptions {
-                create_class_nodes: true,
-                create_individual_nodes: false,
-                ..Default::default()
-            },
-        );
-
-        println!("\n=== Edges Created ===");
-        println!("Total edges: {}", result.edges.len());
-
-        let id_to_title: std::collections::HashMap<String, String> = result
-            .nodes
-            .iter()
-            .map(|n| (n.id.clone(), n.title.clone()))
-            .collect();
-
-        for edge in &result.edges {
-            let src = id_to_title
-                .get(&edge.source_node_id)
-                .cloned()
-                .unwrap_or_else(|| edge.source_node_id.clone());
-            let tgt = id_to_title
-                .get(&edge.target_node_id)
-                .cloned()
-                .unwrap_or_else(|| edge.target_node_id.clone());
-            println!(
-                "  {} --[{}]--> {}",
-                src,
-                edge.label.as_deref().unwrap_or("?"),
-                tgt
-            );
-        }
+        let transform = |create_class_nodes, create_individual_nodes| {
+            transform_to_nodus(
+                &data,
+                &TransformOptions {
+                    create_class_nodes,
+                    create_individual_nodes,
+                    ..Default::default()
+                },
+            )
+        };
+        let classes = transform(true, false);
+        assert_eq!(classes.nodes.len(), 2);
+        assert_eq!(classes.class_nodes_created, 2);
+        let mut titles: Vec<&str> = classes.nodes.iter().map(|n| n.title.as_str()).collect();
+        titles.sort();
+        assert_eq!(titles, ["Field study", "Study"]);
+        assert_eq!(transform(true, true).nodes.len(), 3);
+        assert_eq!(transform(false, true).nodes.len(), 1);
     }
 }
