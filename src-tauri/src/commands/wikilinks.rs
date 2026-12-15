@@ -356,6 +356,52 @@ pub(crate) async fn sync_wikilinks_for_node(
     Ok(created)
 }
 
+/// Resolve again, in its own workspace, the links of every note with a
+/// wikilink edge into another workspace. Returns how many notes were resolved.
+///
+/// Such edges were made before links were scoped to a workspace, and can still
+/// arrive by sync from a computer running an earlier version
+/// (features.md > Wikilink Edges). Once none is left the query finds nothing,
+/// so running this at every startup costs one join.
+pub(crate) async fn correct_cross_workspace_links(
+    pool: &database::DbPool,
+) -> Result<usize, String> {
+    let sources: Vec<String> = sqlx::query_scalar(
+        "SELECT DISTINCT e.source_node_id FROM edges e \
+         JOIN nodes s ON s.id = e.source_node_id \
+         JOIN nodes t ON t.id = e.target_node_id \
+         WHERE e.link_type = 'wikilink' AND s.workspace_id IS NOT t.workspace_id",
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+    if sources.is_empty() {
+        return Ok(0);
+    }
+
+    let all_nodes = database::nodes::get_all(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+    let mut maps: std::collections::HashMap<
+        Option<String>,
+        std::collections::HashMap<String, String>,
+    > = std::collections::HashMap::new();
+    let mut corrected = 0;
+    for source_id in &sources {
+        let Some(source) = all_nodes.iter().find(|n| &n.id == source_id) else {
+            continue;
+        };
+        let content = source.markdown_content.clone().unwrap_or_default();
+        let links = import_helpers::extract_wikilinks(&content);
+        let map = maps
+            .entry(source.workspace_id.clone())
+            .or_insert_with(|| build_title_to_id_map(&all_nodes, source.workspace_id.as_deref()));
+        sync_wikilinks_for_node_with_map(pool, source_id, &links, map).await?;
+        corrected += 1;
+    }
+    Ok(corrected)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -619,6 +665,39 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(edge_pairs(&pool).await, vec![("a".into(), glossary.id)]);
+    }
+
+    /// An edge made before links were scoped to a workspace, or received by
+    /// sync from a computer running an earlier version, is resolved again in
+    /// its note's workspace (features.md > Wikilink Edges).
+    #[tokio::test]
+    async fn startup_moves_a_link_edge_back_into_its_workspace() {
+        let pool = memory_pool().await;
+        node_in(
+            &pool,
+            "a",
+            "Notes",
+            "wa",
+            "see [[README]] and [[Elsewhere]]",
+            1,
+        )
+        .await;
+        node_in(&pool, "ra", "README", "wa", "", 2).await;
+        node_in(&pool, "rb", "README", "wb", "", 3).await;
+        node_in(&pool, "eb", "Elsewhere", "wb", "", 4).await;
+        insert_edge(&pool, "x1", "a", "rb", "wikilink").await;
+        insert_edge(&pool, "x2", "a", "eb", "wikilink").await;
+
+        let corrected = correct_cross_workspace_links(&pool).await.unwrap();
+
+        assert_eq!(corrected, 1, "one note had its links resolved again");
+        assert_eq!(edge_pairs(&pool).await, vec![("a".into(), "ra".into())]);
+        assert_eq!(
+            pending_count(&pool, "a").await,
+            1,
+            "[[Elsewhere]] waits in wa"
+        );
+        assert_eq!(correct_cross_workspace_links(&pool).await.unwrap(), 0);
     }
 
     #[tokio::test]
