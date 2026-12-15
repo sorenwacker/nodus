@@ -1653,6 +1653,8 @@ The budget subtracts the border the card actually draws. The collapsed card's bo
 
 Deleting a node moves its file to the vault's `.nodus-trash` folder, so the delete can be undone and no text is destroyed.
 
+Each node's file goes into a folder of its own in the trash, named after the node's id: `.nodus-trash/<node id>/<file name>`. Named after the file alone, a second note deleted under the same file name, after the first was deleted and a new one written in its place, replaced the first copy in the trash, and undoing the first delete brought back the second note's text. Restoring a node takes its file from that folder, or, for a file an earlier version moved to the trash, from `.nodus-trash/<file name>`.
+
 A node is deleted only once its file is in the trash. Deleting the row while the file stays in the vault leaves the file watcher to read it back, and the node returns - the user deletes something and it reappears. A node with no file has nothing to move and is deleted.
 
 A node whose stored record cannot be read is not deleted. Without the record there is no file path to move, and deleting the row would leave the file for the watcher to read back.

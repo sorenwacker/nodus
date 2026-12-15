@@ -15,6 +15,7 @@ All notable changes to Nodus are documented in this file.
 - Resizing one of several selected cards saves the new size of all of them; only the dragged card's size was saved, and the others returned to their old size after a restart (#296)
 - PDF and Typst export print a note's `#tags`, e-mail addresses and angle-bracketed words as text and leave out its frontmatter; a note with a tag failed the PDF compile, and note text could run Typst code in the compiler (#297)
 - OKF export writes every document inside the chosen folder; a node type containing `..` or a path separator placed a document outside it
+- Deleting a note keeps its file in a trash folder of its own (`.nodus-trash/<node id>/`); a second note deleted under the same file name replaced the first one's copy, and undoing the first delete brought back the wrong text
 
 ## [1.8.0] - 2026-12-11
 
