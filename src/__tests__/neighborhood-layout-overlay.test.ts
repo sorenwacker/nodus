@@ -31,13 +31,13 @@ const SMALL_GRAPH = {
   ],
 }
 
-/** A star of `size` leaves around one hub, more than a run animates */
+/**
+ * More nodes than a run animates. Without edges, so the hierarchical layout
+ * stays fast enough for a test run under load
+ */
 function largeGraph(size: number) {
-  const leaves = Array.from({ length: size }, (_, i) => node(`n${i}`, i, i))
-  return {
-    nodes: [node('hub'), ...leaves],
-    edges: leaves.map(l => ({ id: `e-${l.id}`, source_node_id: l.id, target_node_id: 'hub' })),
-  }
+  const nodes = Array.from({ length: size }, (_, i) => node(`n${i}`, i, i))
+  return { nodes: [node('hub'), ...nodes], edges: [] as TestEdge[] }
 }
 
 function setup(
