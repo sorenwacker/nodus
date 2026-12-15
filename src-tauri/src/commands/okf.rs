@@ -42,9 +42,22 @@ pub(crate) fn concept_type(node_type: &str) -> String {
     }
 }
 
-/// Directory name for a node type (notes/, citations/, ...)
+/// Directory name for a node type (notes/, citations/, ...). A node type is
+/// free text, so the name is one path component made of its letters, digits,
+/// `-` and `_`: joined onto the chosen folder, `..` or a separator would place
+/// the document outside it (PRODUCT_DESIGN.md > Exporting an OKF bundle).
 pub(crate) fn type_directory(node_type: &str) -> String {
-    format!("{}s", node_type.to_lowercase())
+    let name = node_type
+        .to_lowercase()
+        .split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '_'))
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("-");
+    if name.is_empty() {
+        "notes".to_string()
+    } else {
+        format!("{name}s")
+    }
 }
 
 /// Parse node tags from their JSON column representation
@@ -769,6 +782,34 @@ mod tests {
         assert!(index.contains("[Beta](/citations/Beta.md)"));
         assert!(!index.contains("Trashed"));
         assert!(!index.contains("Empty"));
+    }
+
+    /// A node type is free text, from the app or an MCP client. Joined onto
+    /// the chosen folder as it was, a type such as `../../x` wrote the
+    /// document outside that folder (PRODUCT_DESIGN.md > Exporting an OKF
+    /// bundle).
+    #[tokio::test]
+    async fn a_node_type_cannot_place_a_document_outside_the_chosen_folder() {
+        let pool = memory_pool().await;
+        insert_node(
+            &pool,
+            &make_node("a", "Alpha", "../../escaped/x", Some("body text")),
+        )
+        .await;
+        let root = tempfile::tempdir().unwrap();
+        let chosen = root.path().join("a/b/chosen");
+
+        export_okf_bundle_impl(&pool, None, &chosen).await.unwrap();
+
+        let outside: Vec<_> = walkdir::WalkDir::new(root.path())
+            .into_iter()
+            .filter_map(Result::ok)
+            .filter(|e| e.file_type().is_file() && !e.path().starts_with(&chosen))
+            .map(|e| e.path().to_path_buf())
+            .collect();
+        assert_eq!(outside, Vec::<std::path::PathBuf>::new());
+        let index = std::fs::read_to_string(chosen.join("index.md")).unwrap();
+        assert!(index.contains("](/escaped-xs/Alpha.md)"), "{index}");
     }
 
     /// A file-backed node's content already carries a frontmatter block,

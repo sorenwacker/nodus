@@ -14,6 +14,7 @@ All notable changes to Nodus are documented in this file.
 - A layout run in neighbourhood mode over more than 500 nodes arranges the overlay; it moved and saved the stored positions of those nodes, without an undo entry (#295)
 - Resizing one of several selected cards saves the new size of all of them; only the dragged card's size was saved, and the others returned to their old size after a restart (#296)
 - PDF and Typst export print a note's `#tags`, e-mail addresses and angle-bracketed words as text and leave out its frontmatter; a note with a tag failed the PDF compile, and note text could run Typst code in the compiler (#297)
+- OKF export writes every document inside the chosen folder; a node type containing `..` or a path separator placed a document outside it
 
 ## [1.8.0] - 2026-12-11
 

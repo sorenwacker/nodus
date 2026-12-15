@@ -2228,6 +2228,8 @@ An exported document carries exactly one frontmatter block: the one built for th
 
 A file-backed node's content already holds a block, because Nodus writes one into the file. Prepending without removing it produced two, and every reader treats the second as body text. The export strips whatever block the content opens with, then writes the block it built.
 
+Every document is written inside the folder the user chose. A document's folder is named after its node type, and a node type is free text that the app or an MCP client sets, so the name keeps only the type's letters, digits, `-` and `_`, with any other run of characters made one `-`. Joined on as it was, a type such as `../../x` wrote the document outside the chosen folder.
+
 ### One schema, however you got there
 
 A database created by a fresh install and one upgraded through every migration must end up with the same schema. Two mechanisms broke that:
