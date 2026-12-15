@@ -17,6 +17,7 @@ All notable changes to Nodus are documented in this file.
 - OKF export writes every document inside the chosen folder; a node type containing `..` or a path separator placed a document outside it
 - Deleting a note keeps its file in a trash folder of its own (`.nodus-trash/<node id>/`); a second note deleted under the same file name replaced the first one's copy, and undoing the first delete brought back the wrong text
 - Reordering a storyline that has a node in the trash is saved; it failed on the trashed node's place, and the storyline showed the new order until the next load. A reorder the backend refuses now restores the stored order and says so
+- The fullscreen editor writes only the title or text edited in it; opening a note and closing it again reverted a change the vault, the agent, an MCP client or a sync had made meanwhile
 
 ## [1.8.0] - 2026-12-11
 

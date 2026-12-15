@@ -2320,6 +2320,7 @@ Both editors debounce writes, so a write can still be pending when the node bein
 - A scheduled write records the node it was armed for, along with the title and body to store.
 - Changing the open node flushes the pending write first, then loads the new node.
 - Closing the editor flushes rather than drops.
+- The editor writes only the fields edited in it. A title or text changed elsewhere while the editor is open - by the vault watcher, the agent, an MCP client or a sync - stays as it is unless the user edits that field; writing the buffers back on close reverted such a change whenever a note was opened and closed again.
 - An editor opened for one field, such as a date, a tag or the link picker, belongs to the node it was opened on. Changing the node closes it without writing, so nothing typed for one node is written into another.
 - A request to the node agent belongs to the node it was sent from. The text and title the agent returns are written to that node, and into the editor only while that node is still the one open, even when another node was opened while the agent was working.
 
