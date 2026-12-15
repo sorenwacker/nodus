@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { invoke } from '../lib/tauri'
+import { invoke, isTauri } from '../lib/tauri'
+import { notifications$ } from '../composables/useNotifications'
 import { storeLogger } from '../lib/logger'
 import type { Storyline, CreateStorylineInput, Node, Edge } from '../types'
 
@@ -272,6 +273,7 @@ export const useStorylinesStore = defineStore('storylines', () => {
     if (!deps) throw new Error('Storylines store not initialized')
 
     // Update local state first (optimistic update)
+    const stored = storylineNodes.value.get(storylineId)
     const newMap = new Map(storylineNodes.value)
     newMap.set(storylineId, [...nodeIds])
     storylineNodes.value = newMap
@@ -281,7 +283,19 @@ export const useStorylinesStore = defineStore('storylines', () => {
       await invoke('reorder_storyline_nodes', { storylineId, nodeIds })
     } catch (e) {
       storeLogger.error('Failed to persist storyline reorder:', e)
-      // Don't revert - keep the local state change
+      // The storyline shows what is stored; only the browser build, which
+      // has no backend, keeps the order locally
+      // (PRODUCT_DESIGN.md > A write the backend refused)
+      if (isTauri()) {
+        const reverted = new Map(storylineNodes.value)
+        if (stored) reverted.set(storylineId, stored)
+        else reverted.delete(storylineId)
+        storylineNodes.value = reverted
+        storylineNodesVersion.value++
+        const title = storylines.value.find(s => s.id === storylineId)?.title ?? storylineId
+        notifications$.error(`Could not reorder "${title}": ${e}`)
+        return
+      }
     }
 
     // Update edges separately - don't let edge failures affect the reorder

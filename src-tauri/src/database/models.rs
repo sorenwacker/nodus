@@ -386,9 +386,26 @@ pub mod storylines {
         // Use transaction to ensure atomic reordering
         let mut tx = pool.begin().await?;
 
+        // The named nodes come first, then every member not named, such as
+        // one in the trash, in its current order: renumbering only the named
+        // ones collided with the others' places (PRODUCT_DESIGN.md >
+        // Storyline chain edges)
+        let members: Vec<String> = sqlx::query_scalar(
+            "SELECT node_id FROM storyline_nodes WHERE storyline_id = ? ORDER BY sequence_order",
+        )
+        .bind(storyline_id)
+        .fetch_all(&mut *tx)
+        .await?;
+        let mut sequence: Vec<&String> = Vec::with_capacity(members.len());
+        for id in node_ids.iter().chain(&members) {
+            if members.contains(id) && !sequence.contains(&id) {
+                sequence.push(id);
+            }
+        }
+
         // First, set all sequence_orders to negative values to avoid unique constraint conflicts
         // We use -(index + 1000) to ensure they're all unique and negative
-        for (order, node_id) in node_ids.iter().enumerate() {
+        for (order, node_id) in sequence.iter().enumerate() {
             sqlx::query(
                 "UPDATE storyline_nodes SET sequence_order = ? WHERE storyline_id = ? AND node_id = ?",
             )
@@ -400,7 +417,7 @@ pub mod storylines {
         }
 
         // Then set the final positive values
-        for (order, node_id) in node_ids.iter().enumerate() {
+        for (order, node_id) in sequence.iter().enumerate() {
             sqlx::query(
                 "UPDATE storyline_nodes SET sequence_order = ? WHERE storyline_id = ? AND node_id = ?",
             )
@@ -638,6 +655,33 @@ mod storyline_order_tests {
         assert_eq!(
             order(&pool).await,
             vec![("n2".to_string(), 0), ("n1".to_string(), 1)]
+        );
+    }
+
+    /// The interface names the members it shows, which leaves out one in the
+    /// trash. Renumbering only those collided with the trashed member's place
+    /// (PRODUCT_DESIGN.md > Storyline chain edges).
+    #[tokio::test]
+    async fn reorders_a_storyline_that_holds_a_trashed_node() {
+        let pool = memory_pool().await;
+        storyline_of_three(&pool).await;
+        sqlx::query("UPDATE nodes SET deleted_at = 1 WHERE id = 'n2'")
+            .execute(&pool)
+            .await
+            .expect("trash n2");
+
+        let shown = ["n3", "n1"].map(String::from);
+        storylines::reorder_nodes(&pool, "s1", &shown)
+            .await
+            .expect("reorder");
+
+        assert_eq!(
+            order(&pool).await,
+            vec![
+                ("n3".to_string(), 0),
+                ("n1".to_string(), 1),
+                ("n2".to_string(), 2)
+            ]
         );
     }
 

@@ -16,6 +16,7 @@ All notable changes to Nodus are documented in this file.
 - PDF and Typst export print a note's `#tags`, e-mail addresses and angle-bracketed words as text and leave out its frontmatter; a note with a tag failed the PDF compile, and note text could run Typst code in the compiler (#297)
 - OKF export writes every document inside the chosen folder; a node type containing `..` or a path separator placed a document outside it
 - Deleting a note keeps its file in a trash folder of its own (`.nodus-trash/<node id>/`); a second note deleted under the same file name replaced the first one's copy, and undoing the first delete brought back the wrong text
+- Reordering a storyline that has a node in the trash is saved; it failed on the trashed node's place, and the storyline showed the new order until the next load. A reorder the backend refuses now restores the stored order and says so
 
 ## [1.8.0] - 2026-12-11
 
