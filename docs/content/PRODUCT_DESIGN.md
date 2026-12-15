@@ -1641,6 +1641,7 @@ The budget subtracts the border the card actually draws. The collapsed card's bo
 - A failed create adds nothing. A node that was never stored can still be linked and edited, then disappears on the next load and takes those links with it.
 - A failed delete removes nothing, as deleting several nodes already does.
 - The browser build has no backend, so there creates stay local and the interface can be developed without the desktop shell. That exception depends on whether a backend exists, never on whether a call failed. A delete has nothing to confirm it there, so the browser build cannot delete.
+- A failed load shows no nodes and reports the error. Sample nodes are for the browser build only. Shown in the desktop app, they could be edited and linked, and every such write went to the backend for ids it does not have.
 
 ### Creating a link that already exists
 
