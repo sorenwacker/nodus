@@ -21,6 +21,7 @@ All notable changes to Nodus are documented in this file.
 - Deleting a note keeps its file in a trash folder of its own (`.nodus-trash/<node id>/`); a second note deleted under the same file name replaced the first one's copy, and undoing the first delete brought back the wrong text
 - Reordering a storyline that has a node in the trash is saved; it failed on the trashed node's place, and the storyline showed the new order until the next load. A reorder the backend refuses now restores the stored order and says so
 - The fullscreen editor writes only the title or text edited in it; opening a note and closing it again reverted a change the vault, the agent, an MCP client or a sync had made meanwhile
+- The agent's `delete_matching` and `delete_edges` delete nothing without a filter; a missing, empty or unparsable filter deleted every node or edge in the workspace. `even` no longer deletes the nodes whose title has no number
 
 ## [1.8.0] - 2026-12-11
 

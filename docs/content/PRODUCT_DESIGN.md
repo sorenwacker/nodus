@@ -1328,6 +1328,8 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | `format_math()` | Reformat the math in the note to Typst syntax using the model. Use this when the note contains LaTeX (like \frac{a}{b} or \alpha) or other non-Typst math that should render correctly |
 | `node_done(summary)` | Signal that the node editing task is complete. You MUST call update_content first |
 
+**Agent tools that delete in bulk (required behavior):** `delete_matching` and `delete_edges` delete only what their filter names. Everything is deleted only for the filter `all`, written out; a missing, empty or blank filter deletes nothing and returns an error that asks for one. The tool registry turns arguments it cannot parse into none, and a filter that fell back to `all` turned such a call into deleting every node or edge in the workspace. The filters `even` and `odd` read the first number in a title and leave out a node whose title has none; read as 0, which is even, such a node was deleted with the even-numbered ones.
+
 *Zotero* (rules: Zotero Integration > Zotero library tools)
 
 | Tool | Description |
