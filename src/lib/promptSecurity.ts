@@ -20,8 +20,10 @@ export function escapeForPrompt(text: string): string {
 }
 
 /**
- * Check if a hostname resolves to a private, loopback, link-local, or otherwise
- * non-routable address that must not be reachable via SSRF.
+ * Whether a host, as written in a URL, names a private, loopback, link-local
+ * or otherwise non-public address. No name is resolved: a name that resolves
+ * to a private address passes (PRODUCT_DESIGN.md > The node agent fetches
+ * only URLs it was given).
  */
 function isPrivateHostname(hostname: string): boolean {
   // Strip IPv6 brackets that URL.hostname keeps
@@ -46,6 +48,7 @@ function isPrivateHostname(hostname: string): boolean {
     if (a === 169 && b === 254) return true // link-local 169.254.0.0/16 (metadata)
     if (a === 192 && b === 168) return true // private 192.168.0.0/16
     if (a === 172 && b >= 16 && b <= 31) return true // private 172.16.0.0/12
+    if (a === 100 && b >= 64 && b <= 127) return true // shared 100.64.0.0/10 (CGNAT, tailnets)
     return false
   }
 
@@ -55,9 +58,15 @@ function isPrivateHostname(hostname: string): boolean {
     if (lower === '::1' || lower === '::') return true // loopback / unspecified
     if (lower.startsWith('fe80:')) return true // link-local fe80::/10
     if (lower.startsWith('fc') || lower.startsWith('fd')) return true // unique-local fc00::/7
-    // IPv4-mapped IPv6 (e.g. ::ffff:127.0.0.1)
-    const mapped = lower.match(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/)
-    if (mapped) return isPrivateHostname(mapped[1])
+    // IPv4-mapped IPv6, dotted (::ffff:127.0.0.1) or in the hex form the URL
+    // parser rewrites it to (::ffff:7f00:1)
+    const dotted = lower.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/)
+    if (dotted) return isPrivateHostname(dotted[1])
+    const hex = lower.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)
+    if (hex) {
+      const [high, low] = [parseInt(hex[1], 16), parseInt(hex[2], 16)]
+      return isPrivateHostname(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`)
+    }
     return false
   }
 

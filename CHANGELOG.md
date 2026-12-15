@@ -7,6 +7,9 @@ All notable changes to Nodus are documented in this file.
 ### Added
 - Sync between computers over SSH: Settings > Integrations > Sync names another computer by its SSH host, and Sync now, or the start of Nodus, brings the two databases to the same graph in both directions, without a server. A change made on both computers keeps the later one, per property, and a replaced note text or title stays in node history (Features > Sync between computers)
 
+### Security
+- The node agent's `fetch_url` refuses loopback and private addresses written as IPv4-mapped IPv6 (`[::ffff:127.0.0.1]`), which passed the check as public, and addresses in the shared range `100.64.0.0/10`
+
 ### Fixed
 - Nodus and its sync agent no longer fail to start on an older database that holds an edge of a deleted storyline or an edge to a deleted node; the upgrade clears the storyline reference and leaves out the edge to the missing node (#291)
 - A note in a synced vault is saved to its file while it is open in the editor; every save failed with "File is locked by another application" because Nodus refused its own edit lock (#289)
