@@ -2311,6 +2311,7 @@ Both editors debounce writes, so a write can still be pending when the node bein
 - Changing the open node flushes the pending write first, then loads the new node.
 - Closing the editor flushes rather than drops.
 - An editor opened for one field, such as a date, a tag or the link picker, belongs to the node it was opened on. Changing the node closes it without writing, so nothing typed for one node is written into another.
+- A request to the node agent belongs to the node it was sent from. The text and title the agent returns are written to that node, and into the editor only while that node is still the one open, even when another node was opened while the agent was working.
 
 Without this, the write compares the new node's stored text against the previous node's buffer, finds no difference to make, and the previous node's last keystrokes are lost with nothing reported.
 
