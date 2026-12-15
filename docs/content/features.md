@@ -309,6 +309,8 @@ To add the links missing from an ontology imported before this worked:
 
 Classes already in the workspace are not created again and existing edges are not duplicated, so only the missing links are added.
 
+A relative IRI in the file, such as `<#Sample>`, resolves against the file's own address, a `file://` URL with the path percent-encoded. A file in a folder whose name has a space or a `#`, such as one under `Application Support`, therefore imports; built without the encoding, the address was not a valid IRI and the import failed.
+
 ## Math with Typst
 
 Native Typst integration for fast mathematical typesetting:

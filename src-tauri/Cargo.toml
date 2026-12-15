@@ -35,6 +35,7 @@ rio_api = "0.8"
 rio_turtle = "0.8"
 rio_xml = "0.8"
 oxiri = "0.2"
+url = "2.5"
 
 # WebSocket server for MCP
 tokio-tungstenite = "0.30"

@@ -78,14 +78,24 @@ pub fn parse_ontology(path: &Path) -> Result<OntologyData, String> {
     }
 }
 
+/// The file's own address, which its relative IRIs resolve against. The path
+/// is percent-encoded: a space or a `#` in a folder name is not valid in an
+/// IRI, and the import failed on it (features.md > Importing an ontology).
+fn base_iri(path: &Path) -> Result<oxiri::Iri<String>, String> {
+    let absolute = path
+        .canonicalize()
+        .map_err(|e| format!("Failed to resolve {}: {}", path.display(), e))?;
+    let url = url::Url::from_file_path(&absolute)
+        .map_err(|()| format!("No file URL for {}", absolute.display()))?;
+    oxiri::Iri::parse(url.to_string()).map_err(|e| format!("Invalid base IRI: {}", e))
+}
+
 /// Parse Turtle format
 fn parse_turtle(path: &Path) -> Result<OntologyData, String> {
     let file = fs::File::open(path).map_err(|e| format!("Failed to open file: {}", e))?;
     let reader = BufReader::new(file);
 
-    // Use file URI as base
-    let base_iri = format!("file://{}", path.display());
-    let base = oxiri::Iri::parse(base_iri).map_err(|e| format!("Invalid base IRI: {}", e))?;
+    let base = base_iri(path)?;
 
     let mut parser = TurtleParser::new(reader, Some(base));
 
@@ -106,8 +116,7 @@ fn parse_rdf_xml(path: &Path) -> Result<OntologyData, String> {
     let file = fs::File::open(path).map_err(|e| format!("Failed to open file: {}", e))?;
     let reader = BufReader::new(file);
 
-    let base_iri = format!("file://{}", path.display());
-    let base = oxiri::Iri::parse(base_iri).map_err(|e| format!("Invalid base IRI: {}", e))?;
+    let base = base_iri(path)?;
 
     let mut parser = RdfXmlParser::new(reader, Some(base));
 
@@ -739,6 +748,42 @@ ex:jane a ex:Person ;
             john.data_properties[0],
             ("age".to_string(), "42".to_string())
         );
+    }
+
+    /// A file's own address is the base its relative IRIs resolve against.
+    /// Built from the path without percent-encoding, a folder name with a
+    /// space or a `#` gave an invalid IRI and the import failed
+    /// (features.md > Importing an ontology).
+    #[test]
+    fn parses_a_file_in_a_folder_whose_name_has_a_space_or_hash() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("My Ontologies #2");
+        std::fs::create_dir_all(&folder).unwrap();
+        let ttl = folder.join("local.ttl");
+        std::fs::write(
+            &ttl,
+            "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<#Sample> a owl:Class .\n",
+        )
+        .unwrap();
+        let owl = folder.join("local.owl");
+        std::fs::write(
+            &owl,
+            r##"<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#">
+  <owl:Class rdf:about="#Sample"/>
+</rdf:RDF>
+"##,
+        )
+        .unwrap();
+
+        for path in [&ttl, &owl] {
+            let result = parse_ontology(path).unwrap();
+            let iri = &result.classes[0].iri;
+            assert!(iri.starts_with("file://"), "{iri}");
+            assert!(iri.contains("My%20Ontologies%20%232/local."), "{iri}");
+            assert!(iri.ends_with("#Sample"), "{iri}");
+        }
     }
 
     /// An .owl file in RDF/XML, the format most published ontologies use

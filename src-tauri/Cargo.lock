@@ -3883,6 +3883,7 @@ dependencies = [
  "typst-layout",
  "typst-pdf",
  "typst-svg",
+ "url",
  "uuid",
  "walkdir",
  "webkit2gtk",
