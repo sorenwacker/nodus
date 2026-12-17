@@ -9,6 +9,9 @@
  *
  * The counts come from the nodes already in memory - the store loads every
  * workspace's nodes - so the list costs one pass over an array, not a query.
+ *
+ * The default workspace (id null) has no stored record, so it is added as a
+ * row of its own, pinned above the named workspaces in every sort order.
  */
 import { computed, ref, watch, type Ref } from 'vue'
 
@@ -24,7 +27,10 @@ export interface SwitcherWorkspace {
   created_at: number
 }
 
-export interface WorkspaceRow extends SwitcherWorkspace {
+export interface WorkspaceRow {
+  /** null for the default workspace */
+  id: string | null
+  name: string
   nodeCount: number
   isCurrent: boolean
 }
@@ -33,6 +39,8 @@ export interface UseWorkspaceSwitcherOptions {
   workspaces: Ref<SwitcherWorkspace[]>
   nodes: Ref<Array<{ workspace_id: string | null }>>
   currentWorkspaceId: Ref<string | null>
+  /** The default workspace's name in the interface language */
+  defaultName: Ref<string>
 }
 
 /** Lowercase and strip accents, so "Zoterö" answers to "zotero". */
@@ -64,7 +72,7 @@ function byName(a: SwitcherWorkspace, b: SwitcherWorkspace): number {
 }
 
 export function useWorkspaceSwitcher(options: UseWorkspaceSwitcherOptions) {
-  const { workspaces, nodes, currentWorkspaceId } = options
+  const { workspaces, nodes, currentWorkspaceId, defaultName } = options
 
   const query = ref('')
   const isOpen = ref(false)
@@ -97,10 +105,10 @@ export function useWorkspaceSwitcher(options: UseWorkspaceSwitcherOptions) {
   }
 
   const nodeCounts = computed(() => {
-    const counts = new Map<string, number>()
+    const counts = new Map<string | null, number>()
     for (const node of nodes.value) {
-      if (!node.workspace_id) continue
-      counts.set(node.workspace_id, (counts.get(node.workspace_id) ?? 0) + 1)
+      const id = node.workspace_id || null
+      counts.set(id, (counts.get(id) ?? 0) + 1)
     }
     return counts
   })
@@ -124,14 +132,25 @@ export function useWorkspaceSwitcher(options: UseWorkspaceSwitcherOptions) {
       })
     }
 
-    return ordered.map(w => ({
-      ...w,
-      nodeCount: nodeCounts.value.get(w.id) ?? 0,
-      isCurrent: w.id === currentWorkspaceId.value,
-    }))
+    const defaultRow: WorkspaceRow = {
+      id: null,
+      name: defaultName.value,
+      nodeCount: nodeCounts.value.get(null) ?? 0,
+      isCurrent: currentWorkspaceId.value === null,
+    }
+    return [
+      ...(!q || normalize(defaultName.value).includes(q) ? [defaultRow] : []),
+      ...ordered.map(w => ({
+        id: w.id,
+        name: w.name,
+        nodeCount: nodeCounts.value.get(w.id) ?? 0,
+        isCurrent: w.id === currentWorkspaceId.value,
+      })),
+    ]
   })
 
-  const highlightedId = computed<string | null>(() => rows.value[highlighted.value]?.id ?? null)
+  /** The highlighted row, undefined when the filter left none */
+  const highlightedRow = computed<WorkspaceRow | undefined>(() => rows.value[highlighted.value])
 
   /** Move the highlight without leaving the list. */
   function moveHighlight(delta: number): void {
@@ -158,7 +177,7 @@ export function useWorkspaceSwitcher(options: UseWorkspaceSwitcherOptions) {
     query,
     isOpen,
     highlighted,
-    highlightedId,
+    highlightedRow,
     rows,
     sortOrder,
     remember,

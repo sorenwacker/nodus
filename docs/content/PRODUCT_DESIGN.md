@@ -2372,6 +2372,7 @@ Twenty-five call sites called `logger.debug()`. None could ever emit: the thresh
 - Last use is recorded in the app's local storage when a workspace is chosen in the switcher. Opening a workspace through MCP or the agent does not count as a use.
 - Filtering narrows the list and keeps the chosen order.
 - Each row carries its node count, taken from the nodes already in memory rather than a query, so the list says which workspaces hold work and which are empty.
+- The default workspace, which holds the notes of no named workspace, is a row pinned above the others in every order, with its node count; the filter matches its name like any other. When the dropdown was replaced the list had no row for it, so only Settings could return to it.
 
 ### Workspace settings
 

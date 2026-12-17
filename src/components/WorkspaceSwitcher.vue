@@ -26,12 +26,13 @@ const switcher = useWorkspaceSwitcher({
   workspaces: computed(() => props.workspaces),
   nodes: computed(() => props.nodes),
   currentWorkspaceId: computed(() => props.currentWorkspaceId),
+  defaultName: computed(() => t('workspace.default')),
 })
 const {
   query,
   isOpen,
   highlighted,
-  highlightedId,
+  highlightedRow,
   rows,
   sortOrder,
   remember,
@@ -68,7 +69,7 @@ function onKeydown(e: KeyboardEvent) {
     moveHighlight(-1)
   } else if (e.key === 'Enter') {
     e.preventDefault()
-    if (highlightedId.value) choose(highlightedId.value)
+    if (highlightedRow.value) choose(highlightedRow.value.id)
   } else if (e.key === 'Escape') {
     close()
   }
@@ -111,7 +112,7 @@ function onKeydown(e: KeyboardEvent) {
       <ul class="switcher-list" role="listbox">
         <li
           v-for="(row, index) in rows"
-          :key="row.id"
+          :key="row.id ?? ''"
           class="switcher-row"
           :class="{ highlighted: index === highlighted, current: row.isCurrent }"
           role="option"
