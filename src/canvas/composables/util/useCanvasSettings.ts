@@ -1,22 +1,38 @@
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { canvasStorage } from '../../../lib/storage'
 
 /**
  * Manages canvas settings state.
  * Provides reactive state for grid lock, edge highlighting, and modal visibility.
+ *
+ * The edge settings belong to a workspace and are read again whenever the
+ * open workspace changes, since the canvas is not recreated on a switch
+ * (PRODUCT_DESIGN.md > Edge layers per workspace).
+ *
+ * @param openWorkspaceId The open workspace; null is the default workspace.
  */
-export function useCanvasSettings(workspaceId?: string) {
+export function useCanvasSettings(openWorkspaceId: () => string | null) {
+  const workspaceId = () => openWorkspaceId() || undefined
+
   // Grid snap settings
   const gridLockEnabled = ref(false)
   const gridSize = 20
 
   // Edge display settings
   const highlightAllEdges = ref(false)
-  const colorEdgesBySource = ref(canvasStorage.getColorEdgesBySource(workspaceId))
-  const edgeHideThreshold = ref(canvasStorage.getEdgeHideThreshold(workspaceId))
-  const edgeLabelSize = ref(canvasStorage.getEdgeLabelSize(workspaceId))
-  const hideWikilinkEdges = ref(canvasStorage.getHideWikilinkEdges(workspaceId))
-  const hideStorylineEdges = ref(canvasStorage.getHideStorylineEdges(workspaceId))
+  const colorEdgesBySource = ref(canvasStorage.getColorEdgesBySource(workspaceId()))
+  const edgeHideThreshold = ref(canvasStorage.getEdgeHideThreshold(workspaceId()))
+  const edgeLabelSize = ref(canvasStorage.getEdgeLabelSize(workspaceId()))
+  const hideWikilinkEdges = ref(canvasStorage.getHideWikilinkEdges(workspaceId()))
+  const hideStorylineEdges = ref(canvasStorage.getHideStorylineEdges(workspaceId()))
+
+  watch(workspaceId, id => {
+    colorEdgesBySource.value = canvasStorage.getColorEdgesBySource(id)
+    edgeHideThreshold.value = canvasStorage.getEdgeHideThreshold(id)
+    edgeLabelSize.value = canvasStorage.getEdgeLabelSize(id)
+    hideWikilinkEdges.value = canvasStorage.getHideWikilinkEdges(id)
+    hideStorylineEdges.value = canvasStorage.getHideStorylineEdges(id)
+  })
 
   // Help modal visibility
   const showHelpModal = ref(false)
@@ -31,7 +47,7 @@ export function useCanvasSettings(workspaceId?: string) {
 
   function toggleColorEdgesBySource() {
     colorEdgesBySource.value = !colorEdgesBySource.value
-    canvasStorage.setColorEdgesBySource(colorEdgesBySource.value, workspaceId)
+    canvasStorage.setColorEdgesBySource(colorEdgesBySource.value, workspaceId())
   }
 
   function showHelp() {

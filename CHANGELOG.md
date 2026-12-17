@@ -29,6 +29,7 @@ All notable changes to Nodus are documented in this file.
 - A `[[link]]` resolves to a note in its own workspace; with same-titled notes in two workspaces it could link to the other workspace's note, an edge no view shows (#290). At startup, a link edge that joins two workspaces is resolved again in its note's own workspace
 - Deleting the open workspace stops the watcher on its vault and opens the default workspace; changes in the deleted vault were filed under the default workspace, and its edges stayed on the canvas
 - An OKF backfill is applied only to the workspace that was checked; a report from one workspace offered to rewrite the files of the next workspace opened in the editor
+- The canvas's edge settings (colour by source card, edge hide threshold, label size, hidden wikilink and storyline edges) follow a workspace switch; they kept the values of the first workspace opened
 
 ## [1.8.0] - 2026-12-11
 

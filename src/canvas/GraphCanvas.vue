@@ -842,7 +842,7 @@ const { getLinkedEntities, handleEntityClick, linkToEntity, handleCreateEntity }
 const togglePin = (ids: string[]) => { const pin = !ids.every(id => store.getNode(id)?.is_pinned); for (const id of ids) void store.setNodePinned(id, pin) }
 
 // Canvas settings composable
-const canvasSettings = useCanvasSettings(store.currentWorkspaceId || undefined)
+const canvasSettings = useCanvasSettings(() => store.currentWorkspaceId)
 const {
   gridLockEnabled,
   highlightAllEdges, colorEdgesBySource, toggleColorEdgesBySource,

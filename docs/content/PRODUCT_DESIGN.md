@@ -2422,6 +2422,7 @@ The scan read the whole body. A Mermaid diagram styles its nodes with colour cod
 **Required behavior:** Which edge layers the canvas draws - manual, storyline, wikilink and tag - is remembered for each workspace and holds across a restart. The manual, storyline and wikilink toggles were kept in memory only, so they reset on every launch and applied to every workspace alike; the tag layer was saved by the Settings checkbox alone, once for all workspaces, and the canvas's own tag toggle saved nothing.
 
 - The four layers are saved together for the open workspace whenever one is switched, from the canvas's edge filters or from the Settings > Canvas tag checkbox, which switch the same value.
+- The canvas's other edge settings are kept per workspace too and are read again when the open workspace changes: colouring edges by source card, the edge count above which edges show only around the focus, the edge label size, and hiding wikilink and storyline edges. The canvas is not recreated on a switch, and it read them once, so every workspace showed the values of the first one opened, and colouring by source card was saved under that workspace.
 - Opening a workspace restores its layers. A workspace with none saved shows the manual, storyline and wikilink layers, and the tag layer as the earlier global tag setting had it.
 - The layers are a view choice: they never create or delete a node or an edge, and MCP clients read the graph whatever is drawn (MCP reads are independent of the canvas layers).
 
