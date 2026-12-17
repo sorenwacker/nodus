@@ -210,7 +210,7 @@ To read the whole document, open the node: **Cmd/Ctrl+click** for the fullscreen
 
 Nodus stores notes in Open Knowledge Format (OKF v0.2): Markdown with YAML frontmatter, readable by Obsidian. Files Nodus creates carry that frontmatter already; files that predate Nodus usually do not.
 
-To add it to an existing vault, open **Settings > Workspaces**, select the workspace, and choose **Check files** under OKF frontmatter. Nodus reports how many files would gain frontmatter, how many already have it, and how many nodes have no file, and writes nothing until you confirm.
+To add it to an existing vault, open **Settings > Workspaces**, select the workspace, and choose **Check files** under OKF frontmatter. Nodus reports how many files would gain frontmatter, how many already have it, and how many nodes have no file, and writes nothing until you confirm. The report and its confirm button belong to the workspace that was checked: with another workspace selected neither is shown, and that workspace is checked on its own.
 
 The backfill only adds a frontmatter block above the existing text. Bodies, `[[wikilinks]]` and `#tags` are untouched, and a file that already has frontmatter is left alone rather than merged into, so fields you set by hand cannot be lost.
 

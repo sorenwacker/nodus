@@ -20,7 +20,7 @@ const LIMIT = 1000
  */
 const OVER_LIMIT: Record<string, number> = {
   'src/canvas/GraphCanvas.vue': 2146,
-  'src/App.vue': 1200,
+  'src/App.vue': 1181,
   'src/lib/templates.ts': 1228,
 }
 
