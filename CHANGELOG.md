@@ -32,6 +32,9 @@ All notable changes to Nodus are documented in this file.
 - The canvas's edge settings (colour by source card, edge hide threshold, label size, hidden wikilink and storyline edges) follow a workspace switch; they kept the values of the first workspace opened
 - The workspace switcher lists the default workspace again, pinned at the top; since the dropdown was replaced only Settings could return to it
 - Repair Tag Nodes merges duplicates only in the open workspace; in any other workspace it deleted the duplicates and lost their tagged edges, which were not loaded
+- MCP: an unscoped connection looks nodes up in the open workspace only; it could read, change and connect nodes of workspaces its lists did not show
+- MCP: a connection scoped to a workspace that is not open lists that workspace's storylines; it listed none
+- MCP: adding, removing and reordering storyline nodes is refused on a connection scoped to a workspace that is not open; the chain edges were worked out from the open workspace's edges
 
 ## [1.8.0] - 2026-12-11
 

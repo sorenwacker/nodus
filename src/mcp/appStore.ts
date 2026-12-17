@@ -11,7 +11,7 @@
  */
 import type { Ref } from 'vue'
 import type { McpStoreInterface, McpViewportInterface, McpZoteroInterface } from './messageHandler'
-import type { Edge } from '../types'
+import type { Edge, Storyline } from '../types'
 import { repairTagNodes } from '../composables/tagNodeRepair'
 import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
 import { createZoteroManager, type ZoteroManageClient, type ZoteroNotify } from '../lib/zoteroManage'
@@ -67,7 +67,11 @@ export function appMcpStore(deps: AppMcpStoreDeps): McpStoreInterface {
     // (PRODUCT_DESIGN.md > MCP reads are independent of the canvas layers)
     getFilteredNodes: () => store.graphNodes,
     getFilteredEdges: () => store.graphEdges,
-    getNode: store.getNode,
+    // A lookup reaches what the lists list: the store's getNode searches every
+    // workspace's nodes, so an unscoped connection could read, change and
+    // connect nodes of workspaces it does not see
+    // (PRODUCT_DESIGN.md > Workspace scoping for MCP connections)
+    getNode: (id: string) => store.graphNodes.find(n => n.id === id),
     // Workspace scoping: lets each MCP connection target its own workspace
     getAllNodes: () => store.nodes,
     getWorkspaces: () => {
@@ -120,9 +124,7 @@ export function appMcpStore(deps: AppMcpStoreDeps): McpStoreInterface {
       }
     },
     // Storyline operations
-    // All of them, so a scoped connection can filter to its own workspace the
-    // way it already does for nodes
-    getAllStorylines: () => storylinesStore.storylines,
+    loadWorkspaceStorylines: workspaceId => invoke<Storyline[]>('get_storylines', { workspaceId }),
     getFilteredStorylines: () => storylinesStore.filteredStorylines,
     getStoryline: (id: string) => storylinesStore.filteredStorylines.find(s => s.id === id),
     getStorylineNodes: storylinesStore.getStorylineNodes,

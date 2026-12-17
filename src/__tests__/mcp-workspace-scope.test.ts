@@ -64,7 +64,8 @@ function makeFakeStore() {
     getFilteredEdges: () => [] as Edge[],
     getNode: (id: string) => allNodes.find(n => n.id === id),
     getAllNodes: () => allNodes,
-    getAllStorylines: () => allStorylines,
+    loadWorkspaceStorylines: async (workspaceId: string | null) =>
+      allStorylines.filter(s => s.workspace_id === workspaceId),
     // The app's own views, which follow the workspace the user has open
     getFilteredStorylines: () => allStorylines.filter(s => s.workspace_id === null),
     getStoryline: (id: string) =>

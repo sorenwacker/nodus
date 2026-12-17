@@ -138,7 +138,8 @@ export interface McpStoreInterface {
   rebuildTagNodes: () => Promise<McpTagNodeRebuild>
 
   // Storyline operations
-  getAllStorylines: () => Storyline[]
+  /** One workspace's storylines from the database; the app holds only the open one's */
+  loadWorkspaceStorylines: (workspaceId: string | null) => Promise<Storyline[]>
   getFilteredStorylines: () => Storyline[]
   getStoryline: (id: string) => Storyline | undefined
   getStorylineNodes: (storylineId: string) => Promise<Node[]>
@@ -219,6 +220,7 @@ export function createMcpMessageHandler(
   /** Store view scoped to one workspace, regardless of what the app shows */
   async function scopedStoreFor(workspaceId: string | null): Promise<McpStoreInterface> {
     const edges = await store.loadWorkspaceEdges(workspaceId)
+    const storylines = await store.loadWorkspaceStorylines(workspaceId)
 
     // Lookups derive from the scoped collections, never from the app's. When
     // only the list getters were scoped, a list returned this workspace's
@@ -227,27 +229,30 @@ export function createMcpMessageHandler(
     // (PRODUCT_DESIGN.md > Workspace scoping for MCP connections)
     const nodesInScope = () =>
       store.getAllNodes().filter(n => (n.workspace_id ?? null) === workspaceId && !n.deleted_at)
-    const storylinesInScope = () =>
-      store.getAllStorylines().filter(s => (s.workspace_id ?? null) === workspaceId)
+    const storylinesInScope = () => storylines
 
-    // The rebuild reads and connects the edges the app has loaded, which are
-    // the open workspace's. For any other workspace it would act on the wrong
-    // one, so it is refused with both names
-    // (PRODUCT_DESIGN.md > Tag nodes over MCP)
-    const rebuildTagNodesInScope = () => {
-      if (!isOpenWorkspace(workspaceId)) {
-        const workspaces = store.getWorkspaces()
-        const open = workspaces.find(w => w.current)
-        const target = workspaces.find(w => (w.id === 'default' ? null : w.id) === workspaceId)
-        throw new McpError(
-          JsonRpcErrorCodes.INVALID_PARAMS,
-          `rebuild_tag_nodes acts on the workspace open in the app (${open?.name ?? 'Default'}); ` +
-            `this connection is scoped to ${target?.name ?? workspaceId}. ` +
-            'Open that workspace in the app, or use an unscoped connection'
-        )
+    // Some operations read and write what the app has loaded, which is the
+    // open workspace's: the tag rebuild connects the loaded edges, and a
+    // storyline's chain edges are worked out from the loaded edges and node
+    // order and written through the live edge store. For any other workspace
+    // they would act on the wrong data, so they are refused with both names
+    // (PRODUCT_DESIGN.md > Tag nodes over MCP, > Workspace scoping for MCP
+    // connections)
+    const onlyInOpenWorkspace = <A extends unknown[], R>(tool: string, operation: (...args: A) => R) =>
+      (...args: A): R => {
+        if (!isOpenWorkspace(workspaceId)) {
+          const workspaces = store.getWorkspaces()
+          const open = workspaces.find(w => w.current)
+          const target = workspaces.find(w => (w.id === 'default' ? null : w.id) === workspaceId)
+          throw new McpError(
+            JsonRpcErrorCodes.INVALID_PARAMS,
+            `${tool} acts on the workspace open in the app (${open?.name ?? 'Default'}); ` +
+              `this connection is scoped to ${target?.name ?? workspaceId}. ` +
+              'Open that workspace in the app, or use an unscoped connection'
+          )
+        }
+        return operation(...args)
       }
-      return store.rebuildTagNodes()
-    }
 
     return {
       ...store,
@@ -273,7 +278,10 @@ export function createMcpMessageHandler(
       getStoryline: (id: string) => storylinesInScope().find(s => s.id === id),
       createStoryline: (title, description, color) =>
         store.createStoryline(title, description, color, workspaceId),
-      rebuildTagNodes: rebuildTagNodesInScope,
+      rebuildTagNodes: onlyInOpenWorkspace('rebuild_tag_nodes', store.rebuildTagNodes),
+      addNodeToStoryline: onlyInOpenWorkspace('add_node_to_storyline', store.addNodeToStoryline),
+      removeNodeFromStoryline: onlyInOpenWorkspace('remove_node_from_storyline', store.removeNodeFromStoryline),
+      reorderStorylineNodes: onlyInOpenWorkspace('reorder_storyline_nodes', store.reorderStorylineNodes),
     }
   }
 

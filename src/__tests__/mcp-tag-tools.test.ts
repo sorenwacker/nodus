@@ -69,7 +69,7 @@ describe('tag tools over MCP', () => {
       getFilteredEdges: () => edges,
       getNode: (id: string) => nodes.find(n => n.id === id),
       getAllNodes: () => nodes,
-      getAllStorylines: () => [],
+      loadWorkspaceStorylines: async () => [],
       getWorkspaces: () => [
         { id: 'default', name: 'Default', current: true },
         { id: 'ws-r', name: 'Research', current: false },
