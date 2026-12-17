@@ -2372,6 +2372,7 @@ Twenty-five call sites called `logger.debug()`. None could ever emit: the thresh
 - Last use is recorded in the app's local storage when a workspace is chosen in the switcher. Opening a workspace through MCP or the agent does not count as a use.
 - Filtering narrows the list and keeps the chosen order.
 - Each row carries its node count, taken from the nodes already in memory rather than a query, so the list says which workspaces hold work and which are empty.
+- The default workspace, which holds the notes of no named workspace, is a row pinned above the others in every order, with its node count; the filter matches its name like any other. When the dropdown was replaced the list had no row for it, so only Settings could return to it.
 
 ### Workspace settings
 
@@ -2381,6 +2382,7 @@ Twenty-five call sites called `logger.debug()`. None could ever emit: the thresh
 - Restoring a deleted workspace restores its vault path and its sync setting.
 - The description field is removed. No workspace description is stored anywhere, so text typed there was discarded on save.
 - A rename that fails is reported. A new workspace is opened only after it has been created.
+- Deleting the open workspace closes it as switching away does: the watcher on its vault stops and the default workspace opens with its own nodes and edges. Setting the open workspace to the default one directly left the watcher running, so changes in the deleted workspace's vault were filed under the default workspace, and the canvas kept the deleted workspace's edges.
 - Deleting a workspace with "Keep original markdown files" unchecked permanently deletes the files of its nodes, as the dialog warns. A file that cannot be deleted is reported: the workspace is still deleted, and the notice names how many files remain on disk. Failures used to reach only the log, so the user was told the workspace and its files were gone while some files remained.
 
 ### What a card's chip row shows
@@ -2421,6 +2423,7 @@ The scan read the whole body. A Mermaid diagram styles its nodes with colour cod
 **Required behavior:** Which edge layers the canvas draws - manual, storyline, wikilink and tag - is remembered for each workspace and holds across a restart. The manual, storyline and wikilink toggles were kept in memory only, so they reset on every launch and applied to every workspace alike; the tag layer was saved by the Settings checkbox alone, once for all workspaces, and the canvas's own tag toggle saved nothing.
 
 - The four layers are saved together for the open workspace whenever one is switched, from the canvas's edge filters or from the Settings > Canvas tag checkbox, which switch the same value.
+- The canvas's other edge settings are kept per workspace too and are read again when the open workspace changes: colouring edges by source card, the edge count above which edges show only around the focus, the edge label size, and hiding wikilink and storyline edges. The canvas is not recreated on a switch, and it read them once, so every workspace showed the values of the first one opened, and colouring by source card was saved under that workspace.
 - Opening a workspace restores its layers. A workspace with none saved shows the manual, storyline and wikilink layers, and the tag layer as the earlier global tag setting had it.
 - The layers are a view choice: they never create or delete a node or an edge, and MCP clients read the graph whatever is drawn (MCP reads are independent of the canvas layers).
 
@@ -2483,6 +2486,9 @@ The web view of the packaged application connects only to the hosts its content 
 - A write lands in the connection's workspace, as its reads come from it.
 - A write to the workspace open in the app goes through the live store, so it appears on the canvas immediately. Edge writes for a scoped connection bypassed the live edge store even when the scoped workspace was the open one, and the edges stayed invisible until the workspace was reloaded. Only a write to a workspace that is not open goes to the database alone; it appears when that workspace is opened.
 - Storylines are scoped like nodes and edges. They were read and written through the application's open workspace throughout, so a scoped connection listed the wrong workspace's storylines and created its own in the wrong place.
+- An unscoped connection follows the workspace open in the app, for lookups as for lists. Its node lookup searched every workspace's nodes, so `get_node`, `update_node`, `delete_node` and `create_edge` accepted ids of workspaces its lists did not show, and an edge could join two workspaces.
+- A scoped connection reads its workspace's storylines from the database. The app holds only the open workspace's storylines, so a connection scoped to another workspace listed none and could not find its own.
+- Adding, removing and reordering the nodes of a storyline are refused on a connection scoped to a workspace that is not open, with the names of both workspaces, as `rebuild_tag_nodes` is. These operations work out the storyline's chain edges from the edges and node order the app has loaded, the open workspace's, and write them through the live edge store; for another workspace the chain came out missing or wrong. Creating, renaming and deleting a storyline name it by id and write to the database, and are allowed.
 - A store that scopes some of its methods and inherits the rest cannot be read for what it does. Each method is either scoped or recorded as independent of the workspace, and a gate holds the list.
 
 ### Creating an edge by node titles

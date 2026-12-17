@@ -24,12 +24,21 @@ describe('planTagNodeRepair', () => {
     const plan = planTagNodeRepair(
       [tag('t1', '#test'), tag('t2', 'test'), note('n1')],
       [tagged('e1', 'n1', 't2')],
-      null
+      'w1'
     )
     expect(plan.merges).toHaveLength(1)
     expect(plan.merges[0].keepId).toBe('t1')
     expect(plan.merges[0].dropIds).toEqual(['t2'])
     expect(plan.merges[0].repointEdges).toEqual([{ id: 'e1', sourceNodeId: 'n1' }])
+  })
+
+  // Only the open workspace's edges are loaded: merging elsewhere would
+  // delete the duplicates with their tagged edges unmoved (M47)
+  it('merges only in the open workspace, whose edges are loaded', () => {
+    const nodes = [tag('a1', '#test', 'w1'), tag('a2', 'test', 'w1'), tag('b1', '#test', 'w2'), tag('b2', 'test', 'w2'), note('n2', 'w2')]
+    const plan = planTagNodeRepair(nodes, [tagged('e1', 'n1', 'a2')], 'w1')
+    expect(plan.merges.map(m => m.keepId)).toEqual(['a1'])
+    expect(plan.renames.map(r => r.id)).toEqual(['b2'])
   })
 
   it('does not merge the same tag in different workspaces', () => {
@@ -46,7 +55,7 @@ describe('planTagNodeRepair', () => {
     const plan = planTagNodeRepair(
       [tag('t1', '#test'), tag('t2', 'test'), note('n1')],
       [tagged('e1', 'n1', 't1'), tagged('e2', 'n1', 't2')],
-      null
+      'w1'
     )
     expect(plan.merges[0].repointEdges).toEqual([])
     expect(plan.merges[0].deleteEdgeIds).toEqual(['e2'])
@@ -108,8 +117,8 @@ describe('planTagNodeRepair after a sync', () => {
   // same one, or each would delete the other's and the sync would carry both
   // deletions (PRODUCT_DESIGN.md > Sync between computers over SSH > Collisions)
   it('keeps the tag node with the smaller id, whatever order the nodes are in', () => {
-    const forward = planTagNodeRepair([tag('t-a', '#idea'), tag('t-b', '#idea')], [], null)
-    const reverse = planTagNodeRepair([tag('t-b', '#idea'), tag('t-a', '#idea')], [], null)
+    const forward = planTagNodeRepair([tag('t-a', '#idea'), tag('t-b', '#idea')], [], 'w1')
+    const reverse = planTagNodeRepair([tag('t-b', '#idea'), tag('t-a', '#idea')], [], 'w1')
     expect(forward.merges[0].keepId).toBe('t-a')
     expect(reverse.merges[0].keepId).toBe('t-a')
   })

@@ -408,7 +408,15 @@ export const useNodesStore = defineStore('nodes', () => {
     await withdrawTagsReadFromCode()
   }
 
-  const deleteWorkspace = (id: string, deleteFiles?: boolean) => deleteWorkspaceFn(workspaceStore, id, deleteFiles)
+  // Deleting the open workspace closes it as a switch does, so its vault
+  // watcher stops and the default workspace's edges load
+  // (PRODUCT_DESIGN.md > Workspace settings)
+  async function deleteWorkspace(id: string, deleteFiles?: boolean): Promise<string[]> {
+    const wasOpen = workspaceStore.currentWorkspaceId === id
+    const remaining = await deleteWorkspaceFn(workspaceStore, id, deleteFiles)
+    if (wasOpen) await switchWorkspace(null)
+    return remaining
+  }
   const recoverWorkspace = (id: string) => recoverWorkspaceFn(workspaceStore, id)
   const getOrphanedWorkspaceIds = () => getOrphanedWorkspaceIdsFn(workspaceStore, nodes.value)
   const renameWorkspace = (id: string, newName: string) => renameWorkspaceFn(workspaceStore, id, newName)

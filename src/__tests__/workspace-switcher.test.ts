@@ -23,8 +23,14 @@ function setup(names: string[]) {
     workspaces,
     nodes,
     currentWorkspaceId: ref('w0'),
+    defaultName: ref('Default'),
   } as never)
   return { switcher, workspaces }
+}
+
+/** The named workspaces' rows, below the pinned default workspace */
+function named(switcher: ReturnType<typeof useWorkspaceSwitcher>) {
+  return switcher.rows.value.filter(r => r.id !== null)
 }
 
 describe('choosing a workspace', () => {
@@ -32,7 +38,7 @@ describe('choosing a workspace', () => {
 
   it('lists workspaces alphabetically when none has been opened', () => {
     const { switcher } = setup(['Tulip', 'Genomics', 'CropXR'])
-    expect(switcher.rows.value.map(r => r.name)).toEqual(['CropXR', 'Genomics', 'Tulip'])
+    expect(named(switcher).map(r => r.name)).toEqual(['CropXR', 'Genomics', 'Tulip'])
   })
 
   it('puts recently opened workspaces first, most recent leading', () => {
@@ -41,22 +47,22 @@ describe('choosing a workspace', () => {
     switcher.remember('w0') // Tulip
     switcher.remember('w1') // Genomics
 
-    expect(switcher.rows.value.map(r => r.name)).toEqual(['Genomics', 'Tulip', 'CropXR'])
+    expect(named(switcher).map(r => r.name)).toEqual(['Genomics', 'Tulip', 'CropXR'])
   })
 
   it('filters by name, ignoring case and accents', () => {
     const { switcher } = setup(['Zoterö Notes', 'Kubernetes', 'kubectl'])
 
     switcher.query.value = 'zotero'
-    expect(switcher.rows.value.map(r => r.name)).toEqual(['Zoterö Notes'])
+    expect(named(switcher).map(r => r.name)).toEqual(['Zoterö Notes'])
 
     switcher.query.value = 'KUBE'
-    expect(switcher.rows.value.map(r => r.name)).toEqual(['kubectl', 'Kubernetes'])
+    expect(named(switcher).map(r => r.name)).toEqual(['kubectl', 'Kubernetes'])
   })
 
   it('says how many nodes each workspace holds', () => {
     const { switcher } = setup(['Tulip', 'Genomics'])
-    const byName = Object.fromEntries(switcher.rows.value.map(r => [r.name, r.nodeCount]))
+    const byName = Object.fromEntries(named(switcher).map(r => [r.name, r.nodeCount]))
     expect(byName).toEqual({ Tulip: 2, Genomics: 1 })
   })
 
@@ -64,12 +70,14 @@ describe('choosing a workspace', () => {
     const { switcher } = setup(['Tulip', 'Genomics', 'CropXR'])
     expect(switcher.highlighted.value).toBe(0)
 
+    // Four rows: the default workspace and three named ones
     switcher.moveHighlight(1)
     switcher.moveHighlight(1)
-    expect(switcher.highlighted.value).toBe(2)
+    switcher.moveHighlight(1)
+    expect(switcher.highlighted.value).toBe(3)
 
     switcher.moveHighlight(1) // already at the end
-    expect(switcher.highlighted.value).toBe(2)
+    expect(switcher.highlighted.value).toBe(3)
 
     switcher.moveHighlight(-5)
     expect(switcher.highlighted.value).toBe(0)
@@ -79,7 +87,7 @@ describe('choosing a workspace', () => {
     const { switcher } = setup(['Tulip', 'Genomics', 'CropXR'])
     switcher.query.value = 'gen'
     expect(switcher.highlighted.value).toBe(0)
-    expect(switcher.highlightedId.value).toBe('w1')
+    expect(switcher.highlightedRow.value?.id).toBe('w1')
   })
 
   it('drops a remembered workspace that no longer exists', () => {
@@ -87,7 +95,7 @@ describe('choosing a workspace', () => {
     switcher.remember('w1')
     workspaces.value = workspaces.value.filter(w => w.id !== 'w1')
 
-    expect(switcher.rows.value.map(r => r.id)).toEqual(['w0'])
+    expect(named(switcher).map(r => r.id)).toEqual(['w0'])
   })
 
   it('tracks every opened workspace, not only the latest few', () => {
@@ -96,7 +104,7 @@ describe('choosing a workspace', () => {
 
     for (let i = 0; i < 12; i++) switcher.remember(`w${i}`)
 
-    expect(switcher.rows.value.map(r => r.id)).toEqual(
+    expect(named(switcher).map(r => r.id)).toEqual(
       Array.from({ length: 12 }, (_, i) => `w${11 - i}`)
     )
   })
@@ -107,7 +115,7 @@ describe('choosing a workspace', () => {
 
     switcher.sortOrder.value = 'name'
 
-    expect(switcher.rows.value.map(r => r.name)).toEqual(['Ärzte', 'CropXR', 'genomics', 'Tulip'])
+    expect(named(switcher).map(r => r.name)).toEqual(['Ärzte', 'CropXR', 'genomics', 'Tulip'])
   })
 
   it('sorts newest first by creation date when asked', () => {
@@ -116,7 +124,7 @@ describe('choosing a workspace', () => {
 
     switcher.sortOrder.value = 'created'
 
-    expect(switcher.rows.value.map(r => r.name)).toEqual(['CropXR', 'Genomics', 'Tulip'])
+    expect(named(switcher).map(r => r.name)).toEqual(['CropXR', 'Genomics', 'Tulip'])
   })
 
   it('keeps the chosen order while filtering', () => {
@@ -124,7 +132,7 @@ describe('choosing a workspace', () => {
     switcher.sortOrder.value = 'created'
     switcher.query.value = 'kub'
 
-    expect(switcher.rows.value.map(r => r.name)).toEqual(['kubectl', 'Kubernetes'])
+    expect(named(switcher).map(r => r.name)).toEqual(['kubectl', 'Kubernetes'])
   })
 
   it('remembers the chosen order across sessions', () => {
@@ -135,5 +143,23 @@ describe('choosing a workspace', () => {
 
   it('sorts by last use when nothing was chosen', () => {
     expect(setup(['Tulip']).switcher.sortOrder.value).toBe('used')
+  })
+
+  it('pins the default workspace above the others in every order, with its node count', () => {
+    const { switcher } = setup(['Tulip', 'Genomics'])
+    for (const order of ['used', 'name', 'created'] as const) {
+      switcher.sortOrder.value = order
+      expect(switcher.rows.value[0]).toMatchObject({ id: null, name: 'Default', nodeCount: 1, isCurrent: false })
+    }
+  })
+
+  it('lets the keyboard return to the default workspace', () => {
+    const { switcher } = setup(['Tulip', 'Genomics'])
+    switcher.query.value = 'def'
+    expect(switcher.rows.value.map(r => r.id)).toEqual([null])
+    expect(switcher.highlightedRow.value?.id).toBeNull()
+
+    switcher.query.value = 'zzz'
+    expect(switcher.highlightedRow.value).toBeUndefined()
   })
 })

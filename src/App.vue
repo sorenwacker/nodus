@@ -213,7 +213,8 @@ const newWorkspaceName = ref('')
 const editingWorkspace = ref<{ id: string | null; name: string; vault_path: string | null; sync_enabled: boolean } | null>(null)
 
 // Tauri workspace functions
-import { invoke, pickFolder, surveyOkfBackfill, applyOkfBackfill, getWorkspace, setWorkspaceSync, setWorkspaceVaultPath, syncMissingFiles, syncAllWikilinks, linkNodesToFiles, exportNodesToFiles, exportOkfBundle } from './lib/tauri'
+import { invoke, pickFolder, getWorkspace, setWorkspaceSync, setWorkspaceVaultPath, syncMissingFiles, syncAllWikilinks, linkNodesToFiles, exportNodesToFiles, exportOkfBundle } from './lib/tauri'
+import { useOkfBackfill } from './composables/useOkfBackfill'
 
 // MCP Server
 import { useMcpServer } from './composables/useMcpServer'
@@ -453,33 +454,15 @@ function clearVaultPath() {
   editingWorkspace.value.sync_enabled = false
 }
 
-// A backfill is data-affecting, so it is surveyed before it is applied
-// (PRODUCT_DESIGN.md > Open Knowledge Format)
-const okfBackfill = ref<{ would_add: number; already_conformant: number; without_file: number } | null>(null)
-const backfillingOkf = ref(false)
-
-async function surveyWorkspaceBackfill() {
-  if (!editingWorkspace.value) return
-  try {
-    okfBackfill.value = await surveyOkfBackfill(editingWorkspace.value.id)
-  } catch (e) {
-    showToast(`${t('settings.okfBackfill')}: ${e}`, 'error')
-  }
-}
-
-async function applyWorkspaceBackfill() {
-  if (!editingWorkspace.value || !okfBackfill.value) return
-  backfillingOkf.value = true
-  try {
-    const count = await applyOkfBackfill(editingWorkspace.value.id)
-    showToast(t('toasts.okfBackfilled', { count }), 'success')
-    okfBackfill.value = null
-  } catch (e) {
-    showToast(`${t('settings.okfBackfill')}: ${e}`, 'error')
-  } finally {
-    backfillingOkf.value = false
-  }
-}
+// A backfill is surveyed before it is applied, and only for the workspace
+// surveyed (features.md > Bringing a vault to OKF)
+const { report: okfBackfill, applying: backfillingOkf, survey: surveyWorkspaceBackfill, apply: applyWorkspaceBackfill } = useOkfBackfill(
+  () => editingWorkspace.value ? editingWorkspace.value.id : undefined,
+  {
+    applied: count => showToast(t('toasts.okfBackfilled', { count }), 'success'),
+    failed: e => showToast(`${t('settings.okfBackfill')}: ${e}`, 'error'),
+  },
+)
 
 async function exportWorkspaceAsOkf() {
   if (!editingWorkspace.value) return

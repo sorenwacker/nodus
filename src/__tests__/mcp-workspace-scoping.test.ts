@@ -55,9 +55,6 @@ const ADDRESSED_BY_ID = [
   'getStorylineNodes',
   'updateStoryline',
   'deleteStoryline',
-  'addNodeToStoryline',
-  'removeNodeFromStoryline',
-  'reorderStorylineNodes',
 ]
 
 /**
@@ -68,7 +65,7 @@ const ADDRESSED_BY_ID = [
  */
 const BUILDS_THE_SCOPE = [
   'getAllNodes',
-  'getAllStorylines',
+  'loadWorkspaceStorylines',
   'getWorkspaces',
   'loadWorkspaceEdges',
   'createEdgeRaw',

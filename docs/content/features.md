@@ -43,7 +43,7 @@ Hashtags in node content become node tags:
 - Tag nodes and their edges are a toggleable canvas layer: the edge-filter cluster on the canvas (bottom left, beside the content it filters) switches manual, storyline, wikilink, and tag layers. Which layers are shown is remembered for each workspace and holds across a restart; the Settings > Canvas tag checkbox switches the same tag layer of the open workspace
 - A tag becomes a tag node once at least two notes share it. One node per distinct tag put 606 tag nodes into a workspace holding 360 real ones, and 542 of them - 89% - were reachable from a single note or none: a tag used once labels that note rather than linking it to anything, and its card already shows it as a chip. What earns a node is a tag that joins notes together
 - Loading a workspace connects any node whose tags have no edges, so tags that arrived without them - from the body scan, or from an agent setting a node's tags over MCP - are shown like any other. An existing connection is never duplicated, so a connected workspace costs nothing
-- Settings > Canvas > Repair Tag Nodes merges tag nodes that duplicate each other and restores a missing # prefix, left behind by an earlier lookup that compared a bare name against a title stored with its hash
+- Settings > Canvas > Repair Tag Nodes merges tag nodes that duplicate each other and restores a missing # prefix, left behind by an earlier lookup that compared a bare name against a title stored with its hash. It merges in the open workspace only, the one whose edges are loaded; merged in another workspace, the duplicates were deleted with their tagged edges unmoved. Open a workspace to repair its tag nodes
 - An MCP client can do the same without the settings panel: `list_tags` reports every tag in use with its note count, its tag node if one is drawn and the edges at that node, and `rebuild_tag_nodes` runs the repair and then connects every shared tag, as loading the workspace does. Deleting a tag node over MCP is recoverable that way instead of by guessing
 
 #### Collapsing a tag
@@ -210,7 +210,7 @@ To read the whole document, open the node: **Cmd/Ctrl+click** for the fullscreen
 
 Nodus stores notes in Open Knowledge Format (OKF v0.2): Markdown with YAML frontmatter, readable by Obsidian. Files Nodus creates carry that frontmatter already; files that predate Nodus usually do not.
 
-To add it to an existing vault, open **Settings > Workspaces**, select the workspace, and choose **Check files** under OKF frontmatter. Nodus reports how many files would gain frontmatter, how many already have it, and how many nodes have no file, and writes nothing until you confirm.
+To add it to an existing vault, open **Settings > Workspaces**, select the workspace, and choose **Check files** under OKF frontmatter. Nodus reports how many files would gain frontmatter, how many already have it, and how many nodes have no file, and writes nothing until you confirm. The report and its confirm button belong to the workspace that was checked: with another workspace selected neither is shown, and that workspace is checked on its own.
 
 The backfill only adds a frontmatter block above the existing text. Bodies, `[[wikilinks]]` and `#tags` are untouched, and a file that already has frontmatter is left alone rather than merged into, so fields you set by hand cannot be lost.
 
