@@ -31,6 +31,7 @@ All notable changes to Nodus are documented in this file.
 - An OKF backfill is applied only to the workspace that was checked; a report from one workspace offered to rewrite the files of the next workspace opened in the editor
 - The canvas's edge settings (colour by source card, edge hide threshold, label size, hidden wikilink and storyline edges) follow a workspace switch; they kept the values of the first workspace opened
 - The workspace switcher lists the default workspace again, pinned at the top; since the dropdown was replaced only Settings could return to it
+- Repair Tag Nodes merges duplicates only in the open workspace; in any other workspace it deleted the duplicates and lost their tagged edges, which were not loaded
 
 ## [1.8.0] - 2026-12-11
 

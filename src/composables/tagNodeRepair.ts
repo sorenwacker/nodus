@@ -46,7 +46,9 @@ function tagKey(node: Node): string {
  * Work out what a vault's tag nodes need.
  *
  * Duplicates are grouped per workspace, because the same tag in two workspaces
- * is two different nodes by design. The one with the smallest id survives, so
+ * is two different nodes by design, and merged only in the open workspace:
+ * only its edges are loaded, and a duplicate elsewhere would be deleted with
+ * its tagged edges unmoved. The one with the smallest id survives, so
  * two computers that sync choose the same one (PRODUCT_DESIGN.md > Sync between
  * computers over SSH > Collisions); the rest are dropped once their tagged
  * edges are moved onto it, and an edge whose
@@ -56,9 +58,9 @@ function tagKey(node: Node): string {
  *   nodes: Every node. Anything that is not a tag node is ignored.
  *   edges: The loaded edges, which are the open workspace's. Only `tagged`
  *     edges are considered.
- *   openWorkspaceId: The workspace whose edges are loaded. A tag node is only
- *     judged unused there: elsewhere its edges are not in view, and it would
- *     look unused when it is not.
+ *   openWorkspaceId: The workspace whose edges are loaded. Tag nodes are
+ *     only merged or judged unused there: elsewhere their edges are not in
+ *     view.
  *
  * Returns:
  *   The merges, renames and deletions needed. Empty on a healthy vault.
@@ -70,8 +72,12 @@ export function planTagNodeRepair(
 ): TagNodeRepairPlan {
   const tagNodes = nodes.filter(n => n.node_type === 'tag')
   const groups = new Map<string, Node[]>()
+  // The unnamed workspace is stored as null and named "default"
+  const workspaceOf = (id: string | null | undefined) => (!id || id === 'default' ? null : id)
+  const isOpen = (node: Node) => workspaceOf(node.workspace_id) === workspaceOf(openWorkspaceId)
 
   for (const node of tagNodes) {
+    if (!isOpen(node)) continue
     const key = `${node.workspace_id ?? ''}::${tagKey(node)}`
     const group = groups.get(key)
     if (group) group.push(node)
@@ -111,10 +117,8 @@ export function planTagNodeRepair(
     .filter(n => !merged.has(n.id) && !n.title.startsWith('#'))
     .map(n => ({ id: n.id, title: `#${n.title}` }))
 
-  // The unnamed workspace is stored as null and named "default"
-  const workspaceOf = (id: string | null | undefined) => (!id || id === 'default' ? null : id)
   const candidates = tagNodes
-    .filter(n => !merged.has(n.id) && workspaceOf(n.workspace_id) === workspaceOf(openWorkspaceId))
+    .filter(n => !merged.has(n.id) && isOpen(n))
     .map(n => n.id)
   const unusedIds = emptiedTagNodes(candidates, nodes, edges)
 
