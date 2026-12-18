@@ -549,9 +549,9 @@ async function confirmDeleteWorkspace() {
 
   const id = editingWorkspace.value.id
   const name = editingWorkspace.value.name
-  const keepFiles = deleteWorkspaceKeepFiles.value
-
-  const remaining = await store.deleteWorkspace(id, !keepFiles)
+  // A refused delete is reported by the store and leaves the dialog open
+  const remaining = await store.deleteWorkspace(id, !deleteWorkspaceKeepFiles.value).catch(() => null)
+  if (!remaining) return
   showDeleteWorkspaceDialog.value = false
   showWorkspaceEditor.value = false
   showToast(remaining.length ? t('toasts.workspaceFilesRemain', { name, count: remaining.length }) : t('toasts.workspaceDeleted', { name }), remaining.length ? 'error' : 'info')

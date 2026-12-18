@@ -41,6 +41,7 @@ All notable changes to Nodus are documented in this file.
 - A note whose file was deleted in the vault is deleted as on the canvas: it leaves the canvas once stored, and its tag node goes with it when no other note has the tag; the node vanished before the backend answered, and its tag node stayed
 - With vault sync off, a note whose file was deleted loses its file path in the database too; it was cleared in memory only and returned after a restart
 - Resetting the default workspace removes only the notes the backend deleted, with their edges, and stops with a notice when a note remains; a refused note vanished and returned beside a new starter set
+- A workspace delete the backend refused keeps the workspace and the dialog, and says so; it was removed from the list and reported as deleted
 
 ## [1.8.0] - 2026-12-11
 

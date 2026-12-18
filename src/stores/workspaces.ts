@@ -159,13 +159,16 @@ export const useWorkspaceStore = defineStore('workspaces', () => {
    *   (PRODUCT_DESIGN.md > Workspace settings)
    */
   async function deleteWorkspace(id: string, deleteFiles?: boolean): Promise<string[]> {
-    let remaining: string[] = []
-    // Delete from database (and optionally files)
+    let remaining: string[]
+    // Removed here only once the backend has deleted it: a workspace kept in
+    // the database came back as an orphan while the user was told it was
+    // gone (PRODUCT_DESIGN.md > A write the backend refused)
     try {
       remaining = (await invoke<string[]>('delete_workspace', { id, deleteFiles: deleteFiles ?? false })) ?? []
     } catch (e) {
       storeLogger.error('Failed to delete workspace from database:', e)
-      // Continue with local deletion anyway
+      notifications$.error('Could not delete the workspace', String(e))
+      throw e
     }
 
     // Remove from local state
