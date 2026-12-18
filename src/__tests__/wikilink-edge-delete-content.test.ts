@@ -12,7 +12,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useNodesStore } from '../stores/nodes'
 import { useEdgesStore } from '../stores/edges'
-import { setUndoSink, resetUndoRecorder, type ContentEntry } from '../stores/nodes/undoRecorder'
+import { setUndoSink, type ContentEntry } from '../stores/nodes/undoRecorder'
 import type { Node, Edge } from '../types'
 
 const localStorageMock = {
@@ -101,7 +101,6 @@ describe('deleting a wikilink edge', () => {
   })
 
   afterEach(() => {
-    resetUndoRecorder()
     setUndoSink(null)
   })
 

@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useNodesStore } from '../stores/nodes'
-import { setUndoSink, resetUndoRecorder } from '../stores/nodes/undoRecorder'
+import { setUndoSink } from '../stores/nodes/undoRecorder'
 import type { Node, NodeVersion } from '../types'
 
 const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }))
@@ -37,7 +37,6 @@ describe('restoring an earlier version', () => {
       return undefined
     })
     pushContentsUndo.mockReset()
-    resetUndoRecorder()
     setUndoSink({ pushContentsUndo })
   })
 

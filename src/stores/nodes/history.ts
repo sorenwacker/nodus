@@ -9,13 +9,13 @@
  */
 import { invoke, isTauri } from '../../lib/tauri'
 import { storeLogger } from '../../lib/logger'
-import { asOneUndoStep } from './undoRecorder'
+import { asOneUndoStep, type UndoGroup } from './undoRecorder'
 import type { NodeVersion } from '../../types'
 
 /** The writes a restore is made of; the store supplies them. */
 export interface VersionWriter {
-  updateNodeContent: (id: string, content: string, options?: { source?: string }) => Promise<void>
-  updateNodeTitle: (id: string, title: string, options?: { source?: string }) => Promise<void>
+  updateNodeContent: (id: string, content: string, options?: { source?: string; undoGroup?: UndoGroup }) => Promise<void>
+  updateNodeTitle: (id: string, title: string, options?: { source?: string; undoGroup?: UndoGroup }) => Promise<void>
 }
 
 /**
@@ -38,8 +38,8 @@ export async function getNodeHistory(id: string): Promise<NodeVersion[]> {
 
 /** Make `version` the node's current title and content, as one undo step. */
 export async function restoreNodeVersion(writer: VersionWriter, version: NodeVersion): Promise<void> {
-  await asOneUndoStep(async () => {
-    await writer.updateNodeContent(version.node_id, version.markdown_content ?? '', { source: RESTORE_SOURCE })
-    await writer.updateNodeTitle(version.node_id, version.title, { source: RESTORE_SOURCE })
+  await asOneUndoStep(async undoGroup => {
+    await writer.updateNodeContent(version.node_id, version.markdown_content ?? '', { source: RESTORE_SOURCE, undoGroup })
+    await writer.updateNodeTitle(version.node_id, version.title, { source: RESTORE_SOURCE, undoGroup })
   })
 }

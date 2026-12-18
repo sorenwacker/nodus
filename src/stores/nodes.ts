@@ -97,6 +97,7 @@ import {
   linkToEntity as linkToEntityFn,
 } from './nodes/advanced'
 
+import type { UndoGroup } from './nodes/undoRecorder'
 import type {
   Node,
   NodeVersion,
@@ -286,7 +287,7 @@ export const useNodesStore = defineStore('nodes', () => {
   async function updateNodeContent(
     id: string,
     content: string,
-    options?: { skipUndo?: boolean; skipWikilinkSync?: boolean; source?: string }
+    options?: { skipUndo?: boolean; skipWikilinkSync?: boolean; source?: string; undoGroup?: UndoGroup }
   ) {
     await updateNodeContentFn(deps, id, content, tagNodesComposable, createEdge, options, removeTagEdges)
   }
@@ -307,7 +308,7 @@ export const useNodesStore = defineStore('nodes', () => {
     }
   }
 
-  async function updateNodeTitle(id: string, title: string, options?: { skipUndo?: boolean; source?: string }) {
+  async function updateNodeTitle(id: string, title: string, options?: { skipUndo?: boolean; source?: string; undoGroup?: UndoGroup }) {
     await updateNodeTitleFn(nodes, id, title, options)
   }
 
@@ -372,10 +373,11 @@ export const useNodesStore = defineStore('nodes', () => {
   // Edge operations
   const createEdge = (data: CreateEdgeInput) => createEdgeFn(edgesStore, data)
 
-  async function deleteEdge(id: string): Promise<void> {
-    await deleteEdgeFn(deps, id, (nodeId, content) =>
-      updateNodeContent(nodeId, content, { skipWikilinkSync: true })
-    )
+  /** Deleting a wikilink edge rewrites its notes; given a group, as part of that action */
+  async function deleteEdge(id: string, options?: { undoGroup?: UndoGroup }): Promise<void> {
+    await deleteEdgeFn(deps, id, (nodeId, content, undoGroup) =>
+      updateNodeContent(nodeId, content, { skipWikilinkSync: true, undoGroup }),
+    options?.undoGroup)
   }
 
   /**

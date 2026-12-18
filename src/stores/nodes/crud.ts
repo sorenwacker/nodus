@@ -8,7 +8,7 @@ import { syncWikilinks } from './wikilinkSync'
 import { invoke, isTauri } from '../../lib/tauri'
 import { storeLogger } from '../../lib/logger'
 import { notifications$ } from '../../composables/useNotifications'
-import { asOneUndoStep, recordContentBefore } from './undoRecorder'
+import { asOneUndoStep, recordContentBefore, type UndoGroup } from './undoRecorder'
 import { generateShortId } from '../../lib/ids'
 import { planTagChange } from '../../lib/tagSync'
 
@@ -286,6 +286,8 @@ export async function updateNodeContent(
     skipWikilinkSync?: boolean
     /** Names the writer for the node's history; only a restore sets it */
     source?: string
+    /** The action this write is part of; without one it is its own undo step */
+    undoGroup?: UndoGroup
   },
   tagCleanup?: TagCleanup
 ): Promise<void> {
@@ -306,7 +308,7 @@ export async function updateNodeContent(
         nodeId: node.id,
         content: node.markdown_content,
         title: node.title,
-      })
+      }, options?.undoGroup)
     }
 
     // Read before the write below overwrites it: the tags a body withdraws can
@@ -513,32 +515,32 @@ export async function updateNodeTitle(
   nodes: Ref<Node[]>,
   id: string,
   title: string,
-  options?: { skipUndo?: boolean; source?: string }
+  options?: { skipUndo?: boolean; source?: string; undoGroup?: UndoGroup }
 ): Promise<void> {
   const trimmedTitle = title.trim()
   const node = nodes.value.find(n => n.id === id)
   if (!node) return
-  const record = (n: Node) => {
-    if (!options?.skipUndo) recordContentBefore({ nodeId: n.id, content: n.markdown_content, title: n.title })
+  const record = (n: Node, group: UndoGroup) => {
+    if (!options?.skipUndo) recordContentBefore({ nodeId: n.id, content: n.markdown_content, title: n.title }, group)
   }
   // Stored before it is shown or recorded: a refused rename leaves the title
   // and the undo stack as they were
   const update = await storeNodeChange(node, 'rename', () =>
     invoke<TitleUpdate>('update_node_title', { id, title: trimmedTitle, source: options?.source })
   )
-  await asOneUndoStep(async () => {
-    if (node.title !== trimmedTitle) record(node)
+  await asOneUndoStep(async group => {
+    if (node.title !== trimmedTitle) record(node, group)
     node.title = trimmedTitle
     node.updated_at = Date.now()
     if (update.filePath) node.file_path = update.filePath
     for (const { id: linkerId, content } of update.relinked) {
       const linker = nodes.value.find(n => n.id === linkerId)
       if (!linker) continue
-      record(linker)
+      record(linker, group)
       linker.markdown_content = content
       linker.updated_at = Date.now()
     }
-  })
+  }, options?.undoGroup)
 }
 
 /**

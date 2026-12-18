@@ -27,15 +27,24 @@ export interface UndoSink {
 let sink: UndoSink | null = null
 
 /**
- * Depth of nested groups. While greater than zero, entries accumulate instead
- * of being recorded one at a time, so a batch of 300 writes is one undo step
- * rather than 300.
+ * The writes of one action, recorded as one undo step when the action ends.
+ *
+ * A group is handed to the writes that belong to it. It was module state, a
+ * depth counter: while any group waited - on a model, or on the backend - every
+ * write from anywhere joined it, so the user typing in another card during an
+ * agent run lost their own undo step, and undoing the run reverted their typing.
  */
-let groupDepth = 0
-let grouped: ContentEntry[] = []
+export class UndoGroup {
+  readonly entries: ContentEntry[] = []
+  /** Ids already recorded, so a node's state from before the group wins */
+  private readonly ids = new Set<string>()
 
-/** Ids already recorded in the current group, so a node's ORIGINAL state wins */
-let groupedIds = new Set<string>()
+  record(entry: ContentEntry): void {
+    if (this.ids.has(entry.nodeId)) return
+    this.ids.add(entry.nodeId)
+    this.entries.push(entry)
+  }
+}
 
 /**
  * Supply the undo stack. Called once when the application composes its stores;
@@ -49,48 +58,34 @@ export function setUndoSink(next: UndoSink | null): void {
 /**
  * Record a node's state before it is changed.
  *
- * Call with the values as they are NOW, before writing. Inside a group the
- * first recording for a node wins, because that is the state undo must return
- * to however many times the node is written during the group.
+ * Call with the values as they are NOW, before writing. Given a group, the
+ * entry joins it, and the first recording for a node wins, because that is the
+ * state undo must return to however many times the group writes the node.
+ * Without one, the write is a step of its own.
  */
-export function recordContentBefore(entry: ContentEntry): void {
+export function recordContentBefore(entry: ContentEntry, group?: UndoGroup): void {
   if (!sink) return
-
-  if (groupDepth > 0) {
-    if (!groupedIds.has(entry.nodeId)) {
-      groupedIds.add(entry.nodeId)
-      grouped.push(entry)
-    }
-    return
-  }
-
-  sink.pushContentsUndo([entry])
+  if (group) group.record(entry)
+  else sink.pushContentsUndo([entry])
 }
 
 /**
- * Run `work` so that every content change inside it is one undo step.
+ * Run `work` so that every content change it makes with the group it is given
+ * is one undo step.
  *
- * Nested groups join the outermost one, so a tool that groups internally still
- * produces a single step when called from a batch.
+ * Given `within`, the work joins that group instead, so an operation that
+ * groups its own writes still produces a single step when it is part of a
+ * larger action.
  */
-export async function asOneUndoStep<T>(work: () => Promise<T>): Promise<T> {
-  groupDepth++
+export async function asOneUndoStep<T>(
+  work: (group: UndoGroup) => Promise<T>,
+  within?: UndoGroup
+): Promise<T> {
+  if (within) return work(within)
+  const group = new UndoGroup()
   try {
-    return await work()
+    return await work(group)
   } finally {
-    groupDepth--
-    if (groupDepth === 0) {
-      const entries = grouped
-      grouped = []
-      groupedIds = new Set()
-      if (entries.length > 0) sink?.pushContentsUndo(entries)
-    }
+    if (group.entries.length > 0) sink?.pushContentsUndo(group.entries)
   }
-}
-
-/** Discard any group in progress. For tests, and for a run that was abandoned. */
-export function resetUndoRecorder(): void {
-  groupDepth = 0
-  grouped = []
-  groupedIds = new Set()
 }
