@@ -129,6 +129,18 @@ function normalizeLegacyColor(color: string): string {
 }
 
 /**
+ * The position of a card colour in the node palette (red, orange, yellow,
+ * green, blue, purple, pink), whichever theme or older opacity it was written
+ * in, or null for a colour the palette does not hold.
+ */
+export function paletteIndex(color: string): number | null {
+  const normalized = normalizeLegacyColor(color)
+  const dark = lightToDark[normalized] ?? normalized
+  const index = darkColors.indexOf(dark)
+  return index === -1 ? null : index
+}
+
+/**
  * Check if a theme is dark
  */
 function isDarkTheme(theme: string): boolean {

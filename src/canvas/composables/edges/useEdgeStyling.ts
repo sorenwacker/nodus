@@ -6,6 +6,7 @@
 
 import { ref, computed, watch, onMounted, onUnmounted, type Ref, type ComputedRef } from 'vue'
 import { canvasStorage } from '../../../lib/storage'
+import { paletteIndex } from '../../utils/nodeColors'
 
 export type EdgeStyleType = 'orthogonal' | 'diagonal' | 'curved' | 'hyperbolic' | 'straight' | 'direct'
 
@@ -105,14 +106,21 @@ const cyberNodeColors = [
 ]
 
 // Map pastel node colors to neon equivalents for cyber theme edge highlights
-const cyberHighlightColors: Record<string, string> = {
-  '#fee2e2': '#ff3366', // red pastel -> neon red
-  '#ffedd5': '#ffaa00', // orange pastel -> neon orange
-  '#fef9c3': '#ffff00', // yellow pastel -> neon yellow
-  '#dcfce7': '#00ff66', // green pastel -> neon green
-  '#dbeafe': '#00ccff', // blue pastel -> neon blue
-  '#f3e8ff': '#9933ff', // purple pastel -> neon purple
-  '#fce7f3': '#ff00ff', // pink pastel -> neon magenta
+/**
+ * The colour an edge takes from a card, by the card colour's place in the node
+ * palette and by theme. Card colours are tints for a card's background - 28 %
+ * rgba in light themes, near-black in dark ones - so an edge drawn in them
+ * disappears; these are the same hues at full strength.
+ */
+const PALETTE_HIGHLIGHTS = {
+  light: ['#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#2563eb', '#9333ea', '#db2777'],
+  dark: ['#f87171', '#fb923c', '#facc15', '#4ade80', '#60a5fa', '#c084fc', '#f472b6'],
+  cyber: ['#ff3366', '#ffaa00', '#ffff00', '#00ff66', '#00ccff', '#9933ff', '#ff00ff'],
+}
+
+function highlightFamily(theme: string): keyof typeof PALETTE_HIGHLIGHTS {
+  if (theme === 'cyber') return 'cyber'
+  return theme === 'dark' || theme === 'pitch-black' ? 'dark' : 'light'
 }
 
 // Stroke width constants
@@ -278,9 +286,9 @@ export function useEdgeStyling(ctx: UseEdgeStylingContext): UseEdgeStylingReturn
     for (const c of cyberNodeColors) {
       if (c.value) colors.add(c.value)
     }
-    // Cyber highlight colors (neon equivalents of pastels)
-    for (const neon of Object.values(cyberHighlightColors)) {
-      colors.add(neon)
+    // The colours edges take from cards, in every theme
+    for (const family of Object.values(PALETTE_HIGHLIGHTS)) {
+      for (const c of family) colors.add(c)
     }
     // Highlight and selected colors
     colors.add(highlightColor.value)
@@ -337,26 +345,27 @@ export function useEdgeStyling(ctx: UseEdgeStylingContext): UseEdgeStylingReturn
   }
 
   /**
-   * Get edge highlight color, mapping to cyber neon if needed.
-   * Avoids using light colors in light mode (would be invisible)
+   * The colour of an edge drawn in a card's colour
+   * (PRODUCT_DESIGN.md > Colouring edges by source card).
+   *
+   * A palette colour maps to its hue at full strength for the theme. It was
+   * parsed as hex, which an rgba tint is not, so light-theme edges took the
+   * 28 % tint; the cyber theme looked up pastel values no palette writes.
    */
   function getEdgeHighlightColor(nodeColor: string | null): string {
     if (!nodeColor) return highlightColor.value
-    if (currentTheme.value === 'cyber' && cyberHighlightColors[nodeColor]) {
-      return cyberHighlightColors[nodeColor]
-    }
-    // For non-cyber themes, check if the node color is too light for visibility
-    // Skip white and very light colors in light mode
-    if (currentTheme.value !== 'dark' && currentTheme.value !== 'pitch-black') {
-      const hex = nodeColor.replace('#', '')
-      const r = parseInt(hex.substr(0, 2), 16)
-      const g = parseInt(hex.substr(2, 2), 16)
-      const b = parseInt(hex.substr(4, 2), 16)
-      const brightness = (r * 299 + g * 587 + b * 114) / 1000
-      // If color is too bright (>200), use the default highlight color instead
-      if (brightness > 200) {
-        return highlightColor.value
-      }
+    const index = paletteIndex(nodeColor)
+    if (index !== null) return PALETTE_HIGHLIGHTS[highlightFamily(currentTheme.value)][index]
+
+    // A custom colour from the picker is drawn as given, unless it cannot be
+    // read or would vanish on a light canvas
+    const hex = /^#([0-9a-f]{6})$/i.exec(nodeColor)?.[1]
+    if (!hex) return highlightColor.value
+    if (highlightFamily(currentTheme.value) === 'light') {
+      const r = parseInt(hex.slice(0, 2), 16)
+      const g = parseInt(hex.slice(2, 4), 16)
+      const b = parseInt(hex.slice(4, 6), 16)
+      if ((r * 299 + g * 587 + b * 114) / 1000 > 200) return highlightColor.value
     }
     return nodeColor
   }

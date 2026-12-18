@@ -62,6 +62,14 @@ All notable changes to Nodus are documented in this file.
 - After Stop, a new agent run starts at once; it waited behind the stopped request until that answered or timed out
 - Cards the agent creates in batches go to free spots; create_nodes_batch, generate_sequence and research_topic laid them over existing cards
 - The knowledge-base build runs all its phases and passes its findings to the agent in any workspace; in a workspace with 50 notes it stopped after one phase, with 30 it withheld its findings, and an incomplete phase dropped what the earlier ones found
+- Entity badges appear on nodes created or loaded after the canvas opened, and storyline actions use the current selection and workspace list; both read copies taken when the canvas was set up
+- Edges drawn in a card's colour are visible in every theme; they took the card's faint background tint, and in the cyber theme its dark background colour
+- A card shows an edit that keeps the text's length, and re-renders when resized or when the font scale changes; it kept showing the old rendering
+- Cards coming into view during a pan or zoom mount a few per frame again; several staging chains ran at once and mounted them in bursts
+- After printing or exporting, the canvas no longer keeps re-routing a hidden copy of the printed cards on every change
+- Cmd+= and Cmd+- change the text size of the card previews and the printed page too, and no longer shrink text the settings slider set above 1.5
+- The zoom buttons keep the centre of the view in place; the graph slid towards a corner with each click
+- Orthogonal edges on a canvas wider than 4000 px leave and enter cards straight; most started or ended with a short slanted jog
 
 ## [1.8.0] - 2026-12-11
 

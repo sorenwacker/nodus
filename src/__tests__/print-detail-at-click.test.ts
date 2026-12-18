@@ -9,7 +9,11 @@ import { setActivePinia, createPinia } from 'pinia'
 import type { Node, Edge } from '../types'
 import { BUBBLE_STYLE } from '../canvas/utils/bubbleRadius'
 
-const seen: Array<{ collapsed: boolean; zoom: number }> = []
+// What the layer held while the capture ran; it is released once the export ends
+const seen: Array<{ collapsed: boolean; zoom: number; bubbles: ReturnType<typeof printBubblesOf> }> = []
+function printBubblesOf(print: { printLayer: { bubbles: unknown } }) {
+  return print.printLayer.bubbles as { circles: Array<{ id: string; layer: number; rings: unknown[]; stroke: string }>; lines: Array<{ id: string; opacity: number; width: number; color: string }> } | null
+}
 let duringCapture: () => void = () => {}
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(async () => {
@@ -18,7 +22,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   }),
 }))
 
-let detail: () => { collapsed: boolean; zoom: number } = () => ({ collapsed: false, zoom: 0 })
+let detail: () => (typeof seen)[number] = () => ({ collapsed: false, zoom: 0, bubbles: null })
 
 const card = { id: 'a', title: 'A', node_type: 'note', markdown_content: 'Body', canvas_x: 0, canvas_y: 0, width: 200, height: 120, color_theme: null } as Node
 const other = { ...card, id: 'b', title: 'B', canvas_x: 1000, color_theme: '#ff0000' } as Node
@@ -61,7 +65,7 @@ async function setUp(zoomedOut = false, bubbles = false, selectedAtClick: string
       highlightedNodeIds: computed(() => new Set(touching().flatMap(e => [e.source_node_id, e.target_node_id]).filter(id => !selected.value.includes(id)))),
     },
   })
-  detail = () => ({ collapsed: print.printLayer.collapsed, zoom: print.printLayer.zoom })
+  detail = () => ({ collapsed: print.printLayer.collapsed, zoom: print.printLayer.zoom, bubbles: printBubblesOf(print) })
   // The canvas zooms out past the collapse threshold once the action has started
   duringCapture = () => {
     scale.value = 0.2
@@ -102,13 +106,13 @@ describe('the level of detail printed', () => {
   it('is the one seen when Print was chosen', async () => {
     const { printToPdf } = await setUp()
     await printToPdf([])
-    expect(seen).toEqual([{ collapsed: false, zoom: 1 }])
+    expect(seen).toMatchObject([{ collapsed: false, zoom: 1 }])
   })
 
   it('is the one seen when Export was chosen', async () => {
     const { exportDrawing } = await setUp()
     await exportDrawing([], 'png')
-    expect(seen).toEqual([{ collapsed: false, zoom: 1 }])
+    expect(seen).toMatchObject([{ collapsed: false, zoom: 1 }])
   })
 })
 
@@ -122,7 +126,7 @@ describe('bubble mode', () => {
     const print = await setUp(true, true)
     duringCapture = () => {}
     await print.exportDrawing([], 'png')
-    const bubbles = print.printLayer.bubbles!
+    const bubbles = seen[0].bubbles!
     // The 10-unit radius is under 4 screen px at 0.2, so it is raised to 4 / 0.2
     // Outline and line widths are the canvas's at 0.2: 2 / 0.2 and 1.5 / 0.2
     expect(bubbles.circles).toEqual([
@@ -138,7 +142,7 @@ describe('bubble mode', () => {
     const print = await setUp(true, false)
     duringCapture = () => {}
     await print.exportDrawing([], 'png')
-    expect(print.printLayer.bubbles).toBeNull()
+    expect(seen[0].bubbles).toBeNull()
   })
 })
 
@@ -151,7 +155,7 @@ describe('the highlighting printed', () => {
   it('is the bubble highlighting seen when Export was chosen: the selected circle ringed, its edge lit, its neighbour marked', async () => {
     const print = await setUp(true, true, ['a'])
     await print.exportDrawing([], 'png')
-    const { circles, lines } = print.printLayer.bubbles!
+    const { circles, lines } = seen[0].bubbles!
     const a = circles.find(c => c.id === 'a')!
     const b = circles.find(c => c.id === 'b')!
     expect(a).toMatchObject({ stroke: '#3b82f6', layer: 2 })
@@ -173,7 +177,58 @@ describe('the highlighting printed', () => {
     const print = await setUp(true, true)
     duringCapture = () => {}
     await print.exportDrawing([], 'png')
-    expect(print.printLayer.bubbles!.circles.every(c => c.layer === 0 && c.rings.length === 0)).toBe(true)
-    expect(print.printLayer.bubbles!.lines[0].opacity).toBe(BUBBLE_STYLE.edgeOpacity)
+    expect(seen[0].bubbles!.circles.every(c => c.layer === 0 && c.rings.length === 0)).toBe(true)
+    expect(seen[0].bubbles!.lines[0].opacity).toBe(BUBBLE_STYLE.edgeOpacity)
   })
 })
+
+/**
+ * The printed cards are a copy taken when Print or Export is chosen, and an
+ * export releases it (PRODUCT_DESIGN.md > Printing the canvas).
+ *
+ * The layer read the live store and was never released, so after the first
+ * print it kept every printed card in the DOM and re-routed their edges on
+ * every change to the canvas for the rest of the session.
+ */
+describe('the cards held for printing', () => {
+  beforeEach(() => {
+    seen.length = 0
+    setActivePinia(createPinia())
+  })
+
+  it('are released once an export ends', async () => {
+    const print = await setUp(false, true)
+    duringCapture = () => {}
+    await print.exportDrawing([], 'png')
+
+    expect(seen[0].bubbles).not.toBeNull()
+    expect(print.printLayer.nodes).toEqual([])
+    expect(print.printLayer.renderedContent).toEqual({})
+  })
+
+  it('do not follow the canvas after Print', async () => {
+    const { reactive } = await import('vue')
+    const { useCanvasPrint } = await import('../canvas/composables/util/useCanvasPrint')
+    const live = reactive({ filteredNodes: [card], filteredEdges: [] as Edge[], nodeLayoutVersion: 0, getNode: () => card })
+    const print = useCanvasPrint({
+      drawnStore: live,
+      globalEdgeStyle: ref('orthogonal'), edgeStyleMap: ref({}), getNodeHeight: () => 120,
+      highlightColor: computed(() => '#0ff'), selectedColor: computed(() => '#000'),
+      getEdgeColor: () => '#000', getEdgeHighlightColor: () => '#000', currentTheme: ref('light'),
+      renderCard: c => c ?? '', renderTypstMath: async () => {}, renderMermaidDiagrams: async () => {},
+      reportFailure: e => { throw new Error(e) }, reportExportFailure: e => { throw new Error(e) },
+      isSemanticZoomCollapsed: computed(() => false), isLODMode: computed(() => false), getLODRadius: () => 10,
+      fontScale: computed(() => 1), scale: ref(1), edgeLabelZoomThreshold: computed(() => 0.5),
+      highlight: { selectedNodeIds: computed(() => []), hoveredNodeId: ref(null), selectedEdge: ref(null), highlightedEdgeIds: computed(() => new Set<string>()), highlightedNodeIds: computed(() => new Set<string>()) },
+    })
+    await print.printToPdf([])
+    expect(print.printLayer.nodes.map(n => n.canvas_x)).toEqual([0])
+
+    // The user keeps working: the card moves
+    live.filteredNodes = [{ ...card, canvas_x: 500 }]
+    live.nodeLayoutVersion++
+
+    expect(print.printLayer.nodes.map(n => n.canvas_x)).toEqual([0])
+  })
+})
+

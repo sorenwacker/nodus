@@ -30,13 +30,15 @@ export const MAZE_CELL = 12
 export const MAZE_MAX_EDGES = 400
 
 /**
- * The lane pitch ports must sit on for a style and graph size, or undefined
- * when the style is not routed on the lane grid. The canvas and the router
- * both place ports through this, so the drawn line starts where the hit
- * area does.
+ * The lane pitch ports must sit on for a style and graph, or undefined when
+ * the style is not routed on the lane grid. The canvas and the router both
+ * place ports through this, so the drawn line starts where the hit area
+ * does. It is the grid's own cell size: a wide canvas is routed on coarser
+ * lanes, and a port on the 12 px pitch between two of them was joined to the
+ * first lane by a slanted jog (PRODUCT_DESIGN.md > Edge Routing (PCB-Style)).
  */
-export function portLanePitch(style: EdgeStyle, edgeCount: number): number | undefined {
-  return (style === 'orthogonal' || style === 'diagonal') && edgeCount <= MAZE_MAX_EDGES ? MAZE_CELL : undefined
+export function portLanePitch(style: EdgeStyle, edgeCount: number, nodes: NodeRect[]): number | undefined {
+  return (style === 'orthogonal' || style === 'diagonal') && edgeCount <= MAZE_MAX_EDGES ? mazeCellSize(nodes) : undefined
 }
 
 /**
@@ -88,6 +90,35 @@ const MAX_CELLS = 400_000
 
 /** Cells of free space kept around the graph so traces can go round the outside. */
 const PADDING_CELLS = 6
+
+/** The bounding box of the cards, or a unit box when there are none */
+function cardBounds(nodes: NodeRect[]) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  for (const n of nodes) {
+    const w = n.width || 200, h = n.height || 120
+    if (n.canvas_x < minX) minX = n.canvas_x
+    if (n.canvas_y < minY) minY = n.canvas_y
+    if (n.canvas_x + w > maxX) maxX = n.canvas_x + w
+    if (n.canvas_y + h > maxY) maxY = n.canvas_y + h
+  }
+  if (!isFinite(minX)) { minX = minY = 0; maxX = maxY = 1 }
+  return { minX, minY, maxX, maxY }
+}
+
+/**
+ * The lane pitch the router uses for these cards: coarsened with the canvas
+ * extent, and further until the grid fits the cell budget.
+ */
+function mazeCellSize(nodes: NodeRect[]): number {
+  const { minX, minY, maxX, maxY } = cardBounds(nodes)
+  let cell = pitchForExtent(Math.max(maxX - minX, maxY - minY))
+  for (;;) {
+    const cols = Math.ceil((maxX - minX) / cell) + 2 * PADDING_CELLS
+    const rows = Math.ceil((maxY - minY) / cell) + 2 * PADDING_CELLS
+    if (cols * rows <= MAX_CELLS) return cell
+    cell *= 2
+  }
+}
 
 /** Keep-out around a card, in px: a lane centre closer than this to a card is blocked. */
 export const NODE_MARGIN = MAZE_CELL / 2
@@ -211,24 +242,8 @@ export class MazeRouter {
   constructor(nodes: NodeRect[], options: MazeOptions) {
     this.diagonal = options.diagonal
 
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-    for (const n of nodes) {
-      const w = n.width || 200, h = n.height || 120
-      if (n.canvas_x < minX) minX = n.canvas_x
-      if (n.canvas_y < minY) minY = n.canvas_y
-      if (n.canvas_x + w > maxX) maxX = n.canvas_x + w
-      if (n.canvas_y + h > maxY) maxY = n.canvas_y + h
-    }
-    if (!isFinite(minX)) { minX = minY = 0; maxX = maxY = 1 }
-
-    // Coarsen the lane pitch with the canvas extent, and further until the grid fits the cell budget
-    let cell = pitchForExtent(Math.max(maxX - minX, maxY - minY))
-    for (;;) {
-      const cols = Math.ceil((maxX - minX) / cell) + 2 * PADDING_CELLS
-      const rows = Math.ceil((maxY - minY) / cell) + 2 * PADDING_CELLS
-      if (cols * rows <= MAX_CELLS) break
-      cell *= 2
-    }
+    const { minX, minY, maxX, maxY } = cardBounds(nodes)
+    const cell = mazeCellSize(nodes)
     this.cell = cell
     this.ox = Math.floor(minX / cell) * cell - PADDING_CELLS * cell
     this.oy = Math.floor(minY / cell) * cell - PADDING_CELLS * cell
@@ -317,7 +332,7 @@ export class MazeRouter {
 
   /**
    * Route one edge. Ports are used as given; callers place them with
-   * getPortPoint(..., MAZE_CELL) so they sit on lane centres. Returns null
+   * getPortPoint(..., portLanePitch(...)) so they sit on lane centres. Returns null
    * when the target cannot be reached.
    */
   route(req: MazeEdgeRequest): MazeRoute | MazeFailure {

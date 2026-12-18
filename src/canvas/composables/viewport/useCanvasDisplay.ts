@@ -4,9 +4,8 @@
  * Handles image thumbnails and font scale display settings
  */
 
-import { ref, computed, type Ref, type ComputedRef } from 'vue'
+import { computed, type Ref, type ComputedRef } from 'vue'
 import { storeToRefs } from 'pinia'
-import { uiStorage } from '../../../lib/storage'
 import { useDisplayStore } from '../../../stores/display'
 import type { Node } from '../../../types'
 
@@ -20,15 +19,7 @@ export interface UseCanvasDisplayReturn {
   // Image thumbnails
   nodeFirstImage: ComputedRef<Record<string, string | null>>
   showImageThumbnail: ComputedRef<boolean>
-
-  // Font scale
-  fontScale: Ref<number>
-  increaseFontScale: () => void
-  decreaseFontScale: () => void
 }
-
-const MIN_FONT_SCALE = 0.7
-const MAX_FONT_SCALE = 1.5
 
 export function useCanvasDisplay(ctx: UseCanvasDisplayContext): UseCanvasDisplayReturn {
   const { scale, filteredNodes } = ctx
@@ -58,29 +49,9 @@ export function useCanvasDisplay(ctx: UseCanvasDisplayContext): UseCanvasDisplay
   // Uses the same threshold as semantic zoom collapse for consistent transitions
   const showImageThumbnail = computed(() => scale.value < semanticZoomThreshold.value)
 
-  // Font scale state
-  const fontScale = ref(uiStorage.getFontScale())
-
-  function increaseFontScale() {
-    fontScale.value = Math.min(MAX_FONT_SCALE, fontScale.value + 0.1)
-    uiStorage.setFontScale(fontScale.value)
-    document.documentElement.style.setProperty('--font-scale', String(fontScale.value))
-  }
-
-  function decreaseFontScale() {
-    fontScale.value = Math.max(MIN_FONT_SCALE, fontScale.value - 0.1)
-    uiStorage.setFontScale(fontScale.value)
-    document.documentElement.style.setProperty('--font-scale', String(fontScale.value))
-  }
-
   return {
     // Image thumbnails
     nodeFirstImage,
     showImageThumbnail,
-
-    // Font scale
-    fontScale,
-    increaseFontScale,
-    decreaseFontScale,
   }
 }

@@ -4,7 +4,7 @@
  * Computes graph size thresholds, LOD mode, and node degree for visualization optimization
  */
 
-import { computed, ref, watch, type Ref, type ComputedRef } from 'vue'
+import { computed, ref, watch, getCurrentScope, onScopeDispose, type Ref, type ComputedRef } from 'vue'
 import { storeToRefs } from 'pinia'
 import type { Node, Edge } from '../../../types'
 import { useDisplayStore } from '../../../stores/display'
@@ -239,7 +239,14 @@ export function useGraphMetrics(ctx: UseGraphMetricsContext): UseGraphMetricsRet
   const mountedCardIds = ref(new Set<string>())
   let stagingFrame: number | null = null
 
+  /**
+   * One chain of frames at a time. Entered from the watcher while a frame is
+   * pending, the pending frame is cancelled: the watcher fires on most frames
+   * of a gesture, and each call started a chain of its own, so several ran at
+   * once and each admitted a frame's budget.
+   */
   function advanceStaging() {
+    if (stagingFrame !== null) cancelAnimationFrame(stagingFrame)
     stagingFrame = null
     const editing = getEditingNodeId?.() ?? null
     const wanted = new Set(
@@ -249,9 +256,17 @@ export function useGraphMetrics(ctx: UseGraphMetricsContext): UseGraphMetricsRet
     )
     const budget = gestureActive?.value ? MOUNT_BUDGET_PER_FRAME : 0
     mountedCardIds.value = stageAdditions(mountedCardIds.value, wanted, budget)
-    if (stagingIncomplete(mountedCardIds.value, wanted) && stagingFrame === null) {
+    if (stagingIncomplete(mountedCardIds.value, wanted)) {
       stagingFrame = requestAnimationFrame(advanceStaging)
     }
+  }
+
+  // A pending frame must not outlive the canvas
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      if (stagingFrame !== null) cancelAnimationFrame(stagingFrame)
+      stagingFrame = null
+    })
   }
 
   watch(

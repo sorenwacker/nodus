@@ -126,6 +126,7 @@ export function useContentRenderer(options: UseContentRendererOptions) {
   function updateRenderedContent() {
     if (markdownRenderTimer) clearTimeout(markdownRenderTimer)
     markdownRenderTimer = setTimeout(() => {
+      const fontScale = getFontScale?.() ?? 1
       const result = { ...nodeRenderedContent.value }
       let changed = false
 
@@ -135,9 +136,10 @@ export function useContentRenderer(options: UseContentRendererOptions) {
       const existingIds = new Set(getFilteredNodes().map(n => n.id))
 
       for (const node of renderableNodes()) {
-        // The size is part of the key: the cap is derived from it, so a resized
-        // card must render again to fill the space it just gained
-        const contentKey = `${node.width ?? ''}x${node.height ?? ''}:${node.markdown_content || ''}`
+        // The size and the font scale are part of the key: the cap is derived
+        // from them, so a resized card must render again to fill the space it
+        // just gained
+        const contentKey = `${node.width ?? ''}x${node.height ?? ''}@${fontScale}:${node.markdown_content || ''}`
         const prevHash = nodeContentHashes.get(node.id)
 
         // Only re-render if content actually changed
@@ -202,11 +204,14 @@ export function useContentRenderer(options: UseContentRendererOptions) {
    * Setup watchers for node changes
    */
   function setupWatchers() {
-    // Watch for node changes with shallow comparison
+    // Everything a card's rendering depends on: its text, its size and the
+    // font scale. A sum of text lengths missed an edit that kept the length,
+    // a resize and a font-scale change. The per-card key in
+    // updateRenderedContent decides which cards actually render again. The
+    // fields are read, not joined: reading them is what the watcher tracks,
+    // and copying every card's text into a key would cost its length
     watch(
-      () =>
-        renderableNodes().length +
-        renderableNodes().reduce((sum, n) => sum + (n.markdown_content?.length || 0), 0),
+      () => [getFontScale?.() ?? 1, ...renderableNodes().flatMap(n => [n.id, n.width, n.height, n.markdown_content])],
       updateRenderedContent,
       { immediate: true }
     )

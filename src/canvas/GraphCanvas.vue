@@ -176,7 +176,7 @@ onMounted(() => {
   setupContentWatchers()
 
   // Initialize font scale CSS variable
-  document.documentElement.style.setProperty('--font-scale', String(fontScale.value))
+  displayStore.setFontScale(displayStore.fontScale)
 
   // Track viewport size for node culling
   const updateViewportSize = () => {
@@ -644,13 +644,7 @@ const canvasDisplay = useCanvasDisplay({
   filteredNodes: computed(() => drawnStore.filteredNodes),
   isLargeGraph,
 })
-const {
-  nodeFirstImage,
-  showImageThumbnail,
-  fontScale,
-  increaseFontScale,
-  decreaseFontScale,
-} = canvasDisplay
+const { nodeFirstImage, showImageThumbnail } = canvasDisplay
 
 // Node border width - scale inversely to maintain constant visual width (2px on screen)
 const { styleScale, nodeBorderWidth } = useStyleScale({ scale, gestureActive }) // held during a gesture, stepped: a zoom frame restyles no card and no edge
@@ -824,15 +818,7 @@ const { showLinkPicker, linkPickerSourceNodeId, openLinkPicker, closeLinkPicker,
 
 // Entity operations composable
 const entityOperations = useCanvasEntityLinking({
-  store: {
-    filteredNodes: store.filteredNodes,
-    selectedNodeIds: store.selectedNodeIds,
-    getLinkedEntities: store.getLinkedEntities,
-    selectNode: store.selectNode,
-    createEntityNode: store.createEntityNode,
-    linkToEntity: store.linkToEntity,
-    getNode: store.getNode,
-  },
+  store,
   contextMenu: {
     affectedNodeIds: contextMenu.affectedNodeIds,
     close: () => contextMenu.close(),
@@ -1583,14 +1569,7 @@ const {
 
 // Storylines composable for storyline and workspace operations
 const storylines = useStorylines({
-  store: {
-    selectedNodeIds: store.selectedNodeIds,
-    getNode: store.getNode,
-    addNodeToStoryline: store.addNodeToStoryline,
-    createStoryline: store.createStoryline,
-    moveNodesToWorkspace: store.moveNodesToWorkspace,
-    workspaces: store.workspaces,
-  },
+  store,
   contextMenuNodeId,
   getAffectedNodeIds: () => contextMenu.affectedNodeIds.value,
   closeContextMenu,
@@ -1633,9 +1612,8 @@ useCanvasKeyboardShortcuts({
   fitToContent,
   toggleNeighborhoodMode: neighborhood.toggle,
   togglePhysics: () => void physics.toggle(),
-  fontScale,
-  increaseFontScale,
-  decreaseFontScale,
+  // The display store owns the font scale (PRODUCT_DESIGN.md > Font scale)
+  fontScale: displayStore,
   refreshFromFiles,
   exportGraphAsYaml,
   showHelp: () => {

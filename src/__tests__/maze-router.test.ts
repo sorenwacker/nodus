@@ -190,7 +190,7 @@ describe('maze router', () => {
   })
 
   it('puts ports on lane centres so the canvas and the router agree on them', () => {
-    const pitch = portLanePitch('orthogonal', g.edges.length)
+    const pitch = portLanePitch('orthogonal', g.edges.length, g.nodes)
     expect(pitch).toBe(MAZE_CELL)
     const routed = route(g, 'orthogonal')
     for (const e of g.edges) {
@@ -199,6 +199,29 @@ describe('maze router', () => {
       const along = debugInfo!.srcSide === 'left' || debugInfo!.srcSide === 'right' ? first.y : first.x
       expect(((along / pitch!) - 0.5) % 1).toBeCloseTo(0, 6)
     }
+  })
+
+  it('puts ports on the coarser lanes of a wide canvas, so no route starts or ends with a slanted jog', () => {
+    // Beyond 4000 px the router coarsens its grid to 24 px lanes. Ports placed
+    // on the 12 px pitch fall between those lanes half the time - a card's
+    // middle at y 60 snaps to 66 - and the step from the port to the first
+    // lane centre was drawn as a short diagonal on an orthogonal edge
+    const nodes: NodeRect[] = [
+      { id: 'a', canvas_x: 0, canvas_y: 0, width: 200, height: 120 },
+      { id: 'b', canvas_x: 600, canvas_y: 0, width: 200, height: 120 },
+      { id: 'far', canvas_x: 8800, canvas_y: 0, width: 200, height: 120 },
+    ]
+    const wide = {
+      nodes,
+      edges: [{ id: 'ab', source_node_id: 'a', target_node_id: 'b' }] as EdgeDef[],
+      map: new Map(nodes.map(n => [n.id!, n])),
+    }
+    const pitch = portLanePitch('orthogonal', wide.edges.length, nodes)
+    expect(pitch).toBe(MAZE_CELL * 2)
+
+    const { path } = route(wide, 'orthogonal').get('ab')!
+    expect(validateOrthogonalPath(path), JSON.stringify(path)).toBe(true)
+    expect(((path[0].y / pitch!) - 0.5) % 1).toBeCloseTo(0, 6)
   })
 
   it('is deterministic', () => {

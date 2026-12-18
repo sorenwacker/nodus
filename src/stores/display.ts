@@ -6,6 +6,11 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { displayStorage, uiStorage } from '../lib/storage'
 
+/** The range of the font scale, the settings slider's (PRODUCT_DESIGN.md > Font scale) */
+export const FONT_SCALE_MIN = 0.5
+export const FONT_SCALE_MAX = 2
+const FONT_SCALE_STEP = 0.1
+
 export const useDisplayStore = defineStore('display', () => {
   // Reactive refs for all display settings
   const lodThreshold = ref(displayStorage.getLodThreshold())
@@ -41,6 +46,31 @@ export const useDisplayStore = defineStore('display', () => {
     livePreviewEnabled.value = uiStorage.getLivePreviewEnabled()
     hoverTooltipEnabled.value = uiStorage.getHoverTooltipEnabled()
     agentPanelCollapsed.value = uiStorage.getAgentPanelCollapsed()
+  }
+
+  /**
+   * The only writer of the font scale: the canvas keys, the settings slider
+   * and the reset all come here, so the card previews and the printed page,
+   * which read this store, follow every change. Rounded to a tenth so repeated
+   * steps do not drift (1.2000000000000002).
+   */
+  function setFontScale(value: number) {
+    const scale = Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, Math.round(value * 10) / 10))
+    fontScale.value = scale
+    uiStorage.setFontScale(scale)
+    document.documentElement.style.setProperty('--font-scale', String(scale))
+  }
+
+  function increaseFontScale() {
+    setFontScale(fontScale.value + FONT_SCALE_STEP)
+  }
+
+  function decreaseFontScale() {
+    setFontScale(fontScale.value - FONT_SCALE_STEP)
+  }
+
+  function resetFontScale() {
+    setFontScale(1)
   }
 
   /** Reveal the panel (used by the left-edge push) */
@@ -98,6 +128,10 @@ export const useDisplayStore = defineStore('display', () => {
     hoverTooltipEnabled,
     agentPanelCollapsed,
     // Actions
+    setFontScale,
+    increaseFontScale,
+    decreaseFontScale,
+    resetFontScale,
     toggleAgentPanel,
     showAgentPanel,
     readingNodeId,

@@ -458,6 +458,8 @@ export function useEdgeRouting(ctx: UseEdgeRoutingContext): UseEdgeRoutingReturn
       return midAx - midBx
     })
 
+    // The router's lane pitch, for the same cards it routes around
+    const lanePitch = portLanePitch(effectiveStyle, edgeDefs.length, nodeRects)
     const result = sortedEdges
       .map(edge => {
         const source = nodeMap.get(edge.source_node_id)
@@ -485,7 +487,6 @@ export function useEdgeRouting(ctx: UseEdgeRoutingContext): UseEdgeRoutingReturn
         const targetSide = targetRect ? getSide(targetRect, sourceCx, sourceCy) : 'left'
 
         // Ports on the lane grid for the PCB styles, as the router places them
-        const lanePitch = portLanePitch(effectiveStyle, edgeDefs.length)
         const startPort = sourceRect
           ? getPortPoint(sourceRect, sourceSide, srcOffset, lanePitch)
           : { x: sourceCx, y: sourceCy }

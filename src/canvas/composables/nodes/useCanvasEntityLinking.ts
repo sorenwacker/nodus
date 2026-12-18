@@ -3,8 +3,8 @@ import { ENTITY_NODE_TYPES, type Node, type EntityNodeType } from '../../../type
 
 export interface UseEntityOperationsOptions {
   store: {
-    filteredNodes: Node[]
-    selectedNodeIds: string[]
+    /** Read when needed, never copied: the store replaces this array, so a copy freezes (PRODUCT_DESIGN.md > Reads that stay live) */
+    readonly filteredNodes: Node[]
     getLinkedEntities: (nodeId: string) => Node[]
     selectNode: (id: string) => void
     createEntityNode: (type: EntityNodeType, title: string) => Promise<Node>
