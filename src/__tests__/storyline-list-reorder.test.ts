@@ -72,4 +72,29 @@ describe('reordering one storyline list while another is on screen', () => {
     expect(reorders.first).toEqual([])
     expect(reorders.second).toEqual([])
   })
+
+  it('moves an item to the end when it is dropped on the slot after the last row', () => {
+    const { reorders, second } = mountTwoLists()
+
+    drag(second.findAll('.node-item')[0].element, second.find('.insert-zone-end').element)
+
+    expect(reorders.second).toEqual([['b2', 'b3', 'b4', 'b1']])
+  })
+
+  it('records nothing when the last item is dropped after itself', () => {
+    const { reorders, second } = mountTwoLists()
+
+    drag(second.findAll('.node-item')[3].element, second.find('.insert-zone-end').element)
+
+    expect(reorders.second).toEqual([])
+  })
+
+  it('records nothing when an item is dropped above the row below it, where it already is', () => {
+    const { reorders, second } = mountTwoLists()
+    const items = second.findAll('.node-item').map(w => w.element)
+
+    drag(items[0], items[1])
+
+    expect(reorders.second).toEqual([])
+  })
 })

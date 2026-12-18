@@ -140,6 +140,7 @@ const {
 } = usePointerReorder({
   itemSelector: '.node-item',
   containerSelector: '.node-list',
+  endSelector: '.insert-zone-end',
   onReorder: reorderNodes,
 })
 
@@ -148,59 +149,6 @@ function reorderNodes(fromIndex: number, toIndex: number) {
   emit('reorder', moveItem(props.nodes, fromIndex, toIndex).map(n => n.id))
 }
 
-// Handle drag over insert zones between nodes
-function onDragOverInsertZone(e: DragEvent, index: number) {
-  if (draggingNodeIndex.value === null) return
-  // Don't show drop indicator if dragging to same position or adjacent
-  if (draggingNodeIndex.value === index || draggingNodeIndex.value === index - 1) return
-  e.preventDefault()
-  dragOverIndex.value = index
-}
-
-// Handle drop on insert zones between nodes
-function onDropInsertZone(e: DragEvent, targetIndex: number) {
-  e.preventDefault()
-  dragOverIndex.value = null
-
-  if (draggingNodeIndex.value === null) return
-  const fromIndex = draggingNodeIndex.value
-  // No-op if dropping at same position or right after current position
-  if (fromIndex === targetIndex || fromIndex === targetIndex - 1) {
-    draggingNodeIndex.value = null
-    return
-  }
-
-  reorderNodes(fromIndex, targetIndex)
-  draggingNodeIndex.value = null
-}
-
-// Handle drag over the end drop zone
-function onDragOverEnd(e: DragEvent) {
-  if (draggingNodeIndex.value === null) return
-  e.preventDefault()
-  dragOverIndex.value = props.nodes.length
-}
-
-// Handle drop on the end drop zone
-function onDropEnd(e: DragEvent) {
-  e.preventDefault()
-  dragOverIndex.value = null
-
-  if (draggingNodeIndex.value === null) return
-  // Already at the end
-  if (draggingNodeIndex.value === props.nodes.length - 1) {
-    draggingNodeIndex.value = null
-    return
-  }
-
-  reorderNodes(draggingNodeIndex.value, props.nodes.length)
-  draggingNodeIndex.value = null
-}
-
-// Handle drag leave on drop zones
-function onDragLeave() {
-  dragOverIndex.value = null
-}
 </script>
 
 <template>
@@ -227,20 +175,17 @@ function onDragLeave() {
 
     <template v-else>
       <template v-for="(node, index) in nodes" :key="node.id">
-        <!-- Insert zone before each node - also accepts drops for reordering -->
+        <!-- Insert zone before each node -->
         <div
           v-if="!readonly"
           class="insert-zone"
           :class="{
             active: hoveringInsertIndex === index || showingInsertPicker === index,
-            'drag-over': dragOverIndex === index && draggingNodeIndex !== index && draggingNodeIndex !== index - 1,
+            'drag-over': dragOverIndex === index,
             'external-drop-target': externalDropIndex === index
           }"
           @mouseenter="hoveringInsertIndex = index"
           @mouseleave="hoveringInsertIndex = null"
-          @dragover="onDragOverInsertZone($event, index)"
-          @dragleave="onDragLeave"
-          @drop="onDropInsertZone($event, index)"
         >
           <button class="insert-btn" :data-tooltip="t('storyline.insertNode')" @click="toggleInsertPicker(index)">
             <Icon name="plus" :size="compact ? 10 : 12" />
@@ -306,7 +251,7 @@ function onDragLeave() {
         </div>
       </template>
 
-      <!-- Insert zone at the end - also accepts drops for reordering -->
+      <!-- Insert zone at the end - also the drop target that moves an item last -->
       <div
         v-if="!readonly"
         class="insert-zone insert-zone-end"
@@ -317,9 +262,6 @@ function onDragLeave() {
         }"
         @mouseenter="hoveringInsertIndex = nodes.length"
         @mouseleave="hoveringInsertIndex = null"
-        @dragover="onDragOverEnd"
-        @dragleave="onDragLeave"
-        @drop="onDropEnd"
       >
         <button class="insert-btn" :data-tooltip="t('storyline.addNode')" @click="toggleInsertPicker(nodes.length)">
           <Icon name="plus" :size="compact ? 10 : 12" />

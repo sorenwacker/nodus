@@ -286,6 +286,7 @@ Each edge is active only at a handle in the middle of that edge, marked on scree
 In the overview:
 
 - Clicking a storyline row opens it in reader mode; the chevron on the row expands its ordered nodes inline instead
+- Drag an item onto a row to place it above that row, or onto the slot after the last row to place it last
 - Drag a storyline row to reorder storylines — the same drag used for reordering nodes within a storyline; the order persists and the timelines lanes follow it
 - Several storylines can have their item lists expanded at once; a drag reorders only the list it started in
 - The overview shortens above an open timelines sheet instead of overlapping it

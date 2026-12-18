@@ -1739,6 +1739,8 @@ A reorder names the nodes the user sees, which leaves out a member in the trash:
 
 A drag stays within the list it started in. Several storyline lists can be on screen at once: expanded sections of the overview, and the reader's table of contents. Each numbers its items from zero, so the drop position is counted among the items of the list being dragged in, and a row of another list is not a drop target. Counting the items of every list on screen moved the item by the length of the lists above it and saved that order.
 
+Dropping on a row inserts the dragged item above that row, which the drop line above the row shows. The slot after the last row is a drop target too, and moves the item to the end: with rows as the only targets, no drag could make an item last. A drop that leaves the order as it was - above the item itself or above the row below it - shows no drop line and saves nothing.
+
 ### Recording an undo step
 
 An undo step is recorded when something changes, not when a gesture might begin. A press on a node or a resize handle that never moves has changed nothing, and an entry for it means the next undo does nothing visible while the step the user wanted stays buried.

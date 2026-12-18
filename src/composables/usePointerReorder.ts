@@ -18,9 +18,15 @@ export interface PointerReorderOptions {
   onReorder: (fromIndex: number, toIndex: number) => void
   /** Elements that must not start a drag (default: buttons and inputs) */
   ignoreSelector?: string
+  /** The slot after the last item: dropping there moves the item to the end */
+  endSelector?: string
 }
 
-/** Move a list element from one index to another, returning a new array */
+/**
+ * Move a list element from one index to another, returning a new array.
+ * The target is the index the element is inserted before; the list length
+ * means the end.
+ */
 export function moveItem<T>(list: readonly T[], fromIndex: number, toIndex: number): T[] {
   const copy = [...list]
   const [removed] = copy.splice(fromIndex, 1)
@@ -31,7 +37,7 @@ export function moveItem<T>(list: readonly T[], fromIndex: number, toIndex: numb
 }
 
 export function usePointerReorder(options: PointerReorderOptions) {
-  const { itemSelector, containerSelector, onReorder } = options
+  const { itemSelector, containerSelector, endSelector, onReorder } = options
   const ignoreSelector = options.ignoreSelector ?? 'button, input, textarea'
 
   const draggingIndex = ref<number | null>(null)
@@ -100,13 +106,28 @@ export function usePointerReorder(options: PointerReorderOptions) {
     if (!isDragging) return
 
     const under = document.elementsFromPoint(e.clientX, e.clientY)
+    const hoverIndex = targetIndex(under)
+    if (hoverIndex !== null) {
+      dragOverIndex.value = changesOrder(draggingIndex.value, hoverIndex) ? hoverIndex : null
+    }
+  }
+
+  /** Inserting an item before itself or before the next item leaves the order as it is */
+  function changesOrder(fromIndex: number, toIndex: number): boolean {
+    return toIndex !== fromIndex && toIndex !== fromIndex + 1
+  }
+
+  /** The index an item would be inserted before, from the elements under the pointer */
+  function targetIndex(under: Element[]): number | null {
+    const listItems = items()
     const item = under.find(el => el.matches(itemSelector))
     if (item) {
-      const hoverIndex = items().indexOf(item)
-      if (hoverIndex !== -1 && hoverIndex !== draggingIndex.value) {
-        dragOverIndex.value = hoverIndex
-      }
+      const index = listItems.indexOf(item)
+      return index === -1 ? null : index
     }
+    const end = endSelector ? under.find(el => el.matches(endSelector)) : undefined
+    if (end && end.closest(containerSelector) === container) return listItems.length
+    return null
   }
 
   function onPointerUp() {
@@ -116,7 +137,7 @@ export function usePointerReorder(options: PointerReorderOptions) {
     endDrag()
 
     if (fromIndex === null) return
-    if (wasDragging && toIndex !== null && toIndex !== fromIndex) {
+    if (wasDragging && toIndex !== null && changesOrder(fromIndex, toIndex)) {
       onReorder(fromIndex, toIndex)
     }
   }

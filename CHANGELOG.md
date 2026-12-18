@@ -86,6 +86,7 @@ All notable changes to Nodus are documented in this file.
 - Diagrams in a reader opened while the canvas renders a card without diagrams are rendered; they stayed as source text
 - Snap to grid and Grid size in Settings > Canvas take effect: dragging, resizing and placing cards snap to the chosen size, and the grid button in the canvas controls is the same setting, kept per workspace. Snapping starts off for every workspace
 - Dragging a storyline item while another storyline list was open placed it by the other list's rows, and saved that order
+- A storyline item can be dragged to the end of its list, onto the slot after the last row; no drag could make an item last
 
 ## [1.8.0] - 2026-12-11
 
