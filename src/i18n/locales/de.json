@@ -366,11 +366,6 @@
       "tagCollection": "Zitate mit dem Sammlungsnamen taggen",
       "collectionDetected": "Sammlung: {name}",
       "noCollection": "Keine Sammlung im Export erkannt",
-      "importAttachments": "Angehängte PDFs importieren",
-      "noAttachments": "Keine Anhänge gefunden",
-      "layout": "Anordnung",
-      "layoutGrid": "Raster",
-      "layoutForce": "Kraftbasiert",
       "importButton": "{count} Zitat importieren | {count} Zitate importieren"
     },
     "vaultTitle": "Obsidian-Vault importieren",

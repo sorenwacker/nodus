@@ -32,6 +32,8 @@ Hashtags in node content become node tags:
 - Loading a workspace scans every node's body as well, so content that arrived before tags were extracted, or that another editor wrote into the vault, is tagged like anything else. The pass writes only the nodes whose tags changed, so a workspace already current costs no writes
 - A `#tag` in the text always creates its tag node and the edge to it. Whether those are drawn is a separate, view-only question answered by the tag filter, which never creates or destroys anything
 - Text inside code is not read for tags: a fenced code block (``` or ~~~) and an inline code span hold literal text. Read as tags, the colour codes of a Mermaid diagram (`fill:#f3e5f5`) became tags, tag nodes and edges between every note with a diagram. Loading a workspace withdraws any recorded tag that its note's text holds only inside code, with its edge and the tag node it leaves empty
+- A tag starts a word. A `#` directly after a letter, a digit, `_`, `/`, `#` or `&` is not a tag, nor is one opening a link target (`[text](#anchor)`), and a `[[wikilink]]` holds none. So `[[Page#Section]]`, `https://example.org/a#frag`, an ontology IRI such as `owl#Thing`, `C#` and `##` are not tags; `(#tag)`, `**#tag**` and `"#tag"` are. Loading a workspace withdraws a recorded tag that the text holds only in such a place
+- A synced file's frontmatter `tags` property is read in its three forms: `tags: a, b`, `tags: [a, b]` and a `- a` list on the lines below. An empty `tags:` declares no tag; it used to take the next line, such as `title: Foo`, as one
 - Deleting a `#tag` from the text withdraws it: the tag leaves the node, its edge is deleted, and the tag node goes too once the last note using it lets go
 - Deleting a note withdraws its tags the same way: a tag node that the deleted notes were the last to use is deleted with them. It stayed behind as an unconnected node. This holds whether the note is deleted on the canvas or its file is deleted in a synced vault; the watcher's own delete skipped it. Undoing the deletion brings the note back and reconnects its tags, which draws the tag node again once two notes share the tag
 - Settings > Canvas > Repair Tag Nodes also deletes tag nodes that no note is connected to, left behind by deletions made before this rule
@@ -303,6 +305,10 @@ Timelines live along the bottom of the window: dwelling the pointer at the botto
 Drop an ontology file (`.ttl`, `.rdf`, `.owl`, `.jsonld`) on the canvas to import its classes and, optionally, its individuals as nodes, with their relations as edges.
 
 An ontology published as several files (for example OBOE's `oboe-core`, `oboe-characteristics` and `oboe-standards`) can be imported one file at a time, in any order: a class that refers to a class from another file is linked once both are in the workspace.
+
+A class or property takes its name from `rdfs:label` or `skos:prefLabel` and its description from `rdfs:comment`, `dc:description` or `dcterms:description`, preferring English, wherever in the file those statements stand. A label written before the class's `a owl:Class` statement used to be lost, and the class was named after the end of its IRI.
+
+A dropped ontology is laid out as a tree of its class hierarchy: each superclass above its subclasses and each class above its individuals, a class with several superclasses one row below the deepest of them. Property links do not place a node. An ontology of more than 500 classes and individuals is laid out as a grid instead. The tree used to be upside down, with the broadest class at the bottom.
 
 To add the links missing from an ontology imported before this worked:
 

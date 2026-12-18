@@ -10,38 +10,105 @@ const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/
 /** An inline code span: equal runs of backticks, not crossing a blank line */
 const INLINE_CODE = /(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?[^`]\1(?!`)/g
 
+/** A run of text: a fenced code block, an inline code span, or neither */
+export interface TextSegment {
+  code: 'block' | 'span' | false
+  text: string
+}
+
 /**
- * The text with its code removed: fenced blocks and inline code spans hold
- * literal text, where a `#word` is not a tag
- * (PRODUCT_DESIGN.md > Tags are not read from code).
+ * The text cut into code and the rest, in order; joined, the segments give the
+ * text back. Code is a fenced block, which opens on a line starting with three
+ * or more backticks or tildes and closes on a line of the same character at
+ * least as long (unclosed, it runs to the end), and an inline code span, equal
+ * runs of backticks not crossing a blank line. Tags and rendered math and
+ * wikilinks are read from the rest only, so all agree on what code is
+ * (PRODUCT_DESIGN.md > Tags are not read from code, Code is literal).
  */
-function withoutCode(content: string): string {
-  const kept: string[] = []
+export function splitCode(content: string): TextSegment[] {
+  const segments: TextSegment[] = []
+  const push = (code: TextSegment['code'], text: string) => {
+    if (!text) return
+    const last = segments[segments.length - 1]
+    if (last && last.code === false && code === false) last.text += text
+    else segments.push({ code, text })
+  }
+  const pushProse = (text: string) => {
+    let at = 0
+    for (const span of text.matchAll(INLINE_CODE)) {
+      push(false, text.slice(at, span.index))
+      push('span', span[0])
+      at = span.index! + span[0].length
+    }
+    push(false, text.slice(at))
+  }
+
+  const lines = content.split('\n')
+  let prose = ''
+  let block = ''
   let fence: string | null = null
-  for (const line of content.split('\n')) {
+  lines.forEach((line, i) => {
+    const full = i < lines.length - 1 ? `${line}\n` : line
     if (fence) {
+      block += full
       // Closed by a line of the same character, at least as long, and nothing else
       const closing = line.trim()
       if (closing.length >= fence.length && closing === fence[0].repeat(closing.length) && /^ {0,3}\S/.test(line)) {
+        push('block', block)
+        block = ''
         fence = null
       }
-      kept.push('')
-      continue
+      return
     }
     const open = FENCE_OPEN.exec(line)
     if (open) {
+      pushProse(prose)
+      prose = ''
       fence = open[1]
-      kept.push('')
-      continue
+      block = full
+      return
     }
-    kept.push(line)
-  }
-  return kept.join('\n').replace(INLINE_CODE, ' ')
+    prose += full
+  })
+  pushProse(prose)
+  push('block', block)
+  return segments
 }
 
-/** Every `#word` in a text, in order of first appearance, up to a count */
-function scanHashtags(text: string, limit: number): string[] {
-  const hashtagRegex = /#([a-zA-Z0-9][\w-]*)/g
+/**
+ * The text with its code removed: fenced blocks and inline code spans hold
+ * literal text, where a `#word` is not a tag
+ * (PRODUCT_DESIGN.md > Tags are not read from code). A block keeps its line
+ * breaks and a span becomes a space, so no tag forms across removed code.
+ */
+function withoutCode(content: string): string {
+  return splitCode(content)
+    .map(s => (s.code === 'block' ? s.text.replace(/[^\n]/g, '') : s.code === 'span' ? ' ' : s.text))
+    .join('')
+}
+
+/**
+ * A tag: `#` then a word, where the `#` starts a word. It does not follow a
+ * letter, digit, `_`, `/`, `#` or `&` (an IRI, a URL fragment, `C#`, `##`, an
+ * HTML entity) nor open a Markdown link target `](#`. Matched anywhere, those
+ * were read as tags (PRODUCT_DESIGN.md > Tags start a word). Live preview marks
+ * tags by the same rule.
+ */
+export const HASHTAG = /(?<![\p{L}\p{N}_/#&]|\]\()#([a-zA-Z0-9][\w-]*)/gu
+
+/** Wikilinks, whose `#` names a heading, never a tag */
+const WIKILINK_SPAN = /\[\[[^\]\n]*\]\]/g
+
+/**
+ * The rule tags were read by before: `#` then a word, anywhere in the text,
+ * code included. Kept only to find the tags it recorded that the current rule
+ * does not read, which are withdrawn.
+ */
+const EARLIER_HASHTAG = /#([a-zA-Z0-9][\w-]*)/g
+
+/** Every tag `pattern` finds in a text, in order of first appearance, up to a count */
+function scanHashtags(text: string, limit: number, pattern: RegExp = HASHTAG): string[] {
+  const hashtagRegex = new RegExp(pattern.source, pattern.flags)
   const tags = new Set<string>()
   let match
   let count = 0
@@ -62,17 +129,23 @@ function scanHashtags(text: string, limit: number): string[] {
  * Text inside code is not read. Limited to prevent abuse
  */
 export function extractHashtags(content: string): string[] {
-  return scanHashtags(withoutCode(content), MAX_HASHTAG_COUNT)
+  return scanHashtags(readableText(content), MAX_HASHTAG_COUNT)
+}
+
+/** The text tags are read from: without code and without wikilinks */
+function readableText(content: string): string {
+  return withoutCode(content).replace(WIKILINK_SPAN, ' ')
 }
 
 /**
- * The `#word`s a text holds inside code and nowhere else. These were read as
- * tags before code was excluded, so a recorded tag among them is withdrawn
- * (PRODUCT_DESIGN.md > Tags are not read from code).
+ * The tags the earlier rule read from a text and the current rule does not:
+ * those inside code, the heading of a wikilink, the fragment of a URL, a `#`
+ * inside a word. A recorded tag among them is withdrawn
+ * (PRODUCT_DESIGN.md > Tags are not read from code, Tags start a word).
  */
-export function hashtagsOnlyInCode(content: string): string[] {
-  const outside = new Set(scanHashtags(withoutCode(content), Infinity))
-  return scanHashtags(content, Infinity).filter(tag => !outside.has(tag))
+export function hashtagsNoLongerRead(content: string): string[] {
+  const read = new Set(scanHashtags(readableText(content), Infinity))
+  return scanHashtags(content, Infinity, EARLIER_HASHTAG).filter(tag => !read.has(tag))
 }
 
 const TRANSLITERATION: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' }

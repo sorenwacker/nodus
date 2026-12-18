@@ -4,17 +4,18 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
+/**
+ * The choices the import reads. It offered attached PDFs and a force-directed
+ * layout too, which the import ignored (PRODUCT_DESIGN.md > Zotero Integration).
+ */
 export interface ImportOptions {
   tagCollection: boolean
-  importAttachments: boolean
-  layout: 'grid' | 'force'
 }
 
 const props = defineProps<{
   filename: string
   entryCount: number
   collectionName: string | null
-  hasAttachments: boolean
 }>()
 
 const emit = defineEmits<{
@@ -23,16 +24,12 @@ const emit = defineEmits<{
 }>()
 
 const tagCollection = ref(true)
-const importAttachments = ref(false)
-const layout = ref<'grid' | 'force'>('grid')
 
 const canTagCollection = computed(() => !!props.collectionName)
 
 function handleImport() {
   emit('import', {
     tagCollection: canTagCollection.value && tagCollection.value,
-    importAttachments: importAttachments.value,
-    layout: layout.value,
   })
 }
 </script>
@@ -68,34 +65,6 @@ function handleImport() {
               </span>
             </div>
           </label>
-
-          <label class="option-row" :class="{ disabled: !hasAttachments }">
-            <input
-              v-model="importAttachments"
-              type="checkbox"
-              :disabled="!hasAttachments"
-            />
-            <div class="option-text">
-              <span class="option-label">{{ t('import.options.importAttachments') }}</span>
-              <span v-if="!hasAttachments" class="option-hint option-hint-warn">
-                {{ t('import.options.noAttachments') }}
-              </span>
-            </div>
-          </label>
-        </div>
-
-        <div class="layout-section">
-          <span class="section-label">{{ t('import.options.layout') }}</span>
-          <div class="layout-options">
-            <label class="layout-option" :class="{ selected: layout === 'grid' }">
-              <input v-model="layout" type="radio" value="grid" />
-              <span>{{ t('import.options.layoutGrid') }}</span>
-            </label>
-            <label class="layout-option" :class="{ selected: layout === 'force' }">
-              <input v-model="layout" type="radio" value="force" />
-              <span>{{ t('import.options.layoutForce') }}</span>
-            </label>
-          </div>
         </div>
       </div>
 
@@ -230,57 +199,6 @@ function handleImport() {
 .option-hint-warn {
   color: var(--text-muted, #71717a);
   font-style: italic;
-}
-
-.layout-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.section-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted, #71717a);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.layout-options {
-  display: flex;
-  gap: 8px;
-}
-
-.layout-option {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px;
-  background: var(--bg-canvas, #f4f4f5);
-  border: 2px solid transparent;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.layout-option:hover {
-  background: color-mix(in srgb, var(--bg-canvas, #f4f4f5) 80%, var(--primary-color, #3b82f6));
-}
-
-.layout-option.selected {
-  border-color: var(--primary-color, #3b82f6);
-  background: color-mix(in srgb, var(--primary-color, #3b82f6) 10%, transparent);
-}
-
-.layout-option input[type="radio"] {
-  display: none;
-}
-
-.layout-option span {
-  font-size: 14px;
-  color: var(--text-main, #18181b);
 }
 
 .modal-footer {

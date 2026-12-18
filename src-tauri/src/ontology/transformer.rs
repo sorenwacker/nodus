@@ -352,76 +352,71 @@ fn apply_hierarchical_layout(nodes: &mut [Node], edges: &[Edge], start_x: f64, s
 
     let node_ids: HashSet<String> = nodes.iter().map(|n| n.id.clone()).collect();
 
-    // Build adjacency: target -> sources (reverse for finding roots)
+    // The layers follow the class hierarchy. Subclass and type edges point
+    // from the subclass (or individual) to its superclass (or class), so an
+    // edge's target is the parent; read the other way, the broadest class
+    // landed at the bottom. Property edges do not place a node
+    // (features.md > Importing an ontology)
     let mut parents: HashMap<String, Vec<String>> = HashMap::new();
     let mut children: HashMap<String, Vec<String>> = HashMap::new();
-
     for node in nodes.iter() {
         parents.insert(node.id.clone(), Vec::new());
         children.insert(node.id.clone(), Vec::new());
     }
-
     for edge in edges {
-        if node_ids.contains(&edge.source_node_id) && node_ids.contains(&edge.target_node_id) {
+        let is_hierarchy = edge.link_type == "subClassOf" || edge.link_type == "type";
+        if is_hierarchy
+            && edge.source_node_id != edge.target_node_id
+            && node_ids.contains(&edge.source_node_id)
+            && node_ids.contains(&edge.target_node_id)
+        {
             children
-                .get_mut(&edge.source_node_id)
-                .unwrap()
-                .push(edge.target_node_id.clone());
-            parents
                 .get_mut(&edge.target_node_id)
                 .unwrap()
                 .push(edge.source_node_id.clone());
+            parents
+                .get_mut(&edge.source_node_id)
+                .unwrap()
+                .push(edge.target_node_id.clone());
         }
     }
 
-    // Find roots (nodes with no parents)
-    let roots: Vec<String> = nodes
+    // Each node one layer below its deepest parent, so every hierarchy edge
+    // points upward. Breadth-first search kept the first, shallowest depth a
+    // node was reached at, which put a class beside one of its superclasses.
+    // Nodes are taken in topological order; one on a cycle, which a
+    // well-formed hierarchy has none of, stays where its parents left it
+    let mut waiting: HashMap<String, usize> = parents
         .iter()
-        .filter(|n| parents.get(&n.id).is_none_or(|p| p.is_empty()))
+        .map(|(id, p)| (id.clone(), p.len()))
+        .collect();
+    let mut layers: HashMap<String, usize> = nodes.iter().map(|n| (n.id.clone(), 0)).collect();
+    let mut queue: VecDeque<String> = nodes
+        .iter()
+        .filter(|n| waiting[&n.id] == 0)
         .map(|n| n.id.clone())
         .collect();
-
-    // Assign layers using BFS with cycle detection
-    let mut layers: HashMap<String, usize> = HashMap::new();
-    let mut queue: VecDeque<(String, usize)> = VecDeque::new();
-    let mut visited: HashSet<String> = HashSet::new();
-    let max_depth = 100; // Prevent infinite loops
-
-    for root in &roots {
-        queue.push_back((root.clone(), 0));
-    }
-
-    while let Some((id, layer)) = queue.pop_front() {
-        // Skip if already visited or too deep (cycle protection)
-        if visited.contains(&id) || layer > max_depth {
-            continue;
-        }
-        visited.insert(id.clone());
-
-        // Update layer (keep max depth for node)
-        let current_layer = layers.get(&id).copied().unwrap_or(0);
-        if layer > current_layer {
-            layers.insert(id.clone(), layer);
-        }
-
-        for child in children.get(&id).unwrap_or(&Vec::new()) {
-            if !visited.contains(child) {
-                queue.push_back((child.clone(), layer + 1));
+    while let Some(id) = queue.pop_front() {
+        let below = layers[&id] + 1;
+        for child in &children[&id] {
+            let layer = layers.get_mut(child).unwrap();
+            *layer = (*layer).max(below);
+            let count = waiting.get_mut(child).unwrap();
+            *count -= 1;
+            if *count == 0 {
+                queue.push_back(child.clone());
             }
         }
     }
 
-    // Assign disconnected nodes to layer 0
-    for node in nodes.iter() {
-        if !layers.contains_key(&node.id) {
-            layers.insert(node.id.clone(), 0);
-        }
-    }
-
-    // Group nodes by layer
+    // Group nodes by layer, in the order they were given, so the same
+    // ontology always gives the same layout
     let mut layer_groups: HashMap<usize, Vec<String>> = HashMap::new();
-    for (id, layer) in &layers {
-        layer_groups.entry(*layer).or_default().push(id.clone());
+    for node in nodes.iter() {
+        layer_groups
+            .entry(layers[&node.id])
+            .or_default()
+            .push(node.id.clone());
     }
 
     // Sort layers and position nodes
@@ -666,6 +661,58 @@ mod tests {
 
         let edge = &result.edges[0];
         assert_eq!(edge.link_type, "knows");
+    }
+
+    /// The hierarchical layout puts a superclass above its subclasses and a
+    /// class above its individuals, and a class with superclasses at
+    /// different depths below the deepest of them. Subclass and type edges
+    /// point from the subclass to the superclass; read the other way, the
+    /// broadest class landed at the bottom
+    /// (features.md > Importing an ontology).
+    #[test]
+    fn hierarchical_layout_puts_superclasses_above_subclasses() {
+        use std::io::Write;
+        let ttl = r#"
+@prefix ex: <http://example.org/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+ex:Study a owl:Class ; rdfs:label "Study" .
+ex:FieldStudy a owl:Class ; rdfs:label "Field study" ; rdfs:subClassOf ex:Study .
+ex:LongFieldStudy a owl:Class ; rdfs:label "Long field study" ;
+    rdfs:subClassOf ex:FieldStudy , ex:Study .
+ex:trial1 a ex:FieldStudy ; rdfs:label "Trial 1" .
+"#;
+        let mut file = tempfile::NamedTempFile::with_suffix(".ttl").unwrap();
+        file.write_all(ttl.as_bytes()).unwrap();
+        let data = crate::ontology::parse_ontology(file.path()).unwrap();
+        let result = transform_to_nodus(
+            &data,
+            &TransformOptions {
+                create_class_nodes: true,
+                create_individual_nodes: true,
+                layout: OntologyLayout::Hierarchical,
+                ..Default::default()
+            },
+        );
+        let y = |title: &str| {
+            result
+                .nodes
+                .iter()
+                .find(|n| n.title == title)
+                .unwrap()
+                .canvas_y
+        };
+
+        assert!(y("Study") < y("Field study"), "superclass above subclass");
+        assert!(
+            y("Field study") < y("Trial 1"),
+            "class above its individual"
+        );
+        assert!(
+            y("Field study") < y("Long field study"),
+            "below the deepest superclass, not beside it"
+        );
     }
 
     /// Classes, individuals or both become nodes, as the import dialog chooses

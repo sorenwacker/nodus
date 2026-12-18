@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi } from 'vitest'
 import { extractHashtags } from '../lib/contentParser'
-import { planCodeTagWithdrawal, withdrawCodeTags } from '../lib/tagSync'
+import { planStaleTagWithdrawal, withdrawStaleTags } from '../lib/tagSync'
 
 const DIAGRAM = ['about #crops', '', '```mermaid', 'graph TD', '  classDef process fill:#f3e5f5', '```', '', 'and #models'].join(
   '\n'
@@ -41,41 +41,47 @@ function note(id: string, content: string, tags: string[], type = 'note') {
   return { id, node_type: type, markdown_content: content, tags: JSON.stringify(tags) }
 }
 
-describe('planCodeTagWithdrawal', () => {
+describe('planStaleTagWithdrawal', () => {
   it('withdraws a recorded tag the text holds only inside code', () => {
-    const plan = planCodeTagWithdrawal([note('a', DIAGRAM, ['crops', 'f3e5f5', 'models'])])
+    const plan = planStaleTagWithdrawal([note('a', DIAGRAM, ['crops', 'f3e5f5', 'models'])])
     expect(plan).toEqual([{ id: 'a', tags: ['crops', 'models'], removed: ['f3e5f5'] }])
   })
 
   it('keeps a tag the text also holds outside code', () => {
-    expect(planCodeTagWithdrawal([note('a', 'tagged #x and `#x` in code', ['x'])])).toEqual([])
+    expect(planStaleTagWithdrawal([note('a', 'tagged #x and `#x` in code', ['x'])])).toEqual([])
   })
 
   it('keeps a tag the text does not mention at all', () => {
-    expect(planCodeTagWithdrawal([note('a', DIAGRAM, ['crops', 'by-hand'])])).toEqual([])
+    expect(planStaleTagWithdrawal([note('a', DIAGRAM, ['crops', 'by-hand'])])).toEqual([])
   })
 
   it('finds colour codes beyond the fiftieth hash in the text', () => {
     const many = Array.from({ length: 60 }, (_, i) => `#t${i}`).join(' ')
-    const plan = planCodeTagWithdrawal([note('a', `${many}\n\`\`\`\nfill:#abcdef\n\`\`\``, ['abcdef'])])
+    const plan = planStaleTagWithdrawal([note('a', `${many}\n\`\`\`\nfill:#abcdef\n\`\`\``, ['abcdef'])])
     expect(plan[0].removed).toEqual(['abcdef'])
+  })
+
+  it('withdraws a tag recorded from a wikilink heading or a URL fragment', () => {
+    const text = '#kept, see [[Page#Section]] and https://example.org/a#frag'
+    const plan = planStaleTagWithdrawal([note('a', text, ['kept', 'Section', 'frag'])])
+    expect(plan).toEqual([{ id: 'a', tags: ['kept'], removed: ['Section', 'frag'] }])
   })
 
   it('skips tag nodes, empty notes and a malformed tags field', () => {
     const broken = { id: 'b', node_type: 'note', markdown_content: DIAGRAM, tags: '{oops' }
     expect(
-      planCodeTagWithdrawal([note('t', '`#x`', ['x'], 'tag'), { id: 'e', node_type: 'note', markdown_content: null, tags: null }, broken])
+      planStaleTagWithdrawal([note('t', '`#x`', ['x'], 'tag'), { id: 'e', node_type: 'note', markdown_content: null, tags: null }, broken])
     ).toEqual([])
   })
 })
 
-describe('withdrawCodeTags', () => {
+describe('withdrawStaleTags', () => {
   it('writes the remaining tags, then withdraws the edges, and reports the count', async () => {
     const order: string[] = []
     const persist = vi.fn(async (id: string) => void order.push(`tags:${id}`))
     const removeEdges = vi.fn(async (id: string) => void order.push(`edges:${id}`))
 
-    const count = await withdrawCodeTags(
+    const count = await withdrawStaleTags(
       [note('a', DIAGRAM, ['crops', 'f3e5f5']), note('b', 'plain #x', ['x'])],
       persist,
       removeEdges
@@ -89,7 +95,7 @@ describe('withdrawCodeTags', () => {
 
   it('writes nothing for a workspace already current', async () => {
     const persist = vi.fn()
-    expect(await withdrawCodeTags([note('a', DIAGRAM, ['crops'])], persist, vi.fn())).toBe(0)
+    expect(await withdrawStaleTags([note('a', DIAGRAM, ['crops'])], persist, vi.fn())).toBe(0)
     expect(persist).not.toHaveBeenCalled()
   })
 
@@ -99,7 +105,7 @@ describe('withdrawCodeTags', () => {
     })
     const removeEdges = vi.fn(async () => {})
 
-    const count = await withdrawCodeTags(
+    const count = await withdrawStaleTags(
       [note('a', '`#x`', ['x']), note('b', '`#y`', ['y'])],
       persist,
       removeEdges

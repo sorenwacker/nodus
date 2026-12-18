@@ -38,7 +38,8 @@ export interface Verification {
 
 /**
  * Split markdown into heading sections, keeping the hierarchy. A document with
- * no headings is one section.
+ * no headings is one section. Text before the first heading opens the first
+ * section's content; it was dropped (PRODUCT_DESIGN.md > PDF as a graph).
  */
 export function splitIntoSections(markdown: string): DocumentSection[] {
   const lines = markdown.split('\n')
@@ -47,9 +48,11 @@ export function splitIntoSections(markdown: string): DocumentSection[] {
   const openByLevel = new Map<number, number>()
   let current: DocumentSection | null = null
   let buffer: string[] = []
+  let preamble = ''
 
   function flush() {
     if (current) current.content = buffer.join('\n').trim()
+    else preamble = buffer.join('\n').trim()
     buffer = []
   }
 
@@ -85,6 +88,7 @@ export function splitIntoSections(markdown: string): DocumentSection[] {
   if (sections.length === 0) {
     return [{ title: '', level: 1, content: markdown.trim(), parentIndex: null }]
   }
+  if (preamble) sections[0].content = `${preamble}\n\n${sections[0].content}`.trim()
   return sections
 }
 
@@ -173,19 +177,14 @@ const COLUMN_WIDTH = 300
 const ROW_HEIGHT = 200
 const SECTIONS_PER_ROW = 4
 
-/**
- * Plan the nodes and edges of a section graph: one node per content section,
- * edges following the document tree, citation nodes for the references, all
- * relative to the drop position. Pure planning - the caller materialises it
- * (PRODUCT_DESIGN.md > PDF as a graph).
- */
-
 /** Heading levels that become their own node; deeper ones fold into the parent */
 const MAX_NODE_DEPTH = 2
 
 /**
  * Fold sections deeper than MAX_NODE_DEPTH into their nearest kept ancestor,
- * so a paper becomes its chapters rather than every sub-subsection
+ * so a paper becomes its chapters rather than every sub-subsection. A deep
+ * section with no kept ancestor becomes a node itself: it was dropped, and a
+ * document whose headings start at `###` planned no node
  * (PRODUCT_DESIGN.md > PDF as a graph).
  */
 function foldDeepSections(sections: DocumentSection[]): DocumentSection[] {
@@ -207,7 +206,11 @@ function foldDeepSections(sections: DocumentSection[]): DocumentSection[] {
     while (ancestor !== null && !keptIndexByOriginal.has(ancestor)) {
       ancestor = sections[ancestor].parentIndex
     }
-    if (ancestor === null) return
+    if (ancestor === null) {
+      kept.push({ ...section, parentIndex: null })
+      keptIndexByOriginal.set(i, kept.length - 1)
+      return
+    }
     const target = kept[keptIndexByOriginal.get(ancestor)!]
     target.content =
       `${target.content}\n\n${'#'.repeat(section.level)} ${section.title}\n\n${section.content}`.trim()
@@ -216,14 +219,19 @@ function foldDeepSections(sections: DocumentSection[]): DocumentSection[] {
   return kept
 }
 
+/**
+ * Plan the nodes and edges of a section graph: one node per content section,
+ * edges following the document tree, citation nodes for the references, all
+ * relative to the drop position. Pure planning - the caller materialises it
+ * (PRODUCT_DESIGN.md > PDF as a graph).
+ */
 export function planGraphImport(
   sections: DocumentSection[],
   references: ReferenceEntry[],
   origin: { x: number; y: number }
 ): GraphImportPlan {
   const referencesSection = findReferencesSection(sections)
-  const folded = foldDeepSections(sections.filter(s => s !== referencesSection))
-  const content = folded
+  const content = foldDeepSections(sections.filter(s => s !== referencesSection))
 
   const root = content[0]
   const documentTitle = root?.title || 'Imported document'

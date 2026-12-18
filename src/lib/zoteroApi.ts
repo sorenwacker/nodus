@@ -232,10 +232,11 @@ export class ZoteroWebApi {
   }
 
   /**
-   * Get all collections
+   * Get every collection of the library, page by page: one request returned
+   * the first 25 (PRODUCT_DESIGN.md > Zotero Integration)
    */
   async getCollections(): Promise<ZoteroApiCollection[]> {
-    return this.request<ZoteroApiCollection[]>('GET', '/collections')
+    return this.requestAllPages<ZoteroApiCollection>('/collections?format=json')
   }
 
   /**

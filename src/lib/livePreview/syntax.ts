@@ -8,7 +8,7 @@
  * `MarkdownRenderService.renderMarkdown`.
  */
 import type { BlockContext, InlineContext, Line, MarkdownConfig } from '@lezer/markdown'
-import { wikilinkPattern } from '../contentParser'
+import { HASHTAG, wikilinkPattern } from '../contentParser'
 
 const BRACKET = 91 // [
 const HASH = 35 // #
@@ -16,8 +16,8 @@ const DOLLAR = 36 // $
 
 /** `[[target]]` and `[[target|label]]`, matched where the parser stands */
 const WIKILINK = new RegExp(wikilinkPattern().source, 'y')
-/** The hashtag extractor's pattern, anchored */
-const TAG = /^#[a-zA-Z0-9][\w-]*/
+/** The hashtag extractor's pattern, matched where the parser stands */
+const TAG = new RegExp(HASHTAG.source, 'uy')
 /** `$$...$$` within one line */
 const DISPLAY_MATH_INLINE = /^\$\$[^$]+\$\$/
 /** `$...$`, neither delimiter doubled */
@@ -55,7 +55,11 @@ const Tag: MarkdownConfig = {
       name: 'Tag',
       parse(cx: InlineContext, next: number, pos: number) {
         if (next !== HASH) return -1
-        const m = TAG.exec(cx.slice(pos, cx.end))
+        // From two characters before, so the extractor's rule on what may
+        // precede a tag is read the same way here
+        const from = Math.max(pos - 2, cx.offset)
+        TAG.lastIndex = pos - from
+        const m = TAG.exec(cx.slice(from, cx.end))
         return m ? cx.addElement(cx.elt('Tag', pos, pos + m[0].length)) : -1
       },
     },

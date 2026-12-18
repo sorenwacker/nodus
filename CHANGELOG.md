@@ -70,6 +70,20 @@ All notable changes to Nodus are documented in this file.
 - Cmd+= and Cmd+- change the text size of the card previews and the printed page too, and no longer shrink text the settings slider set above 1.5
 - The zoom buttons keep the centre of the view in place; the graph slid towards a corner with each click
 - Orthogonal edges on a canvas wider than 4000 px leave and enter cards straight; most started or ended with a short slanted jog
+- An OKF export describes each concept by the first line of its text; notes with a file were all described as "type: Note"
+- Ontology import keeps a class's or property's label and description when the file states them before the type, and reads class descriptions from dc:description and dcterms:description too
+- An imported ontology's tree has its broadest classes at the top; it was upside down
+- The vault watcher reports the notes of a folder moved into, out of or within the vault; they were not reported, so their nodes kept paths that no longer existed
+- A paper whose citation lookup failed can be fetched again; it stayed queued and was refused as already in queue
+- The node a PDF import is writing into pulses on the canvas, as documented; the canvas never told the import which node that was
+- The bibliography import dialog no longer offers "Import attached PDFs" or a force-directed layout, which the import ignored
+- A `#` inside a word, a wikilink heading such as `[[Page#Section]]`, a URL fragment or an ontology IRI is no longer read as a tag; tags recorded that way are withdrawn when their workspace loads
+- An empty `tags:` property in a synced file's frontmatter no longer turns the next line into a tag
+- A PDF imported as a section graph keeps the text before its first heading and the sections of a document whose headings start below the second level; both were dropped
+- A long PDF highlight is no longer imported again when its PDF is dropped a second time, and its frontmatter key is quoted so YAML readers parse it
+- A Zotero library with more than 25 collections lists all of them; only the first 25 were shown
+- Dollar signs and `[[...]]` inside code render as written; they were rendered as math and wikilinks
+- Diagrams in a reader opened while the canvas renders a card without diagrams are rendered; they stayed as source text
 
 ## [1.8.0] - 2026-12-11
 

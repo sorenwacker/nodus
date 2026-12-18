@@ -125,8 +125,11 @@ export function extractFrontmatterTags(content: string | null): string[] | null 
 
   const frontmatter = frontmatterMatch[1]
 
+  // The inline and bracketed forms stay on the tags line: `\s` after `tags:`
+  // crossed the line break, and an empty tags property took the next line,
+  // such as `title: Foo`, as its tags (features.md > Tags)
   // Try array format: tags: [tag1, tag2]
-  const arrayMatch = frontmatter.match(/^tags:\s*\[([^\]]+)\]\s*$/m)
+  const arrayMatch = frontmatter.match(/^tags:[ \t]*\[([^\]]+)\][ \t]*$/m)
   if (arrayMatch) {
     return arrayMatch[1]
       .split(',')
@@ -135,7 +138,7 @@ export function extractFrontmatterTags(content: string | null): string[] | null 
   }
 
   // Try inline format: tags: tag1, tag2
-  const inlineMatch = frontmatter.match(/^tags:\s*([^[\n]+)$/m)
+  const inlineMatch = frontmatter.match(/^tags:[ \t]*([^[\s][^[\n]*)$/m)
   if (inlineMatch && !inlineMatch[1].trim().startsWith('-')) {
     return inlineMatch[1]
       .split(',')

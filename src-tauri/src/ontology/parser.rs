@@ -72,9 +72,12 @@ pub fn parse_ontology(path: &Path) -> Result<OntologyData, String> {
         .ok_or_else(|| format!("Unsupported ontology format: .{}", ext))?;
 
     match format {
-        OntologyFormat::Turtle => parse_turtle(path),
-        OntologyFormat::RdfXml => parse_rdf_xml(path),
         OntologyFormat::JsonLd => parse_json_ld(path),
+        rdf => {
+            let collector = TripleCollector::new();
+            read_triples(path, &rdf, &collector)?;
+            Ok(collector.into_ontology_data())
+        }
     }
 }
 
@@ -90,45 +93,28 @@ fn base_iri(path: &Path) -> Result<oxiri::Iri<String>, String> {
     oxiri::Iri::parse(url.to_string()).map_err(|e| format!("Invalid base IRI: {}", e))
 }
 
-/// Parse Turtle format
-fn parse_turtle(path: &Path) -> Result<OntologyData, String> {
+/// Read the triples of a Turtle or RDF/XML file into a collector
+fn read_triples(
+    path: &Path,
+    format: &OntologyFormat,
+    collector: &TripleCollector,
+) -> Result<(), String> {
     let file = fs::File::open(path).map_err(|e| format!("Failed to open file: {}", e))?;
     let reader = BufReader::new(file);
-
     let base = base_iri(path)?;
-
-    let mut parser = TurtleParser::new(reader, Some(base));
-
-    // Collect triples using callback
-    let collector = TripleCollector::new();
-    parser
-        .parse_all(&mut |triple| {
-            collector.process_triple(triple);
-            Ok(()) as Result<(), std::io::Error>
-        })
-        .map_err(|e| format!("Parse error: {}", e))?;
-
-    Ok(collector.into_ontology_data())
-}
-
-/// Parse RDF/XML format (including OWL)
-fn parse_rdf_xml(path: &Path) -> Result<OntologyData, String> {
-    let file = fs::File::open(path).map_err(|e| format!("Failed to open file: {}", e))?;
-    let reader = BufReader::new(file);
-
-    let base = base_iri(path)?;
-
-    let mut parser = RdfXmlParser::new(reader, Some(base));
-
-    let collector = TripleCollector::new();
-    parser
-        .parse_all(&mut |triple| {
-            collector.process_triple(triple);
-            Ok(()) as Result<(), std::io::Error>
-        })
-        .map_err(|e| format!("Parse error: {}", e))?;
-
-    Ok(collector.into_ontology_data())
+    let mut on_triple = |triple: Triple| {
+        collector.process_triple(triple);
+        Ok(()) as Result<(), std::io::Error>
+    };
+    match format {
+        OntologyFormat::Turtle => TurtleParser::new(reader, Some(base))
+            .parse_all(&mut on_triple)
+            .map_err(|e| format!("Parse error: {}", e)),
+        OntologyFormat::RdfXml => RdfXmlParser::new(reader, Some(base))
+            .parse_all(&mut on_triple)
+            .map_err(|e| format!("Parse error: {}", e)),
+        OntologyFormat::JsonLd => Err("JSON-LD is not read as triples".to_string()),
+    }
 }
 
 /// Collects triples and builds OntologyData
@@ -159,8 +145,6 @@ struct TripleCollector {
 #[derive(Default)]
 struct PropertyDefinition {
     label: Option<String>,
-    /// Language tag of current label - for preferring English
-    label_lang: Option<String>,
     description: Option<String>,
     domains: Vec<String>,
     ranges: Vec<String>,
@@ -346,34 +330,6 @@ impl TripleCollector {
             data.data_properties
                 .push((local_name(predicate_iri), value));
         }
-
-        // Sync to class definition if applicable
-        let mut classes = self.classes.borrow_mut();
-        if let Some(class) = classes.get_mut(subject_iri) {
-            if predicate_iri == RDFS_LABEL || predicate_iri == SKOS_PREF_LABEL {
-                class.label = data.label.clone();
-            }
-            if predicate_iri == RDFS_COMMENT {
-                class.description = data.description.clone();
-            }
-        }
-
-        // Sync to property definition if applicable
-        let mut props = self.property_definitions.borrow_mut();
-        if let Some(prop) = props.get_mut(subject_iri) {
-            if predicate_iri == RDFS_LABEL || predicate_iri == SKOS_PREF_LABEL {
-                let data_is_english = is_english_tag(&data.label_lang);
-                let prop_is_english = is_english_tag(&prop.label_lang);
-
-                if prop.label.is_none() || (data_is_english && !prop_is_english) {
-                    prop.label = data.label.clone();
-                    prop.label_lang = data.label_lang.clone();
-                }
-            }
-            if predicate_iri == RDFS_COMMENT {
-                prop.description = data.description.clone();
-            }
-        }
     }
 
     /// Process triples where the object is a blank node
@@ -480,6 +436,23 @@ impl TripleCollector {
                         }
                     }
                 }
+            }
+        }
+
+        // A class's or property's label and description are those of its
+        // subject, read once every triple is in. Turtle has no fixed triple
+        // order, and copying them when the literal arrived lost every label
+        // written before the type (features.md > Importing an ontology)
+        for (iri, class) in classes.iter_mut() {
+            if let Some(data) = subjects.get(iri) {
+                class.label = data.label.clone().or(class.label.take());
+                class.description = data.description.clone().or(class.description.take());
+            }
+        }
+        for (iri, prop) in prop_defs.iter_mut() {
+            if let Some(data) = subjects.get(iri) {
+                prop.label = data.label.clone().or(prop.label.take());
+                prop.description = data.description.clone().or(prop.description.take());
             }
         }
 
@@ -709,6 +682,47 @@ mod tests {
     use super::*;
     use std::io::Write;
     use tempfile::NamedTempFile;
+
+    /// Turtle has no fixed triple order. A label or description that came
+    /// before the `a owl:Class` or `a owl:ObjectProperty` triple was lost,
+    /// and a class description was read only from rdfs:comment
+    /// (features.md > Importing an ontology).
+    #[test]
+    fn keeps_labels_and_descriptions_written_before_the_type() {
+        let ttl = r#"
+@prefix ex: <http://example.org/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+ex:Person rdfs:label "Person" ;
+    dcterms:description "A human being." ;
+    a owl:Class .
+
+ex:knows rdfs:label "knows" ;
+    rdfs:comment "Acquaintance." ;
+    a owl:ObjectProperty .
+"#;
+        let mut file = NamedTempFile::with_suffix(".ttl").unwrap();
+        file.write_all(ttl.as_bytes()).unwrap();
+
+        let result = parse_ontology(file.path()).unwrap();
+
+        let person = result
+            .classes
+            .iter()
+            .find(|c| c.iri.ends_with("Person"))
+            .unwrap();
+        assert_eq!(person.label.as_deref(), Some("Person"));
+        assert_eq!(person.description.as_deref(), Some("A human being."));
+        let knows = result
+            .property_definitions
+            .iter()
+            .find(|p| p.iri.ends_with("knows"))
+            .unwrap();
+        assert_eq!(knows.label.as_deref(), Some("knows"));
+        assert_eq!(knows.description.as_deref(), Some("Acquaintance."));
+    }
 
     #[test]
     fn test_parse_turtle() {

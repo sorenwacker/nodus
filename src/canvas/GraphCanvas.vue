@@ -1015,11 +1015,11 @@ async function handleGraphImport(choices: {
   }
 }
 
-// PDF drop composable
 const pdfDrop = usePdfDrop({
   store: {
     createNode: store.createNode,
     updateNodeContent: store.updateNodeContent,
+    aiWorkingNodeId: storeToRefs(store).aiWorkingNodeId,
     updateNodeTitle: store.updateNodeTitle,
     deleteNode: store.deleteNode,
     createEdge: store.createEdge,
@@ -1046,9 +1046,7 @@ const pdfDrop = usePdfDrop({
       }
     },
   },
-  llm: {
-    simpleGenerate: callOllama,
-  },
+  llm: { simpleGenerate: callOllama },
   pushCreationUndo,
 })
 
@@ -2056,7 +2054,6 @@ defineExpose({
         :filename="pdfDrop.pendingBibImport.value.filename"
         :entry-count="pdfDrop.pendingBibImport.value.entries.length"
         :collection-name="pdfDrop.pendingBibImport.value.collectionName"
-        :has-attachments="pdfDrop.pendingBibImport.value.hasAttachments"
         @import="pdfDrop.confirmBibImport($event)"
         @cancel="pdfDrop.cancelBibImport()"
       />

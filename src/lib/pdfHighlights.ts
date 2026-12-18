@@ -32,12 +32,34 @@ export interface HighlightImport {
 export function highlightKey(filename: string, annotation: PdfAnnotation): string {
   // On one line: the key is a frontmatter field, and a line break would split
   // the field and break the frontmatter. Other whitespace is kept, so keys
-  // stored for one-line passages still match
+  // stored for one-line passages still match. Trimmed after the cut: a cut at
+  // a space left a trailing space that the stored key, trimmed, lacked, so
+  // the highlight was imported again (PRODUCT_DESIGN.md > PDF highlights as
+  // nodes)
   const text = (annotation.content || annotation.comment || '')
     .trim()
     .replace(/\s*[\r\n]+\s*/g, ' ')
     .slice(0, 120)
+    .trim()
   return `${filename}#p${annotation.page}:${text}`
+}
+
+/**
+ * A key as written into frontmatter: a double-quoted YAML string, so a passage
+ * holding `: ` or ` #` stays one value. A JSON string is one.
+ */
+function quotedKey(key: string): string {
+  return JSON.stringify(key)
+}
+
+/** A stored key: quoted as written now, or bare as earlier versions wrote it */
+function storedKey(value: string): string {
+  if (!value.startsWith('"')) return value
+  try {
+    return JSON.parse(value)
+  } catch {
+    return value
+  }
 }
 
 /** Keys of highlights already imported, read back from the nodes that hold them */
@@ -46,7 +68,7 @@ export function importedHighlightKeys(nodes: { markdown_content?: string | null 
   for (const node of nodes) {
     const { frontmatter } = splitFrontmatter(node.markdown_content || '')
     const match = frontmatter?.match(new RegExp(`^${FRONTMATTER_FIELD}: (.+)$`, 'm'))
-    if (match) keys.add(match[1].trim())
+    if (match) keys.add(storedKey(match[1].trim()))
   }
   return keys
 }
@@ -97,7 +119,7 @@ export function highlightNodeContent(filename: string, annotation: PdfAnnotation
   return upsertFrontmatterField(
     parts.join('\n\n'),
     FRONTMATTER_FIELD,
-    highlightKey(filename, annotation)
+    quotedKey(highlightKey(filename, annotation))
   )
 }
 

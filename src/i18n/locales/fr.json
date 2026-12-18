@@ -366,11 +366,6 @@
       "tagCollection": "Étiqueter les citations avec le nom de la collection",
       "collectionDetected": "Collection : {name}",
       "noCollection": "Aucune collection détectée dans l'export",
-      "importAttachments": "Importer les PDFs attachés",
-      "noAttachments": "Aucune pièce jointe trouvée",
-      "layout": "Disposition",
-      "layoutGrid": "Grille",
-      "layoutForce": "Force",
       "importButton": "Importer {count} citation | Importer {count} citations"
     },
     "vaultTitle": "Importer un coffre Obsidian",

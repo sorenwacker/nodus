@@ -16,7 +16,7 @@ import { useNodeEditLocking } from '../composables/useNodeEditLocking'
 import { useNodeLayout } from '../composables/useNodeLayout'
 import { useEntityOperations } from '../composables/useEntityOperations'
 import { storeLogger } from '../lib/logger'
-import { planTagEdgeRemoval, withdrawCodeTags, tagNodesTaggedBy, emptiedTagNodes } from '../lib/tagSync'
+import { planTagEdgeRemoval, withdrawStaleTags, tagNodesTaggedBy, emptiedTagNodes } from '../lib/tagSync'
 
 // Import from submodules
 import {
@@ -200,22 +200,24 @@ export const useNodesStore = defineStore('nodes', () => {
     // unconnected, and nothing else puts that right - the whole-vault sync used
     // to run only when the setting was toggled
     // (docs/content/features.md > Tags).
-    // Tags read out of code go first, so the pass does not connect one that is
-    // about to be withdrawn (PRODUCT_DESIGN.md > Tags are not read from code)
-    withdrawTagsReadFromCode().finally(() => syncTagEdgesIfEnabled())
+    // Tags the current rule no longer reads go first, so the pass does not
+    // connect one that is about to be withdrawn
+    // (PRODUCT_DESIGN.md > Tags are not read from code)
+    withdrawTagsNoLongerRead().finally(() => syncTagEdgesIfEnabled())
   }
 
   /**
-   * Withdraw the recorded tags the open workspace's notes hold only inside
-   * code, with their edges. The open workspace, because its edges are the ones
-   * loaded (PRODUCT_DESIGN.md > Tags are not read from code).
+   * Withdraw the recorded tags the open workspace's notes hold only where the
+   * current rule reads none (code, wikilink headings, URL fragments), with
+   * their edges. The open workspace, because its edges are the ones loaded
+   * (PRODUCT_DESIGN.md > Tags are not read from code).
    */
-  async function withdrawTagsReadFromCode() {
+  async function withdrawTagsNoLongerRead() {
     try {
-      const written = await withdrawCodeTags(filteredNodes.value, updateNodeTags, removeTagEdges)
-      if (written > 0) storeLogger.debug(`[Tags] Withdrew tags read from code on ${written} nodes`)
+      const written = await withdrawStaleTags(filteredNodes.value, updateNodeTags, removeTagEdges)
+      if (written > 0) storeLogger.debug(`[Tags] Withdrew tags no longer read on ${written} nodes`)
     } catch (e) {
-      storeLogger.error('[Tags] Withdrawing tags read from code failed:', e)
+      storeLogger.error('[Tags] Withdrawing tags no longer read failed:', e)
     }
   }
 
@@ -401,7 +403,7 @@ export const useNodesStore = defineStore('nodes', () => {
 
   async function switchWorkspace(workspaceId: string | null) {
     await switchWorkspaceFn(deps, fileSync, workspaceId)
-    await withdrawTagsReadFromCode()
+    await withdrawTagsNoLongerRead()
   }
 
   // Deleting the open workspace closes it as a switch does, so its vault

@@ -499,6 +499,7 @@ Every provider answers the question the same way, through one shared probe:
 | + Semantic graph | An LLM pass per section extracts claims and findings as nodes with typed edges (`supports`, `contradicts`, `related`) | The configured language model |
 
 - The section graph and references never depend on the LLM: they must work offline and when the model is down.
+- No text of the document is lost on the way to the section graph. Text before the first heading, such as an abstract under an unmarked title, opens the first section's node. A section deeper than two levels with no section above it to fold into becomes a node itself. Both were dropped: a document whose headings all start at `###` produced no section node.
 - **Verification states are three, not two.** A parsed reference checked against the lookup service is `verified` (found), `not_found` (the service answered and has no match), or `not_checked` (the service could not be reached). An outage must never mark a reference as missing: someone else's downtime must not invalidate the user's bibliography. The state is stored in the citation node's frontmatter and shown on the node.
 - References with a DOI are checked by DOI; those without are matched by title. A title match below the service's own confidence is `not_found`, not a guess.
 - **Zotero is opt-in per import.** When the Zotero integration is configured, the import dialog offers to add the extracted references to Zotero; nothing is written without that choice. Verified references carry their resolved DOI into Zotero.
@@ -512,6 +513,7 @@ Every provider answers the question the same way, through one shared probe:
 - Each imported highlight becomes a node holding the highlighted passage and the reader's own comment if there is one, linked to the node created for the source document. The link is what makes the passage traceable back to what it came from.
 - Highlight colour is carried onto the node, because readers who colour-code assign meaning to the colours.
 - Import is additive: a highlight that has already been imported is not imported twice.
+- A highlight is recognised by a key of file name, page and the first 120 characters of its passage, trimmed after the cut, stored in the node's frontmatter as `source_highlight`, a double-quoted YAML string. Trimmed before the cut, a passage cut at a space gave a key the stored, trimmed one never matched, and the highlight was imported again on every drop. Unquoted, a passage holding `: ` or ` #` gave frontmatter YAML readers such as Obsidian read wrongly. Keys stored unquoted by earlier versions are still recognised.
 
 **Known limitation:** a highlight can only be imported when the PDF stores the highlighted text with the annotation, which annotators such as Zotero and Acrobat do and some, notably macOS Preview, do not. Recovering the text for the rest means locating it geometrically in the page content stream, which is not implemented. Highlights whose text cannot be recovered are reported as such rather than imported as empty nodes.
 
@@ -737,17 +739,18 @@ Two methods for bringing citations in from Zotero:
 **Method 1: File Drop (Export/Import)**
 1. In Zotero: Right-click collection → Export Collection → CSL-JSON (Better BibTeX recommended)
 2. Drop the `.json` file onto the Nodus canvas
-3. If collection metadata detected, ImportOptionsModal appears with options:
-   - Optionally tag the citations with the collection name
-   - Import attached PDFs (future)
-   - Layout choice (grid/force)
+3. If collection metadata detected, ImportOptionsModal appears and offers to tag the citations with the collection name
 4. Citation nodes created in a grid
+
+The dialog also offered "Import attached PDFs" and a grid or force-directed layout. The import read neither choice, so both were removed; attachments are not imported and the layout is always a grid.
 
 **Method 2: Zotero Web API (Settings)**
 1. Settings → Zotero → enter the Zotero user ID and an API key, then test the connection
 2. Import one collection, or all items, into the open workspace as citation nodes
 3. Selected citation nodes can be added to the library as new items ("Add to Zotero"); an item whose DOI is already there is skipped
 4. The library browser (Settings > Zotero > Library) searches the library, imports chosen items, and manages collections, tags, item fields and the trash
+
+Lists from the Web API are read page by page, 100 entries a request: the API returns 25 when no limit is given. Collections were read in one request, so a library with more than 25 collections showed only the first 25 in the settings, the library browser and the `zotero_list_collections` tool.
 
 Every exchange is a single action: nothing is synchronised, so a change on one side does not reach the other. An existing Zotero item is changed only by an explicit edit, tag, collection or trash action, never as a side effect of importing or adding. Only the personal library is reached. The steps are in `features.md` > Zotero Integration.
 
@@ -1125,6 +1128,8 @@ A deleted file soft-deletes its node when the workspace syncs its vault. With sy
 Only events that change a file are acted on: its creation, a change to it, its removal. Opening, reading and closing a file are events too: on Linux, notify reports them from version 7 on. The watcher reads every changed file to take its checksum, so treating a read as a change made each read raise the next, and the watcher read the same files forever and never got round to stopping. macOS reports no reads, so it showed only on Linux, where two watcher tests hung until the job was cancelled.
 
 A file moved outside Nodus keeps its node: the watcher records the new path. If recording it fails, the user is told, rather than the node pointing at a path that no longer exists.
+
+A folder moved or copied into the vault raises one event, for the folder, not one per note in it. The watcher walks a folder it is told was created or renamed and reports each note in it it does not yet track as new; a folder that is gone, moved out or deleted, has every note tracked under it reported as deleted. A folder moved within the vault is both, so its notes keep their nodes and take the new paths, as a moved file does. Only a creation or a rename walks a folder, so an ordinary change to a note never re-reads the vault. Before this the notes of a moved folder were not reported: their nodes kept paths that no longer existed, and notes moved in had no node.
 
 A node renamed in Nodus takes its file with it. The file name follows the rule used for files Nodus creates, so the same title yields the same name on both paths. The content is not rewritten and the checksum travels with the file. The rename is skipped, and the node keeps its path, when sync is off for the file, when the new title maps to the current name, or when another file already holds the target name; the frontend learns the outcome from the title command's answer, which carries the new path or nothing. Renaming the file naively would have been read back as a deleted note and a new one: the move detection matches on file name, which a rename changes by definition.
 
@@ -1954,6 +1959,8 @@ The MCP server outlives any one Nodus session, so it reconnects. A tool call att
 
 Each queued paper carries the direction it was queued for. The direction used to be read once when the run began, from a value a later request overwrote: papers queued mid-run were fetched in whichever direction the run started with, and papers already queued could have their direction changed under them.
 
+A lookup that fails, by an error from Semantic Scholar or an exception, ends the run with a message and empties the queue, as cancelling does. The failed paper used to stay queued: asking for it again was refused as "already in queue", and the next different paper queued retried it first.
+
 ### Updating edges in batches
 
 **Required behavior:** An MCP client can change the label, direction, or color of many edges in one request. Edges could be created and deleted in batches but only updated one at a time, so relabelling a workspace's edges took one round trip per edge: 63 edges took 63 calls.
@@ -2210,7 +2217,7 @@ A marker id is derived from a colour by removing everything that is not a letter
 
 ### Rendering queued diagrams
 
-A diagram render that arrives while another is in flight is queued with the container it asked for. Replaying the in-flight call's own container rendered that view twice and left the queued caller's diagrams unrendered.
+A diagram render that arrives while another is in flight is queued with the container it asked for. Replaying the in-flight call's own container rendered that view twice and left the queued caller's diagrams unrendered. The queued container is replayed however the render in flight ends: it found no diagram, Mermaid failed to load, or it rendered. A render that found no diagram replayed its own container, so a reader opened while the canvas rendered a card without diagrams kept its diagrams as source text.
 
 ### Depending on what is supplied
 
@@ -2274,6 +2281,8 @@ The closing fence is a line that is exactly `---`, so a `---` inside a value doe
 An exported document carries exactly one frontmatter block: the one built for the export, from the node's current metadata.
 
 A file-backed node's content already holds a block, because Nodus writes one into the file. Prepending without removing it produced two, and every reader treats the second as body text. The export strips whatever block the content opens with, then writes the block it built.
+
+A concept's description, in its document and in the bundle index, is the first line of the body that is not empty and not a heading, at most 150 characters. It is read after the block is stripped: read before, every file-backed concept was described as `type: Note`.
 
 Every document is written inside the folder the user chose. A document's folder is named after its node type, and a node type is free text that the app or an MCP client sets, so the name keeps only the type's letters, digits, `-` and `_`, with any other run of characters made one `-`. Joined on as it was, a type such as `../../x` wrote the document outside the chosen folder.
 
@@ -2454,9 +2463,24 @@ A `#word` inside a fenced code block or an inline code span is literal text, not
 The scan read the whole body. A Mermaid diagram styles its nodes with colour codes (`classDef process fill:#f3e5f5`), so each colour became a tag on the note, and two notes with diagrams shared those tags and were joined through tag nodes named after colours.
 
 - A fenced block opens on a line starting with three or more backticks or tildes and closes on a line of the same character at least as long; an unclosed block runs to the end of the text. An inline span is delimited by equal runs of backticks and does not cross a blank line.
-- Tags recorded before this rule are withdrawn when their workspace is loaded or switched to: a recorded tag that the note's text holds only inside code leaves the note, its `tagged` edge is deleted, and the tag node goes when nothing else uses it. Measured on the vault this was written against (11,471 notes with content): 16 recorded tags on 5 notes.
+- Tags recorded before this rule are withdrawn when their workspace is loaded or switched to: a recorded tag that the note's text holds only inside code, or only where a tag cannot start (see Tags start a word), leaves the note, its `tagged` edge is deleted, and the tag node goes when nothing else uses it. Measured on the vault this was written against (11,471 notes with content): 16 recorded tags on 5 notes.
 - The withdrawal is limited to the open workspace, whose edges are loaded, so a tag and its edge leave together. It runs before the pass that connects tags, so that pass does not connect a tag about to be withdrawn.
 - A tag added by hand that the text also holds only inside code is withdrawn as well; the two cannot be told apart from the stored data.
+
+### Code is literal
+
+Rendered Markdown treats a fenced code block and an inline code span as literal text: `$...$` in code is not math and `[[...]]` in code is not a wikilink. Code is found by one function, `splitCode` in `contentParser.ts`, which the tag extractor uses as well, so tags, math and links agree on what code is.
+
+Math was cut out before Markdown was parsed and wikilinks were converted after, both over the whole text: `echo $HOME/$USER` in a code span became a Typst formula, and `[[x]]` in a code block, or in a Mermaid diagram, a link.
+
+### Tags start a word
+
+A `#` followed by a word is a tag only where the `#` starts a word: it does not directly follow a letter, a digit, `_`, `/`, `#` or `&`, it does not open a Markdown link target (`](#`), and it is not inside a `[[wikilink]]`. The extractor and live preview read the same pattern (`HASHTAG` in `contentParser.ts`).
+
+The `#` was matched anywhere. The heading of `[[Page#Section]]`, the fragment of a URL and the local name of an ontology IRI (`owl#Thing`, `oeso#Leaf`) became tags, tag nodes and edges between unrelated notes.
+
+- Punctuation before the `#` does not stop a tag, so `(#Findable, #Accessible)`, `**#AIRegulation**` and `"#tag"` are read. A rule requiring whitespace before the `#` would have dropped 146 tags written that way in the vault this was measured on.
+- Recorded tags the earlier rule read and this one does not are withdrawn on load by the same pass as tags read from code (see Tags are not read from code). Measured 2026-12-18 on a database of 13,941 notes: 521 notes in 13 workspaces lose 508 distinct tags, nearly all ontology IRIs in imported ontologies, wikilinked headings and issue numbers inside wikilinked titles.
 
 ### Edge layers per workspace
 

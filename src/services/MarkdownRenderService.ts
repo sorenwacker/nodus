@@ -13,7 +13,7 @@
  */
 import { nextTick } from 'vue'
 import { marked } from '../lib/markdown'
-import { stripFrontmatter, wikilinkPattern } from '../lib/contentParser'
+import { splitCode, stripFrontmatter, wikilinkPattern } from '../lib/contentParser'
 import { invoke, isTauri } from '../lib/tauri'
 import {
   renderMath as renderMathWasm,
@@ -70,22 +70,25 @@ export function renderMarkdown(content: string | null, options: RenderOptions = 
   // Frontmatter is metadata (OKF/Obsidian), not display content
   let processedContent = stripFrontmatter(content)
 
-  // Extract display math first ($$...$$)
-  processedContent = processedContent.replace(/\$\$([^$]+)\$\$/g, (_match, math) => {
-    const id = `NODUS_MATH_DISPLAY_${mathPlaceholders.size}_END`
-    mathPlaceholders.set(id, math.trim())
-    return id
-  })
-
-  // Extract inline math ($...$)
-  processedContent = processedContent.replace(
-    /(?<!\$)\$(?!\$)([^$\n]+)\$(?!\$)/g,
-    (_match, math) => {
-      const id = `NODUS_MATH_INLINE_${mathPlaceholders.size}_END`
-      mathPlaceholders.set(id, math.trim())
-      return id
-    }
-  )
+  // Math is cut out of the text outside code only: a `$` in code is literal
+  // (PRODUCT_DESIGN.md > Code is literal)
+  const extractMath = (text: string) =>
+    text
+      // Display math first ($$...$$)
+      .replace(/\$\$([^$]+)\$\$/g, (_match, math) => {
+        const id = `NODUS_MATH_DISPLAY_${mathPlaceholders.size}_END`
+        mathPlaceholders.set(id, math.trim())
+        return id
+      })
+      // Then inline math ($...$)
+      .replace(/(?<!\$)\$(?!\$)([^$\n]+)\$(?!\$)/g, (_match, math) => {
+        const id = `NODUS_MATH_INLINE_${mathPlaceholders.size}_END`
+        mathPlaceholders.set(id, math.trim())
+        return id
+      })
+  processedContent = splitCode(processedContent)
+    .map(segment => (segment.code ? segment.text : extractMath(segment.text)))
+    .join('')
 
   // Render markdown (without math blocks)
   let html = marked.parse(processedContent) as string
@@ -100,6 +103,22 @@ export function renderMarkdown(content: string | null, options: RenderOptions = 
       : `<span class="typst-inline typst-pending" data-math="${escapedMath}">${escapeText(math)}</span>`
     html = html.replace(new RegExp(id, 'g'), wrapper)
   }
+
+  // Convert [[link]] and [[link|display]] wikilinks to clickable elements,
+  // outside code (PRODUCT_DESIGN.md > Code is literal). Before the mermaid
+  // pass, while a diagram is still a code element
+  const linkWikilinks = (part: string) => part.replace(wikilinkPattern(), (_match, target, display) => {
+    const displayText = display || target
+    const targetTrimmed = target.trim()
+
+    const targetExists = options.wikilinkExists?.(targetTrimmed) ?? false
+    const missingClass = targetExists ? '' : ' missing'
+    return `<a class="wikilink${missingClass}" data-target="${targetTrimmed}">${displayText}</a>`
+  })
+  html = html
+    .split(/(<code[^>]*>[\s\S]*?<\/code>)/)
+    .map((part, i) => (i % 2 === 1 ? part : linkWikilinks(part)))
+    .join('')
 
   // Post-process to handle mermaid code blocks
   const mermaidRegex = /<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g
@@ -121,16 +140,6 @@ export function renderMarkdown(content: string | null, options: RenderOptions = 
     // same cache, so nothing is re-rendered by dropping the shortcut.
     void cacheKey
     return `<div class="mermaid-wrapper"><pre class="mermaid">${escapeText(decoded)}</pre></div>`
-  })
-
-  // Convert [[link]] and [[link|display]] wikilinks to clickable elements
-  html = html.replace(wikilinkPattern(), (_match, target, display) => {
-    const displayText = display || target
-    const targetTrimmed = target.trim()
-
-    const targetExists = options.wikilinkExists?.(targetTrimmed) ?? false
-    const missingClass = targetExists ? '' : ' missing'
-    return `<a class="wikilink${missingClass}" data-target="${targetTrimmed}">${displayText}</a>`
   })
 
   // Sanitize HTML to prevent XSS
@@ -224,19 +233,28 @@ export async function renderPendingMermaid(container?: Element): Promise<void> {
   }
   mermaidRenderPending = true
   mermaidRenderQueued = false
+  try {
+    await renderMermaidIn(container)
+  } finally {
+    // Every way out replays the queued caller's container. The early returns
+    // replayed this call's own, or nothing
+    mermaidRenderPending = false
+    if (mermaidRenderQueued) {
+      mermaidRenderQueued = false
+      const queued = mermaidQueuedContainer
+      mermaidQueuedContainer = undefined
+      setTimeout(() => renderPendingMermaid(queued), 50)
+    }
+  }
+}
 
+/** Render the pending diagrams in one container; see renderPendingMermaid */
+async function renderMermaidIn(container?: Element): Promise<void> {
   await nextTick()
 
   const root = container || document
   const elements = root.querySelectorAll('.mermaid')
-  if (elements.length === 0) {
-    mermaidRenderPending = false
-    if (mermaidRenderQueued) {
-      mermaidRenderQueued = false
-      setTimeout(() => renderPendingMermaid(container), 50)
-    }
-    return
-  }
+  if (elements.length === 0) return
 
   // Lazy load mermaid only when needed
   if (!mermaidLoaded) {
@@ -249,7 +267,6 @@ export async function renderPendingMermaid(container?: Element): Promise<void> {
       mermaidLoaded = true
     } catch (e) {
       console.error('[MarkdownRenderService] Mermaid load error:', e)
-      mermaidRenderPending = false
       return
     }
   }
@@ -304,15 +321,6 @@ export async function renderPendingMermaid(container?: Element): Promise<void> {
       mermaidCache.set(cacheKey, errorHtml)
       el.innerHTML = errorHtml
     }
-  }
-
-  mermaidRenderPending = false
-
-  if (mermaidRenderQueued) {
-    mermaidRenderQueued = false
-    const queued = mermaidQueuedContainer
-    mermaidQueuedContainer = undefined
-    setTimeout(() => renderPendingMermaid(queued), 50)
   }
 }
 

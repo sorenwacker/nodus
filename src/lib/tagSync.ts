@@ -7,7 +7,7 @@
  * take them: what an edit may withdraw is exactly what the previous body held
  * and the new one does not (docs/content/features.md > Tags).
  */
-import { extractHashtags, hashtagsOnlyInCode } from './contentParser'
+import { extractHashtags, hashtagsNoLongerRead } from './contentParser'
 
 export interface TagChange {
   /** The node's tags after the edit. */
@@ -57,20 +57,21 @@ export interface TaggedNote {
   tags?: string | null
 }
 
-export interface CodeTagWithdrawal {
+export interface StaleTagWithdrawal {
   id: string
   /** The note's tags without the withdrawn ones. */
   tags: string[]
-  /** Recorded tags the text holds only inside code. */
+  /** Recorded tags the current rule does not read from the text. */
   removed: string[]
 }
 
 /**
- * Find the recorded tags that were read out of code before code was excluded.
+ * Find the recorded tags the earlier rule read from a note and the current one
+ * does not: from code, a wikilink heading, a URL fragment, inside a word.
  *
- * Only a tag the text holds inside code and nowhere else is withdrawn; one the
- * text does not mention was set by hand or by frontmatter and stays
- * (PRODUCT_DESIGN.md > Tags are not read from code).
+ * Only a tag the text holds in such a place and nowhere else is withdrawn; one
+ * the text does not mention was set by hand or by frontmatter and stays
+ * (PRODUCT_DESIGN.md > Tags are not read from code, Tags start a word).
  *
  * Args:
  *   notes: The notes to consider. Tag nodes and notes without text are skipped.
@@ -78,8 +79,8 @@ export interface CodeTagWithdrawal {
  * Returns:
  *   One entry per note whose tags would change.
  */
-export function planCodeTagWithdrawal(notes: TaggedNote[]): CodeTagWithdrawal[] {
-  const plan: CodeTagWithdrawal[] = []
+export function planStaleTagWithdrawal(notes: TaggedNote[]): StaleTagWithdrawal[] {
+  const plan: StaleTagWithdrawal[] = []
   for (const note of notes) {
     if (note.node_type === 'tag' || !note.markdown_content || !note.tags) continue
     let recorded: unknown
@@ -90,7 +91,7 @@ export function planCodeTagWithdrawal(notes: TaggedNote[]): CodeTagWithdrawal[] 
     }
     if (!Array.isArray(recorded) || recorded.length === 0) continue
     const tags = recorded.filter((tag): tag is string => typeof tag === 'string')
-    const inCode = new Set(hashtagsOnlyInCode(note.markdown_content))
+    const inCode = new Set(hashtagsNoLongerRead(note.markdown_content))
     const removed = tags.filter(tag => inCode.has(tag))
     if (removed.length === 0) continue
     plan.push({ id: note.id, tags: tags.filter(tag => !inCode.has(tag)), removed })
@@ -99,7 +100,7 @@ export function planCodeTagWithdrawal(notes: TaggedNote[]): CodeTagWithdrawal[] 
 }
 
 /**
- * Withdraw the tags that were read out of code, with their edges.
+ * Withdraw the tags the current rule no longer reads, with their edges.
  *
  * The tags are written before the edges go, so a pass connecting tags meanwhile
  * does not see a tag whose edge has just been deleted. A note that cannot be
@@ -113,13 +114,13 @@ export function planCodeTagWithdrawal(notes: TaggedNote[]): CodeTagWithdrawal[] 
  * Returns:
  *   The number of notes whose tags were written.
  */
-export async function withdrawCodeTags(
+export async function withdrawStaleTags(
   notes: TaggedNote[],
   persist: (id: string, tags: string[]) => Promise<void>,
   removeEdges: (id: string, removed: string[]) => Promise<void>
 ): Promise<number> {
   let written = 0
-  for (const entry of planCodeTagWithdrawal(notes)) {
+  for (const entry of planStaleTagWithdrawal(notes)) {
     try {
       await persist(entry.id, entry.tags)
       written++
