@@ -3,6 +3,7 @@
 //! Uses the `notify` crate to watch for file changes and `fs2` for file locking.
 
 use fs2::FileExt;
+use notify::event::ModifyKind;
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashMap;
 use std::fs::File;
@@ -105,6 +106,49 @@ fn changes_content(kind: &EventKind) -> bool {
     )
 }
 
+/// The note changes one event path stands for. A note is its own change. A
+/// folder moved or copied into the vault raises one event, for the folder, so
+/// its notes are walked; a folder that is gone, moved out or deleted, takes
+/// every tracked note under it. Only a create or a rename walks a folder, so
+/// an ordinary change never re-reads the vault (PRODUCT_DESIGN.md > File
+/// Watcher Logic (Obsidian Bridge)).
+fn changed_notes(
+    root: &Path,
+    kind: &EventKind,
+    path: &Path,
+    checksums: &Arc<Mutex<HashMap<PathBuf, String>>>,
+) -> Vec<FileChangeEvent> {
+    let notes: Vec<PathBuf> = if path.extension().is_some_and(|ext| ext == "md") {
+        vec![path.to_path_buf()]
+    } else if path.is_dir() {
+        let arrived = matches!(
+            kind,
+            EventKind::Create(_) | EventKind::Modify(ModifyKind::Name(_)) | EventKind::Any
+        );
+        if !arrived || path == root {
+            return Vec::new();
+        }
+        crate::import_helpers::markdown_files_in_vault(path)
+            .into_iter()
+            .filter(|note| !is_hidden_within(root, note))
+            .collect()
+    } else if !path.exists() {
+        checksums
+            .lock()
+            .unwrap()
+            .keys()
+            .filter(|tracked| tracked.starts_with(path))
+            .cloned()
+            .collect()
+    } else {
+        return Vec::new();
+    };
+    notes
+        .iter()
+        .filter_map(|note| detect_change(note, checksums))
+        .collect()
+}
+
 /// Vault watcher state
 pub struct VaultWatcher {
     watcher: RecommendedWatcher,
@@ -123,31 +167,24 @@ impl VaultWatcher {
         let root = path.clone();
 
         let watcher = RecommendedWatcher::new(
-            move |res: Result<Event, notify::Error>| {
-                match res {
-                    Ok(event) if !changes_content(&event.kind) => {}
-                    Ok(event) => {
-                        for path in event.paths {
-                            if is_hidden_within(&root, &path) {
-                                continue;
-                            }
-
-                            // Only process .md files
-                            if path.extension().is_some_and(|ext| ext == "md") {
-                                let change = detect_change(&path, &checksums_clone);
-                                if let Some(change) = change {
-                                    println!(
-                                        "[Watcher] File change: {:?} - {:?}",
-                                        change.change_type, path
-                                    );
-                                    on_change(change);
-                                }
-                            }
+            move |res: Result<Event, notify::Error>| match res {
+                Ok(event) if !changes_content(&event.kind) => {}
+                Ok(event) => {
+                    for path in event.paths {
+                        if is_hidden_within(&root, &path) {
+                            continue;
+                        }
+                        for change in changed_notes(&root, &event.kind, &path, &checksums_clone) {
+                            println!(
+                                "[Watcher] File change: {:?} - {:?}",
+                                change.change_type, change.path
+                            );
+                            on_change(change);
                         }
                     }
-                    Err(e) => {
-                        eprintln!("[Watcher] Error from notify: {:?}", e);
-                    }
+                }
+                Err(e) => {
+                    eprintln!("[Watcher] Error from notify: {:?}", e);
                 }
             },
             Config::default(),
@@ -501,6 +538,68 @@ mod tests {
         let event = next_event(&rx).expect("no event for a new note");
         assert_eq!(event.path, file_path);
         assert_eq!(event.change_type, ChangeType::Created);
+        watcher.stop().unwrap();
+    }
+
+    /// Every event until none arrives for a second, keyed by path
+    fn events_until_quiet(
+        rx: &std::sync::mpsc::Receiver<FileChangeEvent>,
+    ) -> HashMap<PathBuf, ChangeType> {
+        let mut seen = HashMap::new();
+        while let Ok(event) = rx.recv_timeout(Duration::from_secs(1)) {
+            seen.insert(event.path, event.change_type);
+        }
+        seen
+    }
+
+    /// Moving a folder raises one event, for the folder. Its notes come or
+    /// go with it and must each be reported
+    /// (PRODUCT_DESIGN.md > File Watcher Logic (Obsidian Bridge)).
+    #[test]
+    fn reports_the_notes_of_a_folder_moved_into_or_out_of_the_vault() {
+        let outside = tempdir().unwrap();
+        let vault = tempdir().unwrap();
+        let folder = outside.path().join("Projects");
+        fs::create_dir_all(folder.join("nested")).unwrap();
+        fs::write(folder.join("a.md"), "a").unwrap();
+        fs::write(folder.join("nested/b.md"), "b").unwrap();
+        fs::write(folder.join("image.png"), "png").unwrap();
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut watcher = VaultWatcher::new(vault.path().to_path_buf(), move |event| {
+            let _ = tx.send(event);
+        })
+        .unwrap();
+        watcher.start().unwrap();
+
+        let inside = vault.path().join("Projects");
+        fs::rename(&folder, &inside).unwrap();
+        let moved_in = events_until_quiet(&rx);
+        assert_eq!(
+            moved_in.get(&inside.join("a.md")),
+            Some(&ChangeType::Created),
+            "{moved_in:?}"
+        );
+        assert_eq!(
+            moved_in.get(&inside.join("nested/b.md")),
+            Some(&ChangeType::Created),
+            "{moved_in:?}"
+        );
+        assert_eq!(moved_in.len(), 2, "only the notes: {moved_in:?}");
+
+        fs::rename(&inside, &folder).unwrap();
+        let moved_out = events_until_quiet(&rx);
+        assert_eq!(
+            moved_out.get(&inside.join("a.md")),
+            Some(&ChangeType::Deleted),
+            "{moved_out:?}"
+        );
+        assert_eq!(
+            moved_out.get(&inside.join("nested/b.md")),
+            Some(&ChangeType::Deleted),
+            "{moved_out:?}"
+        );
+        assert_eq!(moved_out.len(), 2, "only the notes: {moved_out:?}");
         watcher.stop().unwrap();
     }
 
