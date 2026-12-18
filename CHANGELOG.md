@@ -53,6 +53,7 @@ All notable changes to Nodus are documented in this file.
 - A question or answer the agent writes is kept in the conversation, so the user's reply to a question reaches the model with the question
 - After a plan is approved, the agent's prompt names the nodes selected when the run started; it named the nodes selected while the approval dialog was open, which the tools did not act on
 - smart_connect and smart_move act only on the nodes the model classified, and not at all once stopped; unclassified nodes were chained together, and a stop during classification still moved every node
+- The task panel advances through an approved plan; the agent's progress reports on its steps were all refused as invalid
 
 ## [1.8.0] - 2026-12-11
 

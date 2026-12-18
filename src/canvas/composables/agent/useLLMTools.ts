@@ -141,6 +141,7 @@ export interface LLMToolsContext {
   agentTasksStore?: {
     setTasks: (tasks: Array<{ description: string; details?: string }>) => void
     updateTaskStatus: (index: number, status: 'pending' | 'in_progress' | 'done' | 'error') => boolean
+    readonly tasks: ReadonlyArray<{ description: string }>
   }
   memoryStorage: MemoryStorageInterface
   agentMemoryStorage: AgentMemoryStorageInterface
@@ -407,24 +408,25 @@ export function useLLMTools(ctx: LLMToolsContext) {
         const taskIndex = (parsedArgs.task_index as number) ?? -1
         const status = (parsedArgs.status as string) || 'done'
 
-        if (taskIndex < 0 || taskIndex >= tasks.value.length) {
-          return `Invalid task index: ${taskIndex}`
-        }
-
-        const task = tasks.value[taskIndex]
-        const oldStatus = task.status
-        task.status = status === 'done' ? 'done' : status === 'failed' ? 'error' : 'running'
-
-        // Same change in the store the panel reads, so progress is visible
-        agentTasksStore?.updateTaskStatus(
+        // The store the panel reads decides which steps exist. The index was
+        // checked against the tasks ref, which every run empties and approving
+        // a plan never fills, so every step of an approved plan was refused
+        // (PRODUCT_DESIGN.md > Showing agent progress)
+        const inPanel = agentTasksStore?.updateTaskStatus(
           taskIndex,
           status === 'done' ? 'done' : status === 'failed' ? 'error' : 'in_progress'
-        )
+        ) ?? false
+        const task = tasks.value[taskIndex]
+        if (!inPanel && !task) {
+          return `Invalid task index: ${taskIndex}`
+        }
+        if (task) task.status = status === 'done' ? 'done' : status === 'failed' ? 'error' : 'running'
 
+        const description = agentTasksStore?.tasks[taskIndex]?.description ?? task?.description
         const statusIcon = status === 'done' ? '[x]' : status === 'failed' ? '[!]' : '[>]'
-        log(`${statusIcon} Task ${taskIndex + 1}: ${task.description} -> ${status}`)
+        log(`${statusIcon} Task ${taskIndex + 1}: ${description} -> ${status}`)
 
-        return `Task ${taskIndex + 1} updated: ${oldStatus} -> ${status}`
+        return `Task ${taskIndex + 1} (${description}) is ${status}`
       }
 
       // Memory handlers (remember, set_goal, update_progress, complete_goal)

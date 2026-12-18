@@ -1746,7 +1746,7 @@ The agent said "the graph is now fully connected" when it was not. It had no way
 
 The task panel shows the steps of an approved plan and how far the agent has got. It can be dismissed, and it sits clear of the canvas toolbar.
 
-Progress never advanced, for two reasons at once. There were two task lists - a ref the tools wrote and the store the panel read - so a plan filled one and the tools the other. And the tools that report progress appeared in no mode's whitelist, so the model could never call them. Both are fixed: the tools write the list the panel reads, and they are offered in execute mode.
+Progress never advanced, for two reasons at once. There were two task lists - a ref the tools wrote and the store the panel read - so a plan filled one and the tools the other. And the tools that report progress appeared in no mode's whitelist, so the model could never call them. Both are fixed: the tools write the list the panel reads, and they are offered in execute mode. The list the panel reads also decides which steps exist: `update_task` checked the step against the tools' own list, which every run empties and approving a plan never fills, so every report on an approved plan was refused as an invalid step.
 
 ### Rendering the conversation
 
