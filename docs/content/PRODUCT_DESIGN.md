@@ -750,6 +750,8 @@ The dialog also offered "Import attached PDFs" and a grid or force-directed layo
 3. Selected citation nodes can be added to the library as new items ("Add to Zotero"); an item whose DOI is already there is skipped
 4. The library browser (Settings > Zotero > Library) searches the library, imports chosen items, and manages collections, tags, item fields and the trash
 
+**Zotero connection state (required behavior):** Zotero counts as connected while a user id and an API key are both stored, and that state follows them as they change: entering both in Settings shows the Collections and Library sections at once, and clearing either hides them, as does every other place that offers a Zotero action. The state was derived from localStorage and a plain map of keys, which Vue does not track, so it was computed once when the panel opened and kept; the sections appeared only after Settings was closed and opened again. The stored keys and the user id are reactive for that reason.
+
 Lists from the Web API are read page by page, 100 entries a request: the API returns 25 when no limit is given. Collections were read in one request, so a library with more than 25 collections showed only the first 25 in the settings, the library browser and the `zotero_list_collections` tool.
 
 Every exchange is a single action: nothing is synchronised, so a change on one side does not reach the other. An existing Zotero item is changed only by an explicit edit, tag, collection or trash action, never as a side effect of importing or adding. Only the personal library is reached. The steps are in `features.md` > Zotero Integration.
