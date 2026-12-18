@@ -42,11 +42,24 @@ describe('entity badges on the canvas', () => {
 })
 
 describe('the canvas wiring', () => {
+  // A property set to a store array, on its own line or inside a one-line
+  // call: `key: store.nodes` followed by a comma, a brace or the line's end.
+  // A getter (`return store.nodes`) or a call (`store.nodes.map(`) is fine
+  const BY_VALUE = /\b[a-zA-Z]+: store\.(filteredNodes|selectedNodeIds|workspaces|nodes|edges|filteredEdges|graphEdges|frames|storylines)\s*(?=[,}]|$)/gm
+
   it('passes no store array by value', () => {
     const canvas = readFileSync(resolve(__dirname, '../canvas/GraphCanvas.vue'), 'utf-8')
-    const byValue = canvas.match(
-      /^\s+[a-zA-Z]+: store\.(filteredNodes|selectedNodeIds|workspaces|nodes|edges|filteredEdges|graphEdges|frames|storylines),?\s*$/gm
-    )
-    expect(byValue ?? []).toEqual([])
+    expect(canvas.match(BY_VALUE) ?? []).toEqual([])
+  })
+
+  it('recognises a by-value pass on its own line and inside a one-line call', () => {
+    const own = '  useX({\n    filteredNodes: store.filteredNodes,\n  })'
+    const inline = 'useX({ scale, workspaces: store.workspaces, getNode })'
+    const last = 'useX({ nodes: store.nodes })'
+    const fine = 'useX({ get nodes() { return store.nodes }, n: store.nodes.length, sel: computed(() => store.selectedNodeIds) })'
+    expect(own.match(BY_VALUE)).toHaveLength(1)
+    expect(inline.match(BY_VALUE)).toHaveLength(1)
+    expect(last.match(BY_VALUE)).toHaveLength(1)
+    expect(fine.match(BY_VALUE)).toBeNull()
   })
 })

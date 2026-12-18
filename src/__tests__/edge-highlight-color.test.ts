@@ -26,26 +26,27 @@ function highlightIn(theme: string) {
 const RED_LIGHT = 'rgba(239, 68, 68, 0.28)'
 const RED_LIGHT_OLD = 'rgba(239, 68, 68, 0.18)'
 const RED_DARK = '#4d1f30'
-
-function opaqueHex(color: string): boolean {
-  return /^#[0-9a-f]{6}$/i.test(color)
-}
+const BLUE_LIGHT = 'rgba(59, 130, 246, 0.28)'
+const BLUE_DARK = '#003d4d'
 
 describe('the colour of an edge drawn in its card colour', () => {
   it.each([RED_LIGHT, RED_LIGHT_OLD, RED_DARK])('is an opaque red in the light theme for %s', card => {
-    const color = highlightIn('light').getEdgeHighlightColor(card)
-    expect(opaqueHex(color), color).toBe(true)
-    expect(color).not.toBe(card)
+    expect(highlightIn('light').getEdgeHighlightColor(card)).toBe('#dc2626')
   })
 
   it.each([RED_LIGHT, RED_DARK])('is a neon red in the cyber theme for %s', card => {
     expect(highlightIn('cyber').getEdgeHighlightColor(card)).toBe('#ff3366')
   })
 
-  it('is a bright red in the dark theme, not the card background', () => {
-    const color = highlightIn('dark').getEdgeHighlightColor(RED_DARK)
-    expect(opaqueHex(color)).toBe(true)
-    expect(color).not.toBe(RED_DARK)
+  it.each(['dark', 'pitch-black'])('is a bright red in the %s theme, not the card background', theme => {
+    expect(highlightIn(theme).getEdgeHighlightColor(RED_DARK)).toBe('#f87171')
+  })
+
+  it.each(['light', 'dark', 'cyber'])('follows the card: a blue card gives a blue edge in the %s theme', theme => {
+    const styling = highlightIn(theme)
+    const expected = { light: '#2563eb', dark: '#60a5fa', cyber: '#00ccff' }[theme]
+    expect(styling.getEdgeHighlightColor(BLUE_LIGHT)).toBe(expected)
+    expect(styling.getEdgeHighlightColor(BLUE_DARK)).toBe(expected)
   })
 
   it('has an arrowhead marker for every highlight colour', () => {
