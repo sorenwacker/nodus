@@ -4,7 +4,20 @@
  * Handles: auto_layout
  */
 
-import { defineTool } from '../registry'
+import { defineTool, type ToolContext } from '../registry'
+
+/**
+ * Make a layout's moves as one undo step through the node service, as
+ * move_node and batch_update do; the store records no undo for a move
+ * (PRODUCT_DESIGN.md > Recording an undo step).
+ */
+async function moveAll(ctx: ToolContext, moves: Array<{ id: string; x: number; y: number }>): Promise<void> {
+  if (ctx.service) {
+    await ctx.service.moveNodes(moves)
+    return
+  }
+  for (const move of moves) await ctx.store.updateNodePosition(move.id, move.x, move.y)
+}
 
 export function registerLayoutTools(): void {
   defineTool<{ layout: string; sort?: string }>(
@@ -75,15 +88,14 @@ export function registerLayoutTools(): void {
           centerY,
           iterations: 300,
         })
-        for (const node of nodes) {
+        await moveAll(ctx, nodes.flatMap(node => {
           const pos = positions.get(node.id)
-          if (pos) {
-            await ctx.store.updateNodePosition(node.id, pos.x, pos.y)
-          }
-        }
+          return pos ? [{ id: node.id, x: pos.x, y: pos.y }] : []
+        }))
         return `Arranged ${nodes.length} nodes using force-directed layout`
       }
 
+      const moves: Array<{ id: string; x: number; y: number }> = []
       for (let i = 0; i < nodes.length; i++) {
         let x: number, y: number
         if (layout === 'horizontal') {
@@ -117,8 +129,9 @@ export function registerLayoutTools(): void {
           x = 100 + (i % cols) * (nodeWidth + gap)
           y = 100 + Math.floor(i / cols) * (nodeHeight + gap)
         }
-        await ctx.store.updateNodePosition(nodes[i].id, x, y)
+        moves.push({ id: nodes[i].id, x, y })
       }
+      await moveAll(ctx, moves)
       return `Arranged ${nodes.length} nodes in ${layout} layout`
     },
     { category: 'layout' }

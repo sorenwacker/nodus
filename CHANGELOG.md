@@ -45,6 +45,7 @@ All notable changes to Nodus are documented in this file.
 - A node's title, colour, tags, border, pin, workspace and undo restore are stored before the canvas shows them, and a refusal is reported; a refused move or resize puts the node back. All were shown regardless and a refusal only logged
 - Turning vault sync on or off takes effect for saves at once; saves read the setting from startup, so turning it off brought a false "Saved to Nodus only" on every save
 - An agent tool call is one undo step, its marker actions and registry tools included, and an edit made while it runs keeps a step of its own; editing during an agent run merged the edit into the run's step, and batch and selection tools left one step per node
+- The agent's auto_layout can be undone in one step; its moves recorded nothing
 
 ## [1.8.0] - 2026-12-11
 
