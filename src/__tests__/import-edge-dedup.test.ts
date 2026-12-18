@@ -31,7 +31,7 @@ vi.mock('../lib/tauri', async importOriginal => ({
     return []
   }),
   refreshWorkspace: vi.fn().mockResolvedValue(0),
-  setWorkspaceSync: vi.fn().mockResolvedValue(undefined),
+  enableWorkspaceSync: vi.fn().mockResolvedValue(undefined),
   syncAllWikilinks: vi.fn().mockResolvedValue(0),
 }))
 
@@ -51,6 +51,7 @@ describe('importing a vault whose notes are connected twice', () => {
       reloadFrames: vi.fn().mockResolvedValue(undefined),
       createNode: vi.fn(),
       watchVault: vi.fn().mockResolvedValue(undefined),
+      enableWorkspaceSync: vi.fn().mockResolvedValue(undefined),
       getVaultPath: () => '/v',
       deduplicateEdges: (edges: Edge[]) => edges,
     } as unknown as ImportDeps)

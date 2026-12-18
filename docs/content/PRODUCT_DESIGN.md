@@ -1143,6 +1143,8 @@ Edges are reloaded once per burst of external changes, not once per file: the re
 - Either case now raises a notification naming the node. The database still holds the edit - nothing is lost at the moment it happens - but the vault copy is behind, and the next external change to that file would replace the newer text with the older.
 - Fifteen nodes in one workspace reached this state before it was noticed: text written to the database on one day, files untouched for five months.
 
+Whether the open workspace syncs its vault is read from the app's workspace list, so that list changes with the setting. The workspace editor and an import write the vault folder and the sync switch through the workspace store, which updates its list. They wrote to the backend only, and the list kept the value read at startup: after sync was turned off, every save of a note with a file warned "Saved to Nodus only"; after it was turned on, a failed file write went unreported.
+
 ### Reconciling a file with the node open in the editor
 
 **Required behavior:** An external change to a file is never written over an editor that is open on that node. The editor's copy is what the user is looking at and typing into; replacing it under them destroys text no undo step covers.

@@ -43,6 +43,7 @@ All notable changes to Nodus are documented in this file.
 - Resetting the default workspace removes only the notes the backend deleted, with their edges, and stops with a notice when a note remains; a refused note vanished and returned beside a new starter set
 - A workspace delete the backend refused keeps the workspace and the dialog, and says so; it was removed from the list and reported as deleted
 - A node's title, colour, tags, border, pin, workspace and undo restore are stored before the canvas shows them, and a refusal is reported; a refused move or resize puts the node back. All were shown regardless and a refusal only logged
+- Turning vault sync on or off takes effect for saves at once; saves read the setting from startup, so turning it off brought a false "Saved to Nodus only" on every save
 
 ## [1.8.0] - 2026-12-11
 

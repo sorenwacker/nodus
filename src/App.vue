@@ -213,7 +213,7 @@ const newWorkspaceName = ref('')
 const editingWorkspace = ref<{ id: string | null; name: string; vault_path: string | null; sync_enabled: boolean } | null>(null)
 
 // Tauri workspace functions
-import { invoke, pickFolder, getWorkspace, setWorkspaceSync, setWorkspaceVaultPath, syncMissingFiles, syncAllWikilinks, linkNodesToFiles, exportNodesToFiles, exportOkfBundle } from './lib/tauri'
+import { invoke, pickFolder, getWorkspace, syncMissingFiles, syncAllWikilinks, linkNodesToFiles, exportNodesToFiles, exportOkfBundle } from './lib/tauri'
 import { useOkfBackfill } from './composables/useOkfBackfill'
 
 // MCP Server
@@ -420,8 +420,8 @@ async function saveWorkspaceChanges() {
     }
 
     // Save vault settings
-    await setWorkspaceVaultPath(editingWorkspace.value.id, editingWorkspace.value.vault_path)
-    await setWorkspaceSync(editingWorkspace.value.id, editingWorkspace.value.sync_enabled)
+    const { vault_path, sync_enabled } = editingWorkspace.value
+    await store.setWorkspaceVaultSettings(editingWorkspace.value.id, { vault_path, sync_enabled })
 
     // Start/stop watcher based on sync setting
     if (editingWorkspace.value.sync_enabled && editingWorkspace.value.vault_path) {

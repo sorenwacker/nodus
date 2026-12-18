@@ -414,6 +414,7 @@ export const useNodesStore = defineStore('nodes', () => {
   const recoverWorkspace = (id: string) => recoverWorkspaceFn(workspaceStore, id)
   const getOrphanedWorkspaceIds = () => getOrphanedWorkspaceIdsFn(workspaceStore, nodes.value)
   const renameWorkspace = (id: string, newName: string) => renameWorkspaceFn(workspaceStore, id, newName)
+  const setWorkspaceVaultSettings = workspaceStore.setVaultSettings
 
   function clearCanvas() {
     clearCanvasFn(deps)
@@ -463,6 +464,7 @@ export const useNodesStore = defineStore('nodes', () => {
     deduplicateEdges: (e) => edgesStore.deduplicateEdgesLocal(e),
     createNode,
     watchVault: (path) => fileSync.watchVault(path),
+    enableWorkspaceSync: id => workspaceStore.setVaultSettings(id, { sync_enabled: true }),
     updateNodePosition: (id, x, y) => {
       const node = nodes.value.find((n) => n.id === id)
       if (node) {
@@ -640,6 +642,7 @@ export const useNodesStore = defineStore('nodes', () => {
     recoverWorkspace,
     getOrphanedWorkspaceIds,
     renameWorkspace,
+    setWorkspaceVaultSettings,
     clearCanvas,
     resetDefaultWorkspace,
     // Edge cleanup
