@@ -1720,7 +1720,7 @@ A reorder names the nodes the user sees, which leaves out a member in the trash:
 
 An undo step is recorded when something changes, not when a gesture might begin. A press on a node or a resize handle that never moves has changed nothing, and an entry for it means the next undo does nothing visible while the step the user wanted stays buried.
 
-Dragging waits for three pixels of movement before recording. Resizing recorded on `pointerdown`, so every click on a handle added a step. Resizing now captures the sizes at `pointerdown` - they are the baseline, and must be read before anything moves - but records the step only once movement passes the same threshold.
+Dragging waits for three pixels of movement before recording. A custom colour is applied when the colour picker closes on it, not for each colour passed while dragging inside the picker; each of those wrote every selected card and recorded a step, so one choice left dozens. Resizing recorded on `pointerdown`, so every click on a handle added a step. Resizing now captures the sizes at `pointerdown` - they are the baseline, and must be read before anything moves - but records the step only once movement passes the same threshold.
 
 A bulk rewrite is one step. Three batch tools rewrote node content with no undo entry at all, while the single-node tool beside them recorded one. An entry per node would be no better: reversing one instruction would mean pressing undo once per node. Colour and size already model this as one entry holding a map of what changed, and content now does the same.
 
