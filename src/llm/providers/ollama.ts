@@ -15,6 +15,32 @@ import type {
 } from './types'
 import { extractToolCallsFromContent, parseOllamaToolCalls } from './toolCallParser'
 
+/**
+ * The agent keeps a tool call's arguments as a JSON string, as OpenAI sends
+ * them. Ollama's chat API takes an object, and refused the second request of
+ * a tool loop when the history carried strings.
+ */
+function withArgumentObjects(message: LLMMessage): LLMMessage | Record<string, unknown> {
+  if (!message.tool_calls?.length) return message
+  return {
+    ...message,
+    tool_calls: message.tool_calls.map(call => ({
+      ...call,
+      function: { ...call.function, arguments: argumentObject(call.function.arguments) },
+    })),
+  }
+}
+
+function argumentObject(args: unknown): Record<string, unknown> {
+  if (typeof args !== 'string') return (args as Record<string, unknown>) ?? {}
+  try {
+    const parsed = JSON.parse(args)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
 export class OllamaProvider implements ILLMProvider {
   readonly id = 'ollama'
   readonly name = 'Ollama (Local)'
@@ -129,28 +155,40 @@ export class OllamaProvider implements ILLMProvider {
       }
 
       // Streamed responses arrive as NDJSON. A network chunk can end mid-line,
-      // so buffer the tail until its closing newline arrives.
+      // so buffer the tail until its closing newline arrives. The answer is
+      // complete only once the done line arrives: an error line Ollama sends
+      // when generation fails was ignored, and a stream cut short returned
+      // its partial text as the answer (PRODUCT_DESIGN.md > Streaming responses)
       const reader = response.body!.getReader()
       const decoder = new TextDecoder()
       let buffer = ''
       let content = ''
+      let finished = false
+      const readLine = (raw: string) => {
+        const line = raw.trim()
+        if (!line) return
+        const data = JSON.parse(line)
+        if (data.error) throw new Error(`Ollama error: ${data.error}`)
+        if (data.response) {
+          content += data.response
+          options.onProgress!(content)
+        }
+        if (data.done) finished = true
+      }
       for (;;) {
         const { done, value } = await reader.read()
         if (done) break
         buffer += decoder.decode(value, { stream: true })
         let newline
         while ((newline = buffer.indexOf('\n')) !== -1) {
-          const line = buffer.slice(0, newline).trim()
+          readLine(buffer.slice(0, newline))
           buffer = buffer.slice(newline + 1)
-          if (!line) continue
-          const data = JSON.parse(line)
-          if (data.response) {
-            content += data.response
-            options.onProgress!(content)
-          }
         }
       }
+      // The last line may arrive without its newline
+      readLine(buffer + decoder.decode())
       clearTimeout(timeout)
+      if (!finished) throw new Error('The response ended before it was complete')
       return { content }
     } catch (e: unknown) {
       clearTimeout(timeout)
@@ -178,7 +216,7 @@ export class OllamaProvider implements ILLMProvider {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: this.model,
-          messages: options.messages,
+          messages: options.messages.map(withArgumentObjects),
           tools: options.tools,
           stream: false,
           options: {

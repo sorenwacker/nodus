@@ -364,7 +364,8 @@ The integral is: $ integral_a^b f(x) dif x $
 - Chat requests with tools, which is every request an agent run makes, stream as well. Only generation streamed at first, so the agent's requests still arrived as one body: an agent that had searched the notes and read the one it needed then asked for the answer, and the gateway in front of the model gave up on that buffered answer with a 504 while the two shorter requests before it had gone through. A streamed tool call arrives as fragments, one per delta, each carrying the index of the call it belongs to; the fragments are joined by index into whole calls, so a call whose name arrives in one delta and whose arguments arrive over the next twenty is one call.
 - A provider or endpoint that does not stream still works: the response is read whole, as before.
 - There is no streaming switch in the settings. One existed, and saved a value that no provider read, so it promised control over something it did not touch.
-- A stream that ends mid-message is an error, not a short answer. Silently returning a truncated generation would corrupt the text it was cleaning.
+- A stream that ends mid-message is an error, not a short answer. Silently returning a truncated generation would corrupt the text it was cleaning. For Ollama, a stream is complete only once its done line arrives, an error line in the stream fails the request with that error, and a last line without a trailing newline is still read. It read only the text of each line, so a generation that failed or was cut was returned as a successful answer.
+- A tool call in the history is sent to Ollama with its arguments as an object. The agent keeps them as a JSON string, as OpenAI sends them, and Ollama's chat API refused the second request of a tool loop because of it.
 
 ### Localisation
 

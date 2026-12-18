@@ -56,6 +56,8 @@ All notable changes to Nodus are documented in this file.
 - The task panel advances through an approved plan; the agent's progress reports on its steps were all refused as invalid
 - A new Anthropic configuration uses Claude Opus 5.5, and the models offered when the model list cannot be read are current ones; the default and the list named retired Claude 3 and 3.5 models, which failed on every request
 - The context window and token limit set in Settings take effect for every provider; Anthropic and OpenAI ignored the context window, and only Anthropic sent the token limit
+- An Ollama generation that fails or is cut off is reported as a failure; its partial text was returned as the answer
+- Agent runs on Ollama continue after the first tool call; the tool-call history was sent in a form Ollama refuses
 
 ## [1.8.0] - 2026-12-11
 
