@@ -49,12 +49,11 @@ export interface QueueStats {
 
 class LLMQueue {
   private queue: QueuedRequest[] = []
-  /** Ends the wait of a retry when the current request is cancelled */
+  /** Cancels the current request: rejects it and ends any wait between retries */
   private abort: AbortController | null = null
   private processing = ref(false)
   private currentRequest = ref<string | null>(null)
   private stats = ref({ totalProcessed: 0, totalFailed: 0 })
-  private cancelled = false
 
   /**
    * Generate text (queued)
@@ -125,50 +124,49 @@ class LLMQueue {
 
   /**
    * Process next request in queue
+   *
+   * Each request owns its abort controller. Cancelling rejects the request at
+   * once and frees the queue for the next one; the provider call is left to
+   * finish unheard, since the HTTP paths cannot all be aborted. Stop used to
+   * abort only the wait between retries, so the call ran on for up to its
+   * timeout and every request after Stop, a new run included, waited behind
+   * it (PRODUCT_DESIGN.md > Stopping a request).
    */
   private async processNext() {
     if (this.processing.value || this.queue.length === 0) return
 
     this.processing.value = true
-    this.cancelled = false
-    this.abort = new AbortController()
+    const abort = new AbortController()
+    this.abort = abort
     const request = this.queue.shift()!
     this.currentRequest.value = request.id
 
+    const cancelled = new Promise<never>((_, reject) => {
+      abort.signal.addEventListener('abort', () => reject(new Error('Cancelled')), { once: true })
+    })
+    const retryOptions = {
+      signal: abort.signal,
+      // The caller sees the retry too, so a failing provider looks
+      // different from a crash (PRODUCT_DESIGN.md > Retrying a provider failure)
+      onRetry: (attempt: number, error: Error, delayMs: number) => {
+        console.log(`[LLM Queue] Retry ${attempt} after ${delayMs}ms: ${error.message}`)
+        request.onRetry?.(attempt, error, delayMs)
+      },
+    }
+
     try {
       const provider = providerRegistry.getActiveProvider()
-
-      if (request.type === 'generate') {
-        // Use retry logic for generate requests
-        const result = await withRetry(
-          async () => {
-            if (this.cancelled) throw new Error('Cancelled')
+      const work = request.type === 'generate'
+        ? withRetry(async () => {
+            if (abort.signal.aborted) throw new Error('Cancelled')
             return provider.generate({
               prompt: request.prompt,
               system: request.system,
               onProgress: request.onProgress,
             })
-          },
-          {
-            signal: this.abort.signal,
-            onRetry: (attempt, error, delayMs) => {
-              console.log(`[LLM Queue] Retry ${attempt} after ${delayMs}ms: ${error.message}`)
-              request.onRetry?.(attempt, error, delayMs)
-            },
-          }
-        )
-
-        if (this.cancelled) {
-          request.reject(new Error('Cancelled'))
-        } else {
-          this.stats.value.totalProcessed++
-          request.resolve(result.content)
-        }
-      } else {
-        // Use retry logic for chat requests
-        const result = await withRetry(
-          async () => {
-            if (this.cancelled) throw new Error('Cancelled')
+          }, retryOptions).then(result => result.content as unknown)
+        : withRetry(async () => {
+            if (abort.signal.aborted) throw new Error('Cancelled')
             return provider.chat({
               messages: request.messages.map(m => ({
                 role: m.role,
@@ -178,31 +176,18 @@ class LLMQueue {
               })),
               tools: request.tools,
             })
-          },
-          {
-            signal: this.abort.signal,
-            // The caller sees the retry too, so a failing provider looks
-            // different from a crash (PRODUCT_DESIGN.md > Retrying a provider failure)
-            onRetry: (attempt, error, delayMs) => {
-              console.log(`[LLM Queue] Retry ${attempt} after ${delayMs}ms: ${error.message}`)
-              request.onRetry?.(attempt, error, delayMs)
-            },
-          }
-        )
+          }, retryOptions) as Promise<unknown>
 
-        if (this.cancelled) {
-          request.reject(new Error('Cancelled'))
-        } else {
-          this.stats.value.totalProcessed++
-          request.resolve(result)
-        }
-      }
+      const result = await Promise.race([work, cancelled])
+      this.stats.value.totalProcessed++
+      request.resolve(result)
     } catch (e: unknown) {
-      this.stats.value.totalFailed++
+      if (!abort.signal.aborted) this.stats.value.totalFailed++
       request.reject(e instanceof Error ? e : new Error(String(e)))
     } finally {
       this.processing.value = false
       this.currentRequest.value = null
+      if (this.abort === abort) this.abort = null
 
       // Process next
       if (this.queue.length > 0) {
@@ -215,7 +200,6 @@ class LLMQueue {
    * Cancel current request and clear queue
    */
   cancel() {
-    this.cancelled = true
     this.abort?.abort()
 
     // Reject all pending
@@ -229,7 +213,6 @@ class LLMQueue {
    * Cancel current only
    */
   cancelCurrent() {
-    this.cancelled = true
     this.abort?.abort()
   }
 

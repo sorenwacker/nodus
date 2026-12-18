@@ -1891,6 +1891,10 @@ A gateway timeout was missing from the list. Something between the application a
 - Stopping the run interrupts the wait. A retry that is waiting 45 seconds would otherwise keep the run alive that long after the user pressed stop.
 - A connection the gateway drops mid-body is transient and is retried. Once chat requests streamed, a gateway that had answered 504 to a buffered request instead sent the response headers, waited for the model, and closed the connection, which reaches the application as a body read ending in an unexpected end of file. The text carries no status and matched none of the retry patterns, so the run ended on the first drop.
 
+### Stopping a request
+
+Every model request goes through one queue, one request at a time. Stopping a run rejects its current request at once and frees the queue for the next one; the provider call is left to finish unheard, because the HTTP paths the providers use cannot all be aborted. Stop used to end only the wait between retries, so the call ran on until it answered or timed out, up to five minutes for a local model, and every request queued after Stop, a new run included, waited behind it.
+
 ### Reporting a provider failure
 
 A failed request says what the provider said. The message the API returned was parsed and then thrown inside the `try` whose own `catch` replaced it with generic text, so a bad key, a rate limit and an unknown model all arrived as the same sentence.
