@@ -2054,7 +2054,6 @@ defineExpose({
         :filename="pdfDrop.pendingBibImport.value.filename"
         :entry-count="pdfDrop.pendingBibImport.value.entries.length"
         :collection-name="pdfDrop.pendingBibImport.value.collectionName"
-        :has-attachments="pdfDrop.pendingBibImport.value.hasAttachments"
         @import="pdfDrop.confirmBibImport($event)"
         @cancel="pdfDrop.cancelBibImport()"
       />

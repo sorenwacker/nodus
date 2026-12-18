@@ -366,11 +366,6 @@
       "tagCollection": "Tag citations with the collection name",
       "collectionDetected": "Collection: {name}",
       "noCollection": "No collection detected in export",
-      "importAttachments": "Import attached PDFs",
-      "noAttachments": "No attachments found",
-      "layout": "Layout",
-      "layoutGrid": "Grid",
-      "layoutForce": "Force-directed",
       "importButton": "Import {count} citation | Import {count} citations"
     },
     "vaultTitle": "Import Obsidian Vault",

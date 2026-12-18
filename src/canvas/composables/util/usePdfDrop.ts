@@ -32,7 +32,6 @@ export interface PendingBibImport {
   filename: string
   entries: BibEntry[]
   collectionName: string | null
-  hasAttachments: boolean
   x: number
   y: number
 }
@@ -476,14 +475,12 @@ ${preprocessed}`
       }
 
       const collectionName = entries[0]?.collections?.[0] || null
-      const hasAttachments = entries.some(e => e.attachments && e.attachments.length > 0)
 
       const pending: PendingBibImport = {
         filePath,
         filename,
         entries,
         collectionName,
-        hasAttachments,
         x,
         y,
       }
@@ -500,7 +497,7 @@ ${preprocessed}`
   /**
    * Confirm pending bib import with options
    */
-  async function confirmBibImport(options: { tagCollection: boolean; importAttachments: boolean; layout: 'grid' | 'force' }) {
+  async function confirmBibImport(options: { tagCollection: boolean }) {
     const pending = pendingBibImport.value
     if (!pending) return { count: 0, collectionName: null }
 

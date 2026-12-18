@@ -737,11 +737,10 @@ Two methods for bringing citations in from Zotero:
 **Method 1: File Drop (Export/Import)**
 1. In Zotero: Right-click collection → Export Collection → CSL-JSON (Better BibTeX recommended)
 2. Drop the `.json` file onto the Nodus canvas
-3. If collection metadata detected, ImportOptionsModal appears with options:
-   - Optionally tag the citations with the collection name
-   - Import attached PDFs (future)
-   - Layout choice (grid/force)
+3. If collection metadata detected, ImportOptionsModal appears and offers to tag the citations with the collection name
 4. Citation nodes created in a grid
+
+The dialog also offered "Import attached PDFs" and a grid or force-directed layout. The import read neither choice, so both were removed; attachments are not imported and the layout is always a grid.
 
 **Method 2: Zotero Web API (Settings)**
 1. Settings → Zotero → enter the Zotero user ID and an API key, then test the connection

@@ -76,6 +76,7 @@ All notable changes to Nodus are documented in this file.
 - The vault watcher reports the notes of a folder moved into, out of or within the vault; they were not reported, so their nodes kept paths that no longer existed
 - A paper whose citation lookup failed can be fetched again; it stayed queued and was refused as already in queue
 - The node a PDF import is writing into pulses on the canvas, as documented; the canvas never told the import which node that was
+- The bibliography import dialog no longer offers "Import attached PDFs" or a force-directed layout, which the import ignored
 
 ## [1.8.0] - 2026-12-11
 
