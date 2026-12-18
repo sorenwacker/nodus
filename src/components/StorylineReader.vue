@@ -190,7 +190,7 @@ const navigation = useStorylineNavigation({
   nodeCount: () => nodes.value.length,
   onClose: () => emit('close'),
 })
-const { activeNodeIndex, goToNode, goToPrevious, goToNext, handleScroll: baseHandleScroll, setupKeyboardListeners, cleanupKeyboardListeners } = navigation
+const { activeNodeIndex, goToNode, goToPrevious, goToNext, setupKeyboardListeners, cleanupKeyboardListeners } = navigation
 
 // Comment state composable
 const comments = useStorylineReaderComments()
@@ -203,7 +203,8 @@ const { schedulePositionSave, restorePosition } = useScrollPositionMemory(
   activeNodeIndex
 )
 
-// Scroll observer for active section tracking
+// The one tracker of the section being read: it numbers sections by their
+// place in the storyline, comments included (PRODUCT_DESIGN.md > The section being read)
 const { activeIndex: observedActiveIndex, initObserver, refreshObserver } = useScrollObserver({
   root: contentRef,
   selector: '[data-node-index]',
@@ -222,12 +223,6 @@ const readingProgress = computed(() => {
   if (nodes.value.length <= 1) return 100
   return Math.round((activeNodeIndex.value / (nodes.value.length - 1)) * 100)
 })
-
-// Handle scroll with position saving
-function handleScroll() {
-  baseHandleScroll()
-  schedulePositionSave()
-}
 
 // Markdown rendering composable
 const markdownRendering = useStorylineMarkdownRendering()
@@ -454,7 +449,7 @@ watch(() => [props.storylineId, props.singleNodeId], loadStoryline)
 
         <!-- Text and link cards share one scroller, so the browser moves the
              cards with the text (PRODUCT_DESIGN.md > Anchored nodes) -->
-        <div ref="contentRef" class="reader-scroll" @scroll="handleScroll">
+        <div ref="contentRef" class="reader-scroll" @scroll="schedulePositionSave">
         <div
           id="reader-main-content"
           ref="textColumnRef"

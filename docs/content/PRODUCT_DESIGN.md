@@ -1569,6 +1569,10 @@ The reset deletes the default workspace's notes as any delete does: a note leave
 - The first screenful of content renders before the slide begins, in one pass small enough not to delay it. The remaining sections wait until the slide has settled, then fill in batch by batch with an animation frame between batches - below the fold, where filling in is invisible. Content that pops in while the panel is moving reads as flicker, which is the artifact this ordering exists to prevent.
 - Switching to another storyline while the reader is open keeps the current content visible until the new storyline's nodes have loaded. The loading state appears only when the reader has nothing to show; replacing readable content with a spinner is a flash, not feedback.
 
+### The section being read
+
+The reader tracks which section is being read with one tracker: the first section that reaches into the band from 20% to 40% of the text pane's height, numbered by its place in the storyline with comments counted. The table of contents highlight, the page indicator, the progress bar, the entity and reference sidebars and the remembered reading position all read that index. A second tracker on the scroll event counted only the text sections, so each comment above the section moved its index back by one, and on every scroll it overwrote the first tracker's value: the highlight pointed at the row before the one being read.
+
 ### Rendering node content
 
 **Required behavior:** A node's markdown is rendered when it is on screen, not because it exists. Rendering every node in the workspace in one synchronous pass costs about half a millisecond per node - 157ms measured for 300 nodes - and that time is spent on nodes nobody is looking at, in a burst that blocks the frame.

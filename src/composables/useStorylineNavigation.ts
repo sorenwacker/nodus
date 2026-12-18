@@ -8,7 +8,8 @@ export interface UseStorylineNavigationOptions {
 
 /**
  * Handles navigation within the storyline reader.
- * Provides functions for navigating between nodes, keyboard shortcuts, and scroll sync.
+ * Provides functions for navigating between nodes and keyboard shortcuts; the
+ * section being read is tracked by the reader's scroll observer.
  */
 export function useStorylineNavigation(options: UseStorylineNavigationOptions) {
   const { contentRef, nodeCount, onClose } = options
@@ -68,25 +69,6 @@ export function useStorylineNavigation(options: UseStorylineNavigationOptions) {
     }
   }
 
-  function handleScroll() {
-    if (!contentRef.value) return
-
-    const sections = contentRef.value.querySelectorAll('.node-section')
-    let closestIndex = 0
-    let closestDistance = Infinity
-
-    sections.forEach((section, index) => {
-      const rect = section.getBoundingClientRect()
-      const distance = Math.abs(rect.top - 100) // 100px offset for header
-      if (distance < closestDistance) {
-        closestDistance = distance
-        closestIndex = index
-      }
-    })
-
-    activeNodeIndex.value = closestIndex
-  }
-
   function setupKeyboardListeners() {
     window.addEventListener('keydown', handleKeydown)
   }
@@ -101,7 +83,6 @@ export function useStorylineNavigation(options: UseStorylineNavigationOptions) {
     goToPrevious,
     goToNext,
     handleKeydown,
-    handleScroll,
     setupKeyboardListeners,
     cleanupKeyboardListeners,
   }

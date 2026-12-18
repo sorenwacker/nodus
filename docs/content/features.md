@@ -185,7 +185,7 @@ One Undo restores every position. The log shows how the run ended. The layout is
 Create linear narratives through your knowledge graph:
 
 - Order nodes into a sequence
-- Navigate through storyline in reader mode
+- Navigate through storyline in reader mode; the contents list highlights the section being read, comments counted
 - Edit a section where you read it: double-click its text or its title to edit it in the editor described under Editing Notes, then save with Cmd/Ctrl+Enter or by clicking away, or cancel with Escape
 - Export storylines as documents
 - Color-code storyline edges
