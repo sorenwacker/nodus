@@ -64,6 +64,7 @@ All notable changes to Nodus are documented in this file.
 - The knowledge-base build runs all its phases and passes its findings to the agent in any workspace; in a workspace with 50 notes it stopped after one phase, with 30 it withheld its findings, and an incomplete phase dropped what the earlier ones found
 - Entity badges appear on nodes created or loaded after the canvas opened, and storyline actions use the current selection and workspace list; both read copies taken when the canvas was set up
 - Edges drawn in a card's colour are visible in every theme; they took the card's faint background tint, and in the cyber theme its dark background colour
+- A card shows an edit that keeps the text's length, and re-renders when resized or when the font scale changes; it kept showing the old rendering
 
 ## [1.8.0] - 2026-12-11
 
