@@ -185,7 +185,7 @@ One Undo restores every position. The log shows how the run ended. The layout is
 Create linear narratives through your knowledge graph:
 
 - Order nodes into a sequence
-- Navigate through storyline in reader mode
+- Navigate through storyline in reader mode; the contents list highlights the section being read, comments counted
 - Edit a section where you read it: double-click its text or its title to edit it in the editor described under Editing Notes, then save with Cmd/Ctrl+Enter or by clicking away, or cancel with Escape
 - Export storylines as documents
 - Color-code storyline edges
@@ -286,8 +286,9 @@ Each edge is active only at a handle in the middle of that edge, marked on scree
 In the overview:
 
 - Clicking a storyline row opens it in reader mode; the chevron on the row expands its ordered nodes inline instead
+- Drag an item onto a row to place it above that row, or onto the slot after the last row to place it last
 - Drag a storyline row to reorder storylines — the same drag used for reordering nodes within a storyline; the order persists and the timelines lanes follow it
-- Several storylines can have their item lists expanded at once
+- Several storylines can have their item lists expanded at once; a drag reorders only the list it started in
 - The overview shortens above an open timelines sheet instead of overlapping it
 - Storyline titles wrap to at most two lines instead of being truncated
 - Drag the separator between panel and canvas to set the panel width; the width persists across sessions
@@ -394,7 +395,7 @@ Nodus reads the library as it is stored on zotero.org, not the local Zotero data
 4. Enter the user ID and the API key under "Zotero Cloud".
 5. Select "Test connection".
 
-**Result:** the status shows "Connected" and the collections of the library are listed. A library without collections lists none; its items can still be imported.
+**Result:** the status shows "Connected" and the collections of the library are listed. The Collections and Library sections appear as soon as both fields are filled, and disappear when either is cleared. A library without collections lists none; its items can still be imported.
 
 A key without write access is enough for searching and importing; every action that changes the library fails without changing it.
 

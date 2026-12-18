@@ -10,17 +10,23 @@
 import { ref } from 'vue'
 
 export interface PointerReorderOptions {
-  /** CSS selector matching one reorderable item (scoped by containerSelector) */
+  /** CSS selector matching one reorderable item */
   itemSelector: string
-  /** CSS selector of the list container */
+  /** CSS selector of the list container; a drag stays within the list it started in */
   containerSelector: string
   /** Called after a completed drag with the source and target item indices */
   onReorder: (fromIndex: number, toIndex: number) => void
   /** Elements that must not start a drag (default: buttons and inputs) */
   ignoreSelector?: string
+  /** The slot after the last item: dropping there moves the item to the end */
+  endSelector?: string
 }
 
-/** Move a list element from one index to another, returning a new array */
+/**
+ * Move a list element from one index to another, returning a new array.
+ * The target is the index the element is inserted before; the list length
+ * means the end.
+ */
 export function moveItem<T>(list: readonly T[], fromIndex: number, toIndex: number): T[] {
   const copy = [...list]
   const [removed] = copy.splice(fromIndex, 1)
@@ -31,7 +37,7 @@ export function moveItem<T>(list: readonly T[], fromIndex: number, toIndex: numb
 }
 
 export function usePointerReorder(options: PointerReorderOptions) {
-  const { itemSelector, containerSelector, onReorder } = options
+  const { itemSelector, containerSelector, endSelector, onReorder } = options
   const ignoreSelector = options.ignoreSelector ?? 'button, input, textarea'
 
   const draggingIndex = ref<number | null>(null)
@@ -39,9 +45,13 @@ export function usePointerReorder(options: PointerReorderOptions) {
 
   let pointerStartY = 0
   let isDragging = false
+  let container: Element | null = null
 
+  /** The items of the list the drag started in: other lists on screen number their items from 0 too */
   function items(): Element[] {
-    return Array.from(document.querySelectorAll(`${containerSelector} ${itemSelector}`))
+    if (!container) return []
+    return Array.from(container.querySelectorAll(itemSelector))
+      .filter(item => item.closest(containerSelector) === container)
   }
 
   function onPointerDown(e: PointerEvent, index: number) {
@@ -54,6 +64,7 @@ export function usePointerReorder(options: PointerReorderOptions) {
     // opening the reader). The document listeners track the drag instead.
     e.preventDefault()
 
+    container = (e.target as HTMLElement).closest(containerSelector)
     draggingIndex.value = index
     pointerStartY = e.clientY
     isDragging = false
@@ -83,6 +94,7 @@ export function usePointerReorder(options: PointerReorderOptions) {
     draggingIndex.value = null
     dragOverIndex.value = null
     isDragging = false
+    container = null
   }
 
   function onPointerMove(e: PointerEvent) {
@@ -94,13 +106,28 @@ export function usePointerReorder(options: PointerReorderOptions) {
     if (!isDragging) return
 
     const under = document.elementsFromPoint(e.clientX, e.clientY)
+    const hoverIndex = targetIndex(under)
+    if (hoverIndex !== null) {
+      dragOverIndex.value = changesOrder(draggingIndex.value, hoverIndex) ? hoverIndex : null
+    }
+  }
+
+  /** Inserting an item before itself or before the next item leaves the order as it is */
+  function changesOrder(fromIndex: number, toIndex: number): boolean {
+    return toIndex !== fromIndex && toIndex !== fromIndex + 1
+  }
+
+  /** The index an item would be inserted before, from the elements under the pointer */
+  function targetIndex(under: Element[]): number | null {
+    const listItems = items()
     const item = under.find(el => el.matches(itemSelector))
     if (item) {
-      const hoverIndex = items().indexOf(item)
-      if (hoverIndex !== -1 && hoverIndex !== draggingIndex.value) {
-        dragOverIndex.value = hoverIndex
-      }
+      const index = listItems.indexOf(item)
+      return index === -1 ? null : index
     }
+    const end = endSelector ? under.find(el => el.matches(endSelector)) : undefined
+    if (end && end.closest(containerSelector) === container) return listItems.length
+    return null
   }
 
   function onPointerUp() {
@@ -110,7 +137,7 @@ export function usePointerReorder(options: PointerReorderOptions) {
     endDrag()
 
     if (fromIndex === null) return
-    if (wasDragging && toIndex !== null && toIndex !== fromIndex) {
+    if (wasDragging && toIndex !== null && changesOrder(fromIndex, toIndex)) {
       onReorder(fromIndex, toIndex)
     }
   }

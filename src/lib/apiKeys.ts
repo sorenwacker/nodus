@@ -6,7 +6,7 @@
  * settings getters stay synchronous. A key typed into Settings is written to
  * the store once typing pauses, not on every keystroke.
  */
-import { ref } from 'vue'
+import { ref, reactive } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 
 /** The names the backend accepts */
@@ -20,7 +20,8 @@ const PROVIDER_CONFIGS = 'nodus_llm_provider_configs'
 /** Debounce for writes from a key field, so a key is stored once, not per keystroke */
 const WRITE_DELAY_MS = 600
 
-const keys = new Map<string, string>()
+/** Reactive, so state derived from a key - Zotero being connected - follows it as it changes */
+const keys = reactive(new Map<string, string>())
 const pendingWrites = new Map<string, ReturnType<typeof setTimeout>>()
 const inFlight = new Set<Promise<boolean>>()
 

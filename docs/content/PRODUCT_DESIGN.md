@@ -750,6 +750,8 @@ The dialog also offered "Import attached PDFs" and a grid or force-directed layo
 3. Selected citation nodes can be added to the library as new items ("Add to Zotero"); an item whose DOI is already there is skipped
 4. The library browser (Settings > Zotero > Library) searches the library, imports chosen items, and manages collections, tags, item fields and the trash
 
+**Zotero connection state (required behavior):** Zotero counts as connected while a user id and an API key are both stored, and that state follows them as they change: entering both in Settings shows the Collections and Library sections at once, and clearing either hides them, as does every other place that offers a Zotero action. The state was derived from localStorage and a plain map of keys, which Vue does not track, so it was computed once when the panel opened and kept; the sections appeared only after Settings was closed and opened again. The stored keys and the user id are reactive for that reason.
+
 Lists from the Web API are read page by page, 100 entries a request: the API returns 25 when no limit is given. Collections were read in one request, so a library with more than 25 collections showed only the first 25 in the settings, the library browser and the `zotero_list_collections` tool.
 
 Every exchange is a single action: nothing is synchronised, so a change on one side does not reach the other. An existing Zotero item is changed only by an explicit edit, tag, collection or trash action, never as a side effect of importing or adding. Only the personal library is reached. The steps are in `features.md` > Zotero Integration.
@@ -1569,6 +1571,10 @@ The reset deletes the default workspace's notes as any delete does: a note leave
 - The first screenful of content renders before the slide begins, in one pass small enough not to delay it. The remaining sections wait until the slide has settled, then fill in batch by batch with an animation frame between batches - below the fold, where filling in is invisible. Content that pops in while the panel is moving reads as flicker, which is the artifact this ordering exists to prevent.
 - Switching to another storyline while the reader is open keeps the current content visible until the new storyline's nodes have loaded. The loading state appears only when the reader has nothing to show; replacing readable content with a spinner is a flash, not feedback.
 
+### The section being read
+
+The reader tracks which section is being read with one tracker: the first section that reaches into the band from 20% to 40% of the text pane's height, numbered by its place in the storyline with comments counted. The table of contents highlight, the page indicator, the progress bar, the entity and reference sidebars and the remembered reading position all read that index. A second tracker on the scroll event counted only the text sections, so each comment above the section moved its index back by one, and on every scroll it overwrote the first tracker's value: the highlight pointed at the row before the one being read.
+
 ### Rendering node content
 
 **Required behavior:** A node's markdown is rendered when it is on screen, not because it exists. Rendering every node in the workspace in one synchronous pass costs about half a millisecond per node - 157ms measured for 300 nodes - and that time is spent on nodes nobody is looking at, in a burst that blocks the frame.
@@ -1734,6 +1740,12 @@ Removing a node from a storyline changes the chain edges only after the backend 
 The sequence stays numbered from zero without gaps, whatever reorders came before. A removal either completes or changes nothing: closing the gap after a reorder violated the unique order constraint, and because the removal and the renumbering were not one transaction, the node was gone while the call reported failure.
 
 A reorder names the nodes the user sees, which leaves out a member in the trash: its storyline entry stays so that restoring the node puts it back. The named nodes take the first places, in the order given, and every member not named follows in its current order, so the whole sequence is renumbered in one transaction. Renumbering only the named nodes collided with a trashed member's place, the reorder was rolled back, and the interface, which keeps the order it showed, lost it on the next load.
+
+### Reordering a storyline's items
+
+A drag stays within the list it started in. Several storyline lists can be on screen at once: expanded sections of the overview, and the reader's table of contents. Each numbers its items from zero, so the drop position is counted among the items of the list being dragged in, and a row of another list is not a drop target. Counting the items of every list on screen moved the item by the length of the lists above it and saved that order.
+
+Dropping on a row inserts the dragged item above that row, which the drop line above the row shows. The slot after the last row is a drop target too, and moves the item to the end: with rows as the only targets, no drag could make an item last. A drop that leaves the order as it was - above the item itself or above the row below it - shows no drop line and saves nothing.
 
 ### Recording an undo step
 
@@ -2601,6 +2613,7 @@ The web view of the packaged application connects only to the hosts its content 
 - A count of nodes is only stated when the plan names them. A step that names its targets contributes those targets; the summary says how many and can list them.
 - A step that names no targets has an unknown scope: it may touch one node or every node in the workspace. The summary says the scope is unstated rather than counting the step as one node - counting steps and labelling them nodes is how a step rewriting 317 nodes was presented as editing one.
 - Counts and scope warnings are derived from the same source the executor uses, so the summary cannot drift from what the plan does.
+- The summary, the step labels and the headings are in the user's language, with the plural chosen by the count. They were English sentences beside translated buttons, so a user of another locale was asked to approve a plan described in a language the rest of the dialog did not use.
 
 ### Anchored nodes
 

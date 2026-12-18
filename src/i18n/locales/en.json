@@ -416,7 +416,26 @@
     "steps": "steps",
     "reject": "Reject",
     "approve": "Approve",
-    "approveShortcut": "Approve (Cmd+Enter)"
+    "approveShortcut": "Approve (Cmd+Enter)",
+    "untitled": "Plan",
+    "intentLead": "This plan will",
+    "newNodes": "New nodes:",
+    "intent": {
+      "create": "create {count} new node | create {count} new nodes",
+      "editNamed": "edit {count} named node | edit {count} named nodes",
+      "editUnscoped": "edit an unstated number of nodes ({count} step names no targets) | edit an unstated number of nodes ({count} steps name no targets)",
+      "deleteUnscoped": "delete an unstated number of nodes ({count} step names no targets) | delete an unstated number of nodes ({count} steps name no targets)",
+      "delete": "delete {count} node | delete {count} nodes",
+      "connect": "add connections"
+    },
+    "action": {
+      "create": "New",
+      "edit": "Edit",
+      "delete": "Delete",
+      "connect": "Connect",
+      "research": "Research",
+      "other": "Other"
+    }
   },
   "storyline": {
     "insertNode": "Insert node",

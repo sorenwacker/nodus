@@ -2,6 +2,7 @@
  * Centralized localStorage management
  * Single source of truth for all persisted state
  */
+import { ref } from 'vue'
 import type { Workspace } from '../types'
 import type { SessionMemory, StackTask } from '../llm/types'
 import { getApiKey, setApiKey, llmProvidersWithKeys } from './apiKeys'
@@ -542,14 +543,23 @@ export const memoryStorage = {
 }
 
 /**
+ * Counts writes of the Zotero user id. localStorage is not reactive; reading
+ * this makes the user id a dependency of whatever derives from it, such as
+ * whether Zotero is connected (PRODUCT_DESIGN.md > Zotero connection state)
+ */
+const zoteroUserIdWrites = ref(0)
+
+/**
  * Zotero Cloud API settings storage
  */
 export const zoteroStorage = {
   getUserId(): string {
+    void zoteroUserIdWrites.value
     return localStorage.getItem(KEYS.zoteroUserId) || ''
   },
   setUserId(value: string): void {
     localStorage.setItem(KEYS.zoteroUserId, value)
+    zoteroUserIdWrites.value++
   },
   getApiKey(): string {
     return getApiKey('zotero')
@@ -562,6 +572,7 @@ export const zoteroStorage = {
   },
   clear(): void {
     localStorage.removeItem(KEYS.zoteroUserId)
+    zoteroUserIdWrites.value++
     setApiKey('zotero', '')
   },
 }

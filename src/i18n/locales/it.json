@@ -416,7 +416,26 @@
     "steps": "passaggi",
     "reject": "Rifiuta",
     "approve": "Approva",
-    "approveShortcut": "Approva (Cmd+Invio)"
+    "approveShortcut": "Approva (Cmd+Invio)",
+    "untitled": "Piano",
+    "intentLead": "Questo piano",
+    "newNodes": "Nuovi nodi:",
+    "intent": {
+      "create": "creerà {count} nuovo nodo | creerà {count} nuovi nodi",
+      "editNamed": "modificherà {count} nodo indicato | modificherà {count} nodi indicati",
+      "editUnscoped": "modificherà un numero non indicato di nodi ({count} passaggio non indica destinazioni) | modificherà un numero non indicato di nodi ({count} passaggi non indicano destinazioni)",
+      "deleteUnscoped": "eliminerà un numero non indicato di nodi ({count} passaggio non indica destinazioni) | eliminerà un numero non indicato di nodi ({count} passaggi non indicano destinazioni)",
+      "delete": "eliminerà {count} nodo | eliminerà {count} nodi",
+      "connect": "aggiungerà collegamenti"
+    },
+    "action": {
+      "create": "Nuovo",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "connect": "Collega",
+      "research": "Ricerca",
+      "other": "Altro"
+    }
   },
   "storyline": {
     "insertNode": "Inserisci nodo",
