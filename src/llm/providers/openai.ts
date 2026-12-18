@@ -24,12 +24,17 @@ export class OpenAIProvider implements ILLMProvider {
   private baseUrl = 'https://api.openai.com/v1'
   private model = 'gpt-4o-mini'
   private timeout = 60000
+  private maxTokens = 4096
+  /** Used by the agent to budget its prompt; the API itself takes no such setting */
+  private contextLength = 4096
 
   configure(config: Record<string, unknown>): void {
     if (config.apiKey) this.apiKey = config.apiKey as string
     if (config.baseUrl) this.baseUrl = config.baseUrl as string
     if (config.model) this.model = config.model as string
     if (config.timeout) this.timeout = config.timeout as number
+    if (config.maxTokens) this.maxTokens = config.maxTokens as number
+    if (config.contextLength) this.contextLength = config.contextLength as number
   }
 
   getConfig(): Record<string, unknown> {
@@ -38,6 +43,8 @@ export class OpenAIProvider implements ILLMProvider {
       baseUrl: this.baseUrl,
       model: this.model,
       timeout: this.timeout,
+      maxTokens: this.maxTokens,
+      contextLength: this.contextLength,
       hasApiKey: !!this.apiKey,
     }
   }
@@ -117,7 +124,7 @@ export class OpenAIProvider implements ILLMProvider {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${this.apiKey}`,
       },
-      body: JSON.stringify({ model: this.model, messages }),
+      body: JSON.stringify({ model: this.model, messages, max_completion_tokens: options.maxTokens ?? this.maxTokens }),
       connectTimeout: this.timeout,
     })
 
@@ -153,6 +160,7 @@ export class OpenAIProvider implements ILLMProvider {
       body: JSON.stringify({
         model: this.model,
         messages: options.messages,
+        max_completion_tokens: this.maxTokens,
         tools: tools && tools.length > 0 ? tools : undefined,
       }),
       connectTimeout: this.timeout,

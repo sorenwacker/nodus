@@ -55,6 +55,7 @@ All notable changes to Nodus are documented in this file.
 - smart_connect and smart_move act only on the nodes the model classified, and not at all once stopped; unclassified nodes were chained together, and a stop during classification still moved every node
 - The task panel advances through an approved plan; the agent's progress reports on its steps were all refused as invalid
 - A new Anthropic configuration uses Claude Opus 5.5, and the models offered when the model list cannot be read are current ones; the default and the list named retired Claude 3 and 3.5 models, which failed on every request
+- The context window and token limit set in Settings take effect for every provider; Anthropic and OpenAI ignored the context window, and only Anthropic sent the token limit
 
 ## [1.8.0] - 2026-12-11
 

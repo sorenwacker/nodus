@@ -23,6 +23,7 @@ export class OllamaProvider implements ILLMProvider {
   private baseUrl = 'http://localhost:11434'
   private model = 'llama3.2'
   private contextLength = 4096
+  private maxTokens = 4096
   private timeout = 300000  // 5 minutes for large context
 
   configure(config: Record<string, unknown>): void {
@@ -30,6 +31,7 @@ export class OllamaProvider implements ILLMProvider {
     if (config.model) this.model = config.model as string
     if (config.contextLength) this.contextLength = config.contextLength as number
     if (config.timeout) this.timeout = config.timeout as number
+    if (config.maxTokens) this.maxTokens = config.maxTokens as number
   }
 
   getConfig(): Record<string, unknown> {
@@ -37,6 +39,7 @@ export class OllamaProvider implements ILLMProvider {
       baseUrl: this.baseUrl,
       model: this.model,
       contextLength: this.contextLength,
+      maxTokens: this.maxTokens,
       timeout: this.timeout,
     }
   }
@@ -103,6 +106,7 @@ export class OllamaProvider implements ILLMProvider {
           stream: streaming,
           options: {
             num_ctx: this.contextLength,
+            num_predict: options.maxTokens ?? this.maxTokens,
           },
         }),
         signal: controller.signal,
@@ -179,6 +183,7 @@ export class OllamaProvider implements ILLMProvider {
           stream: false,
           options: {
             num_ctx: this.contextLength,
+            num_predict: this.maxTokens,
           },
         }),
         signal: controller.signal,

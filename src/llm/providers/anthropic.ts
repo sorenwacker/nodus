@@ -41,6 +41,8 @@ export class AnthropicProvider implements ILLMProvider {
   private model = ANTHROPIC_DEFAULT_MODEL
   private timeout = 60000
   private maxTokens = 4096
+  /** Used by the agent to budget its prompt; the API itself takes no such setting */
+  private contextLength = 4096
 
   configure(config: Record<string, unknown>): void {
     if (config.apiKey) this.apiKey = config.apiKey as string
@@ -48,6 +50,7 @@ export class AnthropicProvider implements ILLMProvider {
     if (config.model) this.model = config.model as string
     if (config.timeout) this.timeout = config.timeout as number
     if (config.maxTokens) this.maxTokens = config.maxTokens as number
+    if (config.contextLength) this.contextLength = config.contextLength as number
   }
 
   getConfig(): Record<string, unknown> {
@@ -57,6 +60,7 @@ export class AnthropicProvider implements ILLMProvider {
       model: this.model,
       timeout: this.timeout,
       maxTokens: this.maxTokens,
+      contextLength: this.contextLength,
       hasApiKey: !!this.apiKey,
     }
   }
