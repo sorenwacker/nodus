@@ -13,7 +13,7 @@ export interface UseColorOperationsContext {
   store: {
     getNode: (id: string) => Node | undefined
     get selectedNodeIds(): string[]
-    updateNodeColor: (id: string, color: string | null) => void
+    updateNodeColor: (id: string, color: string | null) => Promise<void>
   }
   /** Push color change to undo stack */
   pushColorUndo: (oldColors: Map<string, string | null>) => void
@@ -50,8 +50,9 @@ export function useColorOperations(ctx: UseColorOperationsContext): UseColorOper
     pushColorUndo(oldColors)
 
     // Apply color to all selected nodes
+    // A refused node keeps its colour; the store reports it
     for (const nodeId of store.selectedNodeIds) {
-      store.updateNodeColor(nodeId, color)
+      store.updateNodeColor(nodeId, color).catch(() => undefined)
     }
   }
 

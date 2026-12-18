@@ -49,6 +49,43 @@ function reportVaultWriteMissed(node: Node, detail: string): void {
 }
 
 /**
+ * Store a change to a node before it is shown. A refusal is reported, naming
+ * the node, and rethrown, so the canvas and the caller both see that nothing
+ * changed (PRODUCT_DESIGN.md > A write the backend refused).
+ */
+async function storeNodeChange<T>(node: Node, what: string, write: () => Promise<T>): Promise<T> {
+  try {
+    return await write()
+  } catch (e) {
+    storeLogger.error(`Failed to ${what} of ${node.id}:`, e)
+    notifications$.error(`Could not ${what} of "${node.title}"`, String(e))
+    throw e
+  }
+}
+
+/**
+ * Store a move or resize that is already shown, since it follows the pointer.
+ * A refusal puts the node's geometry back and is reported. It is not
+ * rethrown: drags and layouts do not wait for these writes.
+ */
+async function storeShownGeometry(
+  deps: NodeStoreDependencies,
+  node: Node,
+  before: Pick<Node, 'canvas_x' | 'canvas_y' | 'width' | 'height'>,
+  what: string,
+  write: () => Promise<unknown>
+): Promise<void> {
+  try {
+    await write()
+  } catch (e) {
+    Object.assign(node, before)
+    deps.state.nodeLayoutVersion.value++
+    storeLogger.error(`Failed to ${what} of ${node.id}:`, e)
+    notifications$.error(`Could not ${what} of "${node.title}"`, String(e))
+  }
+}
+
+/**
  * Update node position
  */
 export async function updateNodePosition(
@@ -64,6 +101,7 @@ export async function updateNodePosition(
   if (node && !node.is_pinned) {
     const finalX = clampCoord(x)
     const finalY = clampCoord(y)
+    const before = { canvas_x: node.canvas_x, canvas_y: node.canvas_y, width: node.width, height: node.height }
 
     node.canvas_x = finalX
     node.canvas_y = finalY
@@ -76,11 +114,9 @@ export async function updateNodePosition(
     // pointermove per node otherwise). The caller flushes final positions with
     // persistNodePosition on pointerup.
     if (options?.skipPersist) return
-    try {
-      await invoke('update_node_position', { id, x: finalX, y: finalY })
-    } catch (e) {
-      console.error('Failed to update position:', e)
-    }
+    await storeShownGeometry(deps, node, before, 'save the position', () =>
+      invoke('update_node_position', { id, x: finalX, y: finalY })
+    )
   }
 }
 
@@ -112,13 +148,9 @@ export function setNodePositionsInMemory(
 export async function setNodeBorderStyle(deps: NodeStoreDependencies, id: string, style: 'dashed' | null): Promise<void> {
   const node = deps.state.nodes.value.find(n => n.id === id)
   if (!node) return
+  await storeNodeChange(node, 'change the border', () => invoke('update_node_border_style', { id, style }))
   node.border_style = style
   node.updated_at = Date.now()
-  try {
-    await invoke('update_node_border_style', { id, style })
-  } catch (e) {
-    console.error('Failed to update border style:', e)
-  }
 }
 
 /**
@@ -128,14 +160,10 @@ export async function setNodeBorderStyle(deps: NodeStoreDependencies, id: string
 export async function setNodePinned(deps: NodeStoreDependencies, id: string, pinned: boolean): Promise<void> {
   const node = deps.state.nodes.value.find(n => n.id === id)
   if (!node || !!node.is_pinned === pinned) return
+  await storeNodeChange(node, pinned ? 'pin' : 'unpin', () => invoke('update_node_pinned', { id, pinned }))
   node.is_pinned = pinned
   node.updated_at = Date.now()
   deps.state.nodeLayoutVersion.value++
-  try {
-    await invoke('update_node_pinned', { id, pinned })
-  } catch (e) {
-    console.error('Failed to update pinned state:', e)
-  }
 }
 
 /**
@@ -189,6 +217,7 @@ export async function updateNodeSize(
     ) {
       return
     }
+    const before = { canvas_x: node.canvas_x, canvas_y: node.canvas_y, width: node.width, height: node.height }
     node.width = clampedWidth
     node.height = clampedHeight
     node.updated_at = Date.now()
@@ -199,13 +228,9 @@ export async function updateNodeSize(
       layoutComposable.pushOverlappingNodes(node)
     }
 
-    try {
-      console.log(`[Nodes] Saving size for ${id}: ${clampedWidth}x${clampedHeight}`)
-      await invoke('update_node_size', { id, width: clampedWidth, height: clampedHeight })
-      console.log(`[Nodes] Size saved successfully for ${id}`)
-    } catch (e) {
-      console.error('Failed to update size:', e)
-    }
+    await storeShownGeometry(deps, node, before, 'save the size', () =>
+      invoke('update_node_size', { id, width: clampedWidth, height: clampedHeight })
+    )
   }
 }
 
@@ -466,13 +491,9 @@ export async function updateNodeTags(
 ): Promise<void> {
   const node = nodes.value.find(n => n.id === id)
   if (!node) return
+  await storeNodeChange(node, 'change the tags', () => invoke('update_node_tags', { id, tags }))
   node.tags = JSON.stringify(tags)
   node.updated_at = Date.now()
-  try {
-    await invoke('update_node_tags', { id, tags })
-  } catch (e) {
-    console.error('Failed to update tags:', e)
-  }
 }
 
 /** What the backend answers a rename with */
@@ -500,26 +521,22 @@ export async function updateNodeTitle(
   const record = (n: Node) => {
     if (!options?.skipUndo) recordContentBefore({ nodeId: n.id, content: n.markdown_content, title: n.title })
   }
+  // Stored before it is shown or recorded: a refused rename leaves the title
+  // and the undo stack as they were
+  const update = await storeNodeChange(node, 'rename', () =>
+    invoke<TitleUpdate>('update_node_title', { id, title: trimmedTitle, source: options?.source })
+  )
   await asOneUndoStep(async () => {
     if (node.title !== trimmedTitle) record(node)
     node.title = trimmedTitle
     node.updated_at = Date.now()
-    try {
-      const update = await invoke<TitleUpdate>('update_node_title', {
-        id,
-        title: trimmedTitle,
-        source: options?.source,
-      })
-      if (update.filePath) node.file_path = update.filePath
-      for (const { id: linkerId, content } of update.relinked) {
-        const linker = nodes.value.find(n => n.id === linkerId)
-        if (!linker) continue
-        record(linker)
-        linker.markdown_content = content
-        linker.updated_at = Date.now()
-      }
-    } catch (e) {
-      console.error('Failed to update title:', e)
+    if (update.filePath) node.file_path = update.filePath
+    for (const { id: linkerId, content } of update.relinked) {
+      const linker = nodes.value.find(n => n.id === linkerId)
+      if (!linker) continue
+      record(linker)
+      linker.markdown_content = content
+      linker.updated_at = Date.now()
     }
   })
 }
@@ -537,13 +554,9 @@ export async function updateNodeColor(
     // Only a colour value is stored; anything else leaves the card without a
     // background (PRODUCT_DESIGN.md > A node's colour is a colour or nothing)
     const stored = color && isColorValue(color) ? color : null
+    await storeNodeChange(node, 'change the colour', () => invoke('update_node_color', { id, color: stored }))
     node.color_theme = stored
     node.updated_at = Date.now()
-    try {
-      await invoke('update_node_color', { id, color: stored })
-    } catch (e) {
-      console.error('Failed to update color:', e)
-    }
   }
 }
 
@@ -575,13 +588,9 @@ export async function moveNodesToWorkspace(
   for (const id of nodeIds) {
     const node = nodes.value.find(n => n.id === id)
     if (node) {
+      await storeNodeChange(node, 'move to another workspace', () => invoke('update_node_workspace', { id, workspaceId }))
       node.workspace_id = workspaceId
       node.updated_at = Date.now()
-      try {
-        await invoke('update_node_workspace', { id, workspaceId })
-      } catch (e) {
-        console.error('Failed to move node to workspace:', e)
-      }
     }
   }
 }
@@ -735,11 +744,7 @@ export async function restoreNode(
   nodes: Ref<Node[]>,
   node: Node
 ): Promise<void> {
-  try {
-    await invoke('restore_node', { node })
-  } catch (e) {
-    console.error('Failed to restore node:', e)
-  }
+  await storeNodeChange(node, 'restore', () => invoke('restore_node', { node }))
   // Add back to local state if not already present
   if (!nodes.value.find(n => n.id === node.id)) {
     nodes.value.push(node)
