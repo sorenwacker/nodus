@@ -69,6 +69,7 @@ All notable changes to Nodus are documented in this file.
 - After printing or exporting, the canvas no longer keeps re-routing a hidden copy of the printed cards on every change
 - Cmd+= and Cmd+- change the text size of the card previews and the printed page too, and no longer shrink text the settings slider set above 1.5
 - The zoom buttons keep the centre of the view in place; the graph slid towards a corner with each click
+- Orthogonal edges on a canvas wider than 4000 px leave and enter cards straight; most started or ended with a short slanted jog
 
 ## [1.8.0] - 2026-12-11
 

@@ -79,7 +79,7 @@ describe('the drawn path', () => {
     for (const edge of edges) {
       const a = ports.sourceAssignments.get(edge.id)!
       // The PCB styles put ports on the lane grid; the canvas passes the same pitch
-      const expected = getPortPoint(nodeMap.get('center')!, a.side, calculatePortOffset(a.index, a.total), portLanePitch('orthogonal', edges.length))
+      const expected = getPortPoint(nodeMap.get('center')!, a.side, calculatePortOffset(a.index, a.total), portLanePitch('orthogonal', edges.length, nodes))
       expect(routed.get(edge.id)!.path![0]).toEqual(expected)
     }
   })

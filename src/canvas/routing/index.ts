@@ -328,7 +328,7 @@ export function routeAllEdges(
   // so every trace knows about the ones already placed. The per-edge routers
   // below remain for graphs beyond the maze router's budget and for the rare
   // edge it cannot reach (PRODUCT_DESIGN.md > Edge Routing (PCB-Style)).
-  const lanePitch = portLanePitch(style, edgeInfos.length)
+  const lanePitch = portLanePitch(style, edgeInfos.length, nodes)
   let mazeRoutes: Map<string, { path: Point[] }> | null = null
   let mazeFailures: Map<string, MazeFailure> | null = null
   const keepsPrevious = (edge: EdgeDef): RoutedEdge | undefined =>

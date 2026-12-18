@@ -6,7 +6,8 @@
  * orthogonal and diagonal styles (PRODUCT_DESIGN.md > Edge Routing
  * (PCB-Style)); since then it guards every style's routes again. Re-recorded
  * when edges whose ends face the same way first try a route out, across and
- * in again, and when crossing another trace became dearer than two bends
+ * in again, when crossing another trace became dearer than two bends, and
+ * when ports on a wide canvas moved onto its coarser lanes
  * (PRODUCT_DESIGN.md > Edge Routing (PCB-Style)).
  */
 import { describe, it, expect } from 'vitest'
@@ -64,4 +65,4 @@ describe('edge routing', () => {
   })
 })
 
-const BASELINE = 'c3479f390d258a6f2abcba780e89d22f80a55391bed0f6a4265396b155de9283'
+const BASELINE = 'b08b14f53fc2a88244a24281cae2f7468e33816956ccac9dc8449fca9b9eb38d'
