@@ -818,14 +818,7 @@ const { showLinkPicker, linkPickerSourceNodeId, openLinkPicker, closeLinkPicker,
 
 // Entity operations composable
 const entityOperations = useCanvasEntityLinking({
-  store: {
-    get filteredNodes() { return store.filteredNodes },
-    getLinkedEntities: store.getLinkedEntities,
-    selectNode: store.selectNode,
-    createEntityNode: store.createEntityNode,
-    linkToEntity: store.linkToEntity,
-    getNode: store.getNode,
-  },
+  store,
   contextMenu: {
     affectedNodeIds: contextMenu.affectedNodeIds,
     close: () => contextMenu.close(),
@@ -1576,14 +1569,7 @@ const {
 
 // Storylines composable for storyline and workspace operations
 const storylines = useStorylines({
-  store: {
-    get selectedNodeIds() { return store.selectedNodeIds },
-    getNode: store.getNode,
-    addNodeToStoryline: store.addNodeToStoryline,
-    createStoryline: store.createStoryline,
-    moveNodesToWorkspace: store.moveNodesToWorkspace,
-    get workspaces() { return store.workspaces },
-  },
+  store,
   contextMenuNodeId,
   getAffectedNodeIds: () => contextMenu.affectedNodeIds.value,
   closeContextMenu,
