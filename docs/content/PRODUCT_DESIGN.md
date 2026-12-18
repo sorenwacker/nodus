@@ -1581,6 +1581,8 @@ The reset deletes the default workspace's notes as any delete does: a note leave
 - Staging is confined to the gesture. With the viewport still there is no burst to spread, and a fresh load should paint at once rather than trickle in.
 - A card fades in as it mounts, over 120ms. Normally this is never seen: cards mount in the margin, off screen, and are fully faded before they are visible. It earns its place on a fast drag, when staging falls behind and a card would otherwise appear abruptly mid-view. The animation is opacity only, so it composites rather than repaints, and it is dropped entirely under prefers-reduced-motion.
 
+One chain of frames does the admitting. The set of visible cards changes on most frames of a gesture, and each change started a chain of its own without cancelling the one pending, so several chains ran at once, each admitting a frame's budget, and the burst came back. A pending frame is cancelled when the canvas goes away.
+
 ### Measuring canvas performance
 
 **Required behavior:** The canvas can be asked how long its frames take, in the running app, on the real graph.

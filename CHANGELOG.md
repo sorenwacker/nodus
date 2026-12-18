@@ -65,6 +65,7 @@ All notable changes to Nodus are documented in this file.
 - Entity badges appear on nodes created or loaded after the canvas opened, and storyline actions use the current selection and workspace list; both read copies taken when the canvas was set up
 - Edges drawn in a card's colour are visible in every theme; they took the card's faint background tint, and in the cyber theme its dark background colour
 - A card shows an edit that keeps the text's length, and re-renders when resized or when the font scale changes; it kept showing the old rendering
+- Cards coming into view during a pan or zoom mount a few per frame again; several staging chains ran at once and mounted them in bursts
 
 ## [1.8.0] - 2026-12-11
 
