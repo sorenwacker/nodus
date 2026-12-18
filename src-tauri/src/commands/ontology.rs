@@ -28,7 +28,7 @@ pub async fn import_ontology(
 ) -> Result<crate::ontology::OntologyImportResult, String> {
     let path = std::path::Path::new(&input.file_path);
     if !path.exists() {
-        return Err("Ontology file/directory does not exist".to_string());
+        return Err("Ontology file does not exist".to_string());
     }
 
     // The path arrives from the webview, so it is not yet the user's choice.
@@ -49,59 +49,18 @@ pub async fn import_ontology_into(
     use crate::ontology::{
         parse_ontology, transform_into_workspace,
         transformer::{recorded_iri, TransformOptions},
-        types::OntologyData,
     };
     use std::collections::{HashMap, HashSet};
     use std::path::Path;
 
     let path = Path::new(&input.file_path);
 
-    // Parse the ontology - either a single file or all files in a directory
-    let ontology_data = if path.is_dir() {
-        // Parse all ontology files in the directory
-        let mut combined = OntologyData {
-            individuals: Vec::new(),
-            object_properties: Vec::new(),
-            classes: Vec::new(),
-            subclass_relations: Vec::new(),
-            property_definitions: Vec::new(),
-        };
-
-        let extensions = ["ttl", "rdf", "owl", "jsonld"];
-        for entry in std::fs::read_dir(path).map_err(|e| e.to_string())? {
-            let entry = entry.map_err(|e| e.to_string())?;
-            let file_path = entry.path();
-
-            if let Some(ext) = file_path.extension().and_then(|e| e.to_str()) {
-                if extensions.contains(&ext) {
-                    println!("Parsing ontology file: {:?}", file_path);
-                    match parse_ontology(&file_path) {
-                        Ok(data) => {
-                            combined.individuals.extend(data.individuals);
-                            combined.object_properties.extend(data.object_properties);
-                            combined.classes.extend(data.classes);
-                            combined.subclass_relations.extend(data.subclass_relations);
-                            combined
-                                .property_definitions
-                                .extend(data.property_definitions);
-                        }
-                        Err(e) => {
-                            eprintln!("Warning: Failed to parse {:?}: {}", file_path, e);
-                        }
-                    }
-                }
-            }
-        }
-
-        if combined.individuals.is_empty() && combined.classes.is_empty() {
-            return Err("No ontology data found in directory".to_string());
-        }
-
-        combined
-    } else {
-        // Parse single file
-        parse_ontology(path).map_err(|e| format!("Failed to parse ontology: {}", e))?
-    };
+    // One file at a time: an ontology split across files is imported file by
+    // file, each linking to what the earlier ones put in the workspace
+    // (PRODUCT_DESIGN.md > Ontologies split across files). Reading a folder
+    // was supported here, but nothing in the app could send one
+    let ontology_data =
+        parse_ontology(path).map_err(|e| format!("Failed to parse ontology: {}", e))?;
 
     let total_entities = ontology_data.classes.len() + ontology_data.individuals.len();
 
