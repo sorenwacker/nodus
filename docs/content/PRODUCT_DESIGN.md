@@ -2699,6 +2699,15 @@ The gaps were 150 px within a rank and 360 px between ranks, three times the hei
 - There is no in-place installer. Installing an update in place needs the updater's signature check, and that needs a signing key, which does not exist yet (development.md > Release signing). The updater plugin was registered with an empty key while no signed manifest was ever published, so the check never found an update and the install path could only fail or, depending on how the updater treats an empty key, accept an unsigned payload. Until signing exists the notice links to the release page, where the checksums are published (Getting Started > Installation).
 - The setting is user-controllable and persisted: automatic checks can be turned off entirely in Settings > General, in which case the app never contacts the update endpoint.
 
+### Snapping to the grid
+
+**Required behavior:** Snap to grid and the grid size are one setting per workspace, read by everything that places a card: dragging, resizing, creating a card on the canvas and agent placement (`snapToGrid` in `useCanvasSettings`).
+
+- The grid button in the canvas controls and Settings > Canvas > Snap to grid change the same stored value; either change reaches the open canvas at once, and switching workspace reads that workspace's value.
+- Grid size is 5 to 100 px, default 20; a stored value outside that range, or not a number, reads as 20.
+- Both settings were stored and never read: the canvas snapped to a hard-coded 20 px, and the toolbar toggle was not kept, so snapping was off after every restart.
+- Snapping is off by default. The earlier stored value is not read: it defaulted to on and was written whenever any canvas setting was saved, so it does not record a choice. The setting is stored under a new key and starts off for every workspace.
+
 ### Settings
 
 Settings modal with six tabs: General, Appearance, Canvas, AI, Citations, Integrations.
@@ -2713,7 +2722,7 @@ Settings modal with six tabs: General, Appearance, Canvas, AI, Citations, Integr
 - Display options
 
 **Canvas:**
-- Snap to grid toggle
+- Snap to grid toggle, the same setting as the grid button in the canvas controls
 - Grid size (px)
 - Edge style (straight, orthogonal, diagonal, curved, hyperbolic)
 
