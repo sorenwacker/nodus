@@ -82,6 +82,7 @@ All notable changes to Nodus are documented in this file.
 - A PDF imported as a section graph keeps the text before its first heading and the sections of a document whose headings start below the second level; both were dropped
 - A long PDF highlight is no longer imported again when its PDF is dropped a second time, and its frontmatter key is quoted so YAML readers parse it
 - A Zotero library with more than 25 collections lists all of them; only the first 25 were shown
+- Dollar signs and `[[...]]` inside code render as written; they were rendered as math and wikilinks
 
 ## [1.8.0] - 2026-12-11
 

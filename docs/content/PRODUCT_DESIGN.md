@@ -2467,6 +2467,12 @@ The scan read the whole body. A Mermaid diagram styles its nodes with colour cod
 - The withdrawal is limited to the open workspace, whose edges are loaded, so a tag and its edge leave together. It runs before the pass that connects tags, so that pass does not connect a tag about to be withdrawn.
 - A tag added by hand that the text also holds only inside code is withdrawn as well; the two cannot be told apart from the stored data.
 
+### Code is literal
+
+Rendered Markdown treats a fenced code block and an inline code span as literal text: `$...$` in code is not math and `[[...]]` in code is not a wikilink. Code is found by one function, `splitCode` in `contentParser.ts`, which the tag extractor uses as well, so tags, math and links agree on what code is.
+
+Math was cut out before Markdown was parsed and wikilinks were converted after, both over the whole text: `echo $HOME/$USER` in a code span became a Typst formula, and `[[x]]` in a code block, or in a Mermaid diagram, a link.
+
 ### Tags start a word
 
 A `#` followed by a word is a tag only where the `#` starts a word: it does not directly follow a letter, a digit, `_`, `/`, `#` or `&`, it does not open a Markdown link target (`](#`), and it is not inside a `[[wikilink]]`. The extractor and live preview read the same pattern (`HASHTAG` in `contentParser.ts`).

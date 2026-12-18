@@ -10,33 +10,81 @@ const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/
 /** An inline code span: equal runs of backticks, not crossing a blank line */
 const INLINE_CODE = /(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?[^`]\1(?!`)/g
 
+/** A run of text: a fenced code block, an inline code span, or neither */
+export interface TextSegment {
+  code: 'block' | 'span' | false
+  text: string
+}
+
 /**
- * The text with its code removed: fenced blocks and inline code spans hold
- * literal text, where a `#word` is not a tag
- * (PRODUCT_DESIGN.md > Tags are not read from code).
+ * The text cut into code and the rest, in order; joined, the segments give the
+ * text back. Code is a fenced block, which opens on a line starting with three
+ * or more backticks or tildes and closes on a line of the same character at
+ * least as long (unclosed, it runs to the end), and an inline code span, equal
+ * runs of backticks not crossing a blank line. Tags and rendered math and
+ * wikilinks are read from the rest only, so all agree on what code is
+ * (PRODUCT_DESIGN.md > Tags are not read from code, Code is literal).
  */
-function withoutCode(content: string): string {
-  const kept: string[] = []
+export function splitCode(content: string): TextSegment[] {
+  const segments: TextSegment[] = []
+  const push = (code: TextSegment['code'], text: string) => {
+    if (!text) return
+    const last = segments[segments.length - 1]
+    if (last && last.code === false && code === false) last.text += text
+    else segments.push({ code, text })
+  }
+  const pushProse = (text: string) => {
+    let at = 0
+    for (const span of text.matchAll(INLINE_CODE)) {
+      push(false, text.slice(at, span.index))
+      push('span', span[0])
+      at = span.index! + span[0].length
+    }
+    push(false, text.slice(at))
+  }
+
+  const lines = content.split('\n')
+  let prose = ''
+  let block = ''
   let fence: string | null = null
-  for (const line of content.split('\n')) {
+  lines.forEach((line, i) => {
+    const full = i < lines.length - 1 ? `${line}\n` : line
     if (fence) {
+      block += full
       // Closed by a line of the same character, at least as long, and nothing else
       const closing = line.trim()
       if (closing.length >= fence.length && closing === fence[0].repeat(closing.length) && /^ {0,3}\S/.test(line)) {
+        push('block', block)
+        block = ''
         fence = null
       }
-      kept.push('')
-      continue
+      return
     }
     const open = FENCE_OPEN.exec(line)
     if (open) {
+      pushProse(prose)
+      prose = ''
       fence = open[1]
-      kept.push('')
-      continue
+      block = full
+      return
     }
-    kept.push(line)
-  }
-  return kept.join('\n').replace(INLINE_CODE, ' ')
+    prose += full
+  })
+  pushProse(prose)
+  push('block', block)
+  return segments
+}
+
+/**
+ * The text with its code removed: fenced blocks and inline code spans hold
+ * literal text, where a `#word` is not a tag
+ * (PRODUCT_DESIGN.md > Tags are not read from code). A block keeps its line
+ * breaks and a span becomes a space, so no tag forms across removed code.
+ */
+function withoutCode(content: string): string {
+  return splitCode(content)
+    .map(s => (s.code === 'block' ? s.text.replace(/[^\n]/g, '') : s.code === 'span' ? ' ' : s.text))
+    .join('')
 }
 
 /**
