@@ -1956,6 +1956,8 @@ The MCP server outlives any one Nodus session, so it reconnects. A tool call att
 
 Each queued paper carries the direction it was queued for. The direction used to be read once when the run began, from a value a later request overwrote: papers queued mid-run were fetched in whichever direction the run started with, and papers already queued could have their direction changed under them.
 
+A lookup that fails, by an error from Semantic Scholar or an exception, ends the run with a message and empties the queue, as cancelling does. The failed paper used to stay queued: asking for it again was refused as "already in queue", and the next different paper queued retried it first.
+
 ### Updating edges in batches
 
 **Required behavior:** An MCP client can change the label, direction, or color of many edges in one request. Edges could be created and deleted in batches but only updated one at a time, so relabelling a workspace's edges took one round trip per edge: 63 edges took 63 calls.

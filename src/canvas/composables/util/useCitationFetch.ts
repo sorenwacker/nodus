@@ -93,9 +93,6 @@ export function useCitationFetch(options: UseCitationFetchOptions) {
     return count
   })
 
-  // Track current fetch direction for queue processing
-  const currentFetchDirection = ref<'citations' | 'references' | 'both'>('citations')
-
   /**
    * Process the paper queue - fetches papers for each node sequentially
    */
@@ -141,8 +138,12 @@ export function useCitationFetch(options: UseCitationFetchOptions) {
         }
 
         if (result.error) {
-          // Say the lookup could not be made rather than reporting nothing found
+          // Say the lookup could not be made rather than reporting nothing
+          // found. The run ends and the queue empties, as a cancel does: a
+          // paper left queued could not be asked for again, being "already
+          // in queue" (PRODUCT_DESIGN.md > Queueing citation fetches)
           showToast?.(`Could not look up citations: ${result.error}`, 'error')
+          paperQueue.value = []
           break
         }
 
@@ -175,6 +176,7 @@ export function useCitationFetch(options: UseCitationFetchOptions) {
     } catch (error) {
       console.error('Failed to fetch papers:', error)
       showToast?.('Failed to fetch papers', 'error')
+      paperQueue.value = []
     } finally {
       // Brief delay before clearing progress so user sees completion
       await new Promise(resolve => setTimeout(resolve, 500))
@@ -213,9 +215,6 @@ export function useCitationFetch(options: UseCitationFetchOptions) {
       }
       return
     }
-
-    // Set direction for this batch
-    currentFetchDirection.value = direction
 
     // Add to queue
     paperQueue.value.push(...nodeIds.map(nodeId => ({ nodeId, direction })))
