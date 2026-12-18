@@ -15,6 +15,22 @@ import type {
   LLMMessage,
 } from './types'
 
+/**
+ * The model a new configuration uses. The settings panel reads it from here,
+ * so there is one copy: a retired Claude 3.5 model was the default in both
+ * places, and a configuration that kept it failed on every request
+ * (features.md > Supported Providers).
+ */
+export const ANTHROPIC_DEFAULT_MODEL = 'claude-opus-5-5'
+
+/** Offered when /v1/models cannot be read; current models only */
+export const ANTHROPIC_FALLBACK_MODELS: ProviderModel[] = [
+  { id: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
+  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' },
+  { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5' },
+  { id: 'claude-fable-5-2', name: 'Claude Fable 5.2' },
+]
+
 export class AnthropicProvider implements ILLMProvider {
   readonly id = 'anthropic'
   readonly name = 'Anthropic (Claude)'
@@ -22,7 +38,7 @@ export class AnthropicProvider implements ILLMProvider {
 
   private apiKey = ''
   private baseUrl = 'https://api.anthropic.com'
-  private model = 'claude-3-5-sonnet-20241022'
+  private model = ANTHROPIC_DEFAULT_MODEL
   private timeout = 60000
   private maxTokens = 4096
 
@@ -112,14 +128,7 @@ export class AnthropicProvider implements ILLMProvider {
       // Models endpoint not available, use fallback
     }
 
-    return [
-      { id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4' },
-      { id: 'claude-3-7-sonnet-20250219', name: 'Claude 3.7 Sonnet' },
-      { id: 'claude-3-5-sonnet-20241022', name: 'Claude 3.5 Sonnet' },
-      { id: 'claude-3-5-haiku-20241022', name: 'Claude 3.5 Haiku' },
-      { id: 'claude-3-opus-20240229', name: 'Claude 3 Opus' },
-      { id: 'claude-3-haiku-20240307', name: 'Claude 3 Haiku' },
-    ]
+    return ANTHROPIC_FALLBACK_MODELS
   }
 
   async generate(options: GenerateOptions): Promise<GenerateResult> {

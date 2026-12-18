@@ -54,6 +54,7 @@ All notable changes to Nodus are documented in this file.
 - After a plan is approved, the agent's prompt names the nodes selected when the run started; it named the nodes selected while the approval dialog was open, which the tools did not act on
 - smart_connect and smart_move act only on the nodes the model classified, and not at all once stopped; unclassified nodes were chained together, and a stop during classification still moved every node
 - The task panel advances through an approved plan; the agent's progress reports on its steps were all refused as invalid
+- A new Anthropic configuration uses Claude Opus 5.5, and the models offered when the model list cannot be read are current ones; the default and the list named retired Claude 3 and 3.5 models, which failed on every request
 
 ## [1.8.0] - 2026-12-11
 

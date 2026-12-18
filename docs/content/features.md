@@ -472,6 +472,8 @@ Connect AI assistants for research help:
 | Anthropic | Cloud | Claude models |
 | OpenAI-compatible | Cloud | Any compatible API |
 
+The model list comes from the provider. Where it cannot be read, Anthropic offers Claude Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2; a new Anthropic configuration uses Claude Opus 5.5. The default and that list named Claude 3 and 3.5 models Anthropic has retired, so a configuration that kept the default failed on every request.
+
 ### Agent Features
 
 - Research assistance
