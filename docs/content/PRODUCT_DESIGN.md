@@ -364,7 +364,8 @@ The integral is: $ integral_a^b f(x) dif x $
 - Chat requests with tools, which is every request an agent run makes, stream as well. Only generation streamed at first, so the agent's requests still arrived as one body: an agent that had searched the notes and read the one it needed then asked for the answer, and the gateway in front of the model gave up on that buffered answer with a 504 while the two shorter requests before it had gone through. A streamed tool call arrives as fragments, one per delta, each carrying the index of the call it belongs to; the fragments are joined by index into whole calls, so a call whose name arrives in one delta and whose arguments arrive over the next twenty is one call.
 - A provider or endpoint that does not stream still works: the response is read whole, as before.
 - There is no streaming switch in the settings. One existed, and saved a value that no provider read, so it promised control over something it did not touch.
-- A stream that ends mid-message is an error, not a short answer. Silently returning a truncated generation would corrupt the text it was cleaning.
+- A stream that ends mid-message is an error, not a short answer. Silently returning a truncated generation would corrupt the text it was cleaning. This holds for chat requests too: an OpenAI-compatible chat reply cut short was returned as complete, so the agent acted on partial text or on a tool call with half its arguments, and the retry never saw an error. For Ollama, a stream is complete only once its done line arrives, an error line in the stream fails the request with that error, and a last line without a trailing newline is still read. It read only the text of each line, so a generation that failed or was cut was returned as a successful answer.
+- A tool call in the history is sent to Ollama with its arguments as an object. The agent keeps them as a JSON string, as OpenAI sends them, and Ollama's chat API refused the second request of a tool loop because of it.
 
 ### Localisation
 
@@ -1305,7 +1306,7 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 - Direct Ollama API integration (`/api/chat` with tools)
 - Tool calling with native support + fallback JSON parsing
 - Stateless requests (no history bleeding between requests)
-- System prompt includes current canvas state (existing nodes)
+- System prompt includes current canvas state (existing nodes). Its size is bounded however large the graph: above 30 nodes it names the first 20, above 50 edges the first 30, and of the nodes without edges the first 20, each list with its total. The list of nodes without edges was not capped, so a vault of unlinked notes overran the model's context.
 - **Queue manager:** Sequential request processing to prevent race conditions
 
 **Graph Agent Tools:** every tool the in-app agent can call. Which ones are offered depends on the mode: plan reads and proposes a plan for approval, execute may mutate after approval. A gate test fails when this list and the registry disagree.
@@ -1394,9 +1395,9 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | Tool | Description |
 |------|-------------|
 | `auto_layout(layout, sort)` | Arrange nodes in a layout |
-| `smart_move(instruction)` | Move nodes based on semantic criteria. LLM reasons about each node. Use for "move cars left, animals right" |
+| `smart_move(instruction)` | Move nodes based on semantic criteria. LLM reasons about each node. Use for "move cars left, animals right". A node the model does not classify stays where it is; a run stopped during classification moves nothing |
 | `smart_layout(instruction?)` | Arrange the selected or all visible nodes as a top-down tree from node kind and connections. See features.md > Smart Layout |
-| `smart_connect(groups)` | Connect nodes within semantic groups. E.g., "connect animals together, connect cars together, but not across" |
+| `smart_connect(groups)` | Connect nodes within semantic groups. E.g., "connect animals together, connect cars together, but not across". A node the model does not classify gets no edge; unclassified nodes were chained together as one group, so a stop or an empty `groups` linked the whole graph in a line. A run stopped during classification creates nothing |
 | `smart_color(instruction)` | Color nodes into multiple categories based on what they represent. LLM semantically classifies each node |
 | `color_matching(pattern, color)` | Color nodes by SEMANTIC criterion (what nodes represent). Use for categories like "person", "organization", "question". NOT for text patterns - use color_regex instead |
 | `color_regex(regex, color, field)` | Color nodes by regex pattern on title. Use for "starts with x" (^x), "ends with .md" (\.md$), "contains foo" (foo). Fast batch operation, no LLM needed |
@@ -1746,7 +1747,7 @@ The agent said "the graph is now fully connected" when it was not. It had no way
 
 The task panel shows the steps of an approved plan and how far the agent has got. It can be dismissed, and it sits clear of the canvas toolbar.
 
-Progress never advanced, for two reasons at once. There were two task lists - a ref the tools wrote and the store the panel read - so a plan filled one and the tools the other. And the tools that report progress appeared in no mode's whitelist, so the model could never call them. Both are fixed: the tools write the list the panel reads, and they are offered in execute mode.
+Progress never advanced, for two reasons at once. There were two task lists - a ref the tools wrote and the store the panel read - so a plan filled one and the tools the other. And the tools that report progress appeared in no mode's whitelist, so the model could never call them. Both are fixed: the tools write the list the panel reads, and they are offered in execute mode. The list the panel reads also decides which steps exist: `update_task` checked the step against the tools' own list, which every run empties and approving a plan never fills, so every report on an approved plan was refused as an invalid step.
 
 ### Rendering the conversation
 
@@ -1784,7 +1785,7 @@ Reading the live selection instead meant a click made while the model was still 
 
 The capture reaches every surface a tool reads its targets from. It was handed to one adapter that the selection tools do not read: those tools take their targets from the tool context the canvas builds for each call, and that context read the live selection, so the rule held only for the tools that never needed it.
 
-A run paused for approval keeps its capture, because the resumed execution is the same run and must act on the same nodes.
+A run paused for approval keeps its capture, because the resumed execution is the same run and must act on the same nodes. The prompt names the same nodes as the tools: the selection it lists, and the nodes it describes when there is a selection, come from the capture. The prompt for an approved plan was rebuilt from the live selection, so a node clicked while the approval dialog was open was listed as selected while the selection tools wrote to the captured ones.
 
 ### The prompt field after sending
 
@@ -1819,19 +1820,21 @@ The wording was read: a reply matching "created", "done", "finished" or "success
 
 A reply with no tool call gets one request to act or to declare itself finished. A model that answers with prose twice has stopped working, whatever the prose says, and the run ends saying so rather than claiming the model reported completion.
 
+Every reply shown to the user as the agent's words is also kept in the conversation the next run sees. Only `done` answers were, so when the agent asked "Which nodes should I connect?" and the user answered "the red ones", the model received the answer without its own question.
+
 ### Superseding an agent run
 
 Starting a run while one is in progress supersedes it. The superseded loop is still awaiting its request, so it must not write the new run's state when that request finally rejects.
 
 Each run takes a generation number, and every write to shared state - the running flag, the log, the node's content - happens only while that generation is still current. Without it, the old loop cleared the new run's running flag, pushed into the log the new run had just reset, and could overwrite the new content from a tool call already in flight. Stopping advances the generation for the same reason.
 
-A superseded loop stops iterating rather than merely stopping its writes. Guarding each write leaves the loop running: it keeps requesting completions and keeps executing the tool calls that come back, and a tool that writes through the store rather than through the guarded state still lands on the note. Both run loops check the generation at the top of each iteration and before any write to the node, so a superseded run makes no further request and no further change.
+A superseded loop stops iterating rather than merely stopping its writes. Guarding each write leaves the loop running: it keeps requesting completions and keeps executing the tool calls that come back, and a tool that writes through the store rather than through the guarded state still lands on the note. Both run loops check the generation at the top of each iteration and before any write to the node, so a superseded run makes no further request and no further change. The graph agent also checks it before each tool call of a reply: a reply can carry several calls, and the ones after the first ran after Stop, deletions included. The calls it skips are answered as skipped, so the conversation has no call left without a result.
 
 ### One path for a tool call
 
 A tool call recovered from the text of a reply is executed on the same path as one the provider returned in `tool_calls`. Models that cannot emit native calls write them as fenced JSON, and that text was executed directly: it skipped the mode allow-list, so a plan-mode model could run a mutating tool the request had stripped, and it skipped the log and the transcript, so the call happened with no line saying so.
 
-- One function handles a call whatever its shape: allow-list, execution, log line, transcript, marker handling.
+- One function handles a call whatever its shape: allow-list, execution, log line, transcript. One function handles the marker the call returns - done, plan created, approval requested, paused - whatever its shape. A recovered call handled only done, so a plan-mode model without native tool calls that asked for approval ran on instead of pausing.
 - A message recognised as a tool call is not also appended to the transcript as prose.
 
 ### A reply that carries a tool call it could not make
@@ -1888,6 +1891,10 @@ A gateway timeout was missing from the list. Something between the application a
 - Stopping the run interrupts the wait. A retry that is waiting 45 seconds would otherwise keep the run alive that long after the user pressed stop.
 - A connection the gateway drops mid-body is transient and is retried. Once chat requests streamed, a gateway that had answered 504 to a buffered request instead sent the response headers, waited for the model, and closed the connection, which reaches the application as a body read ending in an unexpected end of file. The text carries no status and matched none of the retry patterns, so the run ended on the first drop.
 
+### Stopping a request
+
+Every model request goes through one queue, one request at a time. Stopping a run rejects its current request at once and frees the queue for the next one; the provider call is left to finish unheard, because the HTTP paths the providers use cannot all be aborted. Stop used to end only the wait between retries, so the call ran on until it answered or timed out, up to five minutes for a local model, and every request queued after Stop, a new run included, waited behind it.
+
 ### Reporting a provider failure
 
 A failed request says what the provider said. The message the API returned was parsed and then thrown inside the `try` whose own `catch` replaced it with generic text, so a bad key, a rate limit and an unknown model all arrived as the same sentence.
@@ -1907,7 +1914,9 @@ A task's context is stored as an object and rendered as text. Interpolating it d
 
 ### Reporting what a multi-phase run found
 
-A run that works in phases reports what all of its phases found. The knowledge-base build overwrote its accumulator each phase, so the completion payload carried only the last phase's results, typically the smallest, and what the earlier phases found was dropped without a word.
+A run that works in phases reports what all of its phases found. The knowledge-base build overwrote its accumulator each phase, so the completion payload carried only the last phase's results, typically the smallest, and what the earlier phases found was dropped without a word. The same holds when a phase comes back incomplete and the build stops to ask for more: it reports everything found so far, taken from each phase in turn; it sent only the incomplete phase's findings.
+
+The build researches and the agent creates the nodes, so the build runs all its phases and reports the findings with the number of nodes asked for. It stopped once the workspace held that many nodes, so in a workspace that already had them it ran one phase; it reported the workspace's node and edge counts as what it built; and its findings were withheld from the agent once the workspace had 30 nodes.
 
 ### Where research calls live
 
@@ -2604,6 +2613,7 @@ The web view of the packaged application connects only to the hosts its content 
 - Coordinates given with the call are used as given; `near` is ignored then.
 - Otherwise the new card, 200 × 120 px unless sized, takes the first free position among candidates around its anchor: to the right of it, below, to the left, above, each 96 px from the anchor's edge (the gap the grid layouts leave), then the same four directions one card and one gap further out at a time. A position is free when the card, with a 24 px margin on every side, overlaps no card of the workspace.
 - Without `near`, the anchor is the point the caller placed cards at before: (100, 100) for MCP and the centre of the view for the agent. The first candidate is that point itself, then positions around it as above, so cards created one after another lie side by side.
+- The agent's batch tools - `create_nodes_batch`, `generate_sequence` and `research_topic` - keep their grid from the centre of the view, but each card takes its grid point only if that is free, else the nearest free spot by the same search, clear of the workspace's cards and of the cards placed before it in the same call. Only `create_node` searched; the batch tools laid their grid over whatever was there.
 - Placing a card never moves another card.
 
 ### Hierarchical layout spacing

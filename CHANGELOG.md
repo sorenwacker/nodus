@@ -47,6 +47,21 @@ All notable changes to Nodus are documented in this file.
 - An agent tool call is one undo step, its marker actions and registry tools included, and an edit made while it runs keeps a step of its own; editing during an agent run merged the edit into the run's step, and batch and selection tools left one step per node
 - The agent's auto_layout can be undone in one step; its moves recorded nothing
 - A custom colour is applied once, when the picker closes; dragging inside the picker wrote every selected card and recorded an undo step for each colour passed
+- The agent's prompt names at most 20 nodes without edges; a vault of unlinked notes named them all and the run failed on the model's context limit
+- Stop takes effect before the next tool call of a reply; the remaining calls of the reply ran after Stop, deletions included
+- A model that writes its tool calls as text pauses for plan approval when it asks for it; only its done() was recognised
+- A question or answer the agent writes is kept in the conversation, so the user's reply to a question reaches the model with the question
+- After a plan is approved, the agent's prompt names the nodes selected when the run started; it named the nodes selected while the approval dialog was open, which the tools did not act on
+- smart_connect and smart_move act only on the nodes the model classified, and not at all once stopped; unclassified nodes were chained together, and a stop during classification still moved every node
+- The task panel advances through an approved plan; the agent's progress reports on its steps were all refused as invalid
+- A new Anthropic configuration uses Claude Opus 5.5, and the models offered when the model list cannot be read are current ones; the default and the list named retired Claude 3 and 3.5 models, which failed on every request
+- The context window and token limit set in Settings take effect for every provider; Anthropic and OpenAI ignored the context window, and only Anthropic sent the token limit
+- An Ollama generation that fails or is cut off is reported as a failure; its partial text was returned as the answer
+- Agent runs on Ollama continue after the first tool call; the tool-call history was sent in a form Ollama refuses
+- An OpenAI-compatible chat reply cut off mid-stream fails and is retried; the agent acted on the partial reply
+- After Stop, a new agent run starts at once; it waited behind the stopped request until that answered or timed out
+- Cards the agent creates in batches go to free spots; create_nodes_batch, generate_sequence and research_topic laid them over existing cards
+- The knowledge-base build runs all its phases and passes its findings to the agent in any workspace; in a workspace with 50 notes it stopped after one phase, with 30 it withheld its findings, and an incomplete phase dropped what the earlier ones found
 
 ## [1.8.0] - 2026-12-11
 

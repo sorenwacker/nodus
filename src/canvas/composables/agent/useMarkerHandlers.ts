@@ -406,7 +406,6 @@ export function useMarkerHandlers(ctx: MarkerHandlerContext) {
 
         // Format findings for agent to create nodes
         const findingsList = findings
-          .slice(0, 10)
           .map((f: { claim: string }) => `- ${f.claim}`)
           .join('\n')
 
@@ -433,33 +432,31 @@ ACTION REQUIRED: Use create_nodes_batch to add nodes for the findings above, the
       try {
         const data = JSON.parse(result.replace('__KB_BUILD_COMPLETE__:', ''))
         const topic = data.topic || 'topic'
-        const totalNodes = data.totalNodes || 0
-        const totalEdges = data.totalEdges || 0
+        const targetNodes = data.targetNodes || 50
+        const findingsFound = data.findingsFound || 0
         const findings = data.findings || []
         const suggestedFollowUps = data.suggestedFollowUps || []
 
-        log(`[Supervisor] Knowledge base complete: ${totalNodes} nodes, ${totalEdges} edges`)
+        log(`[Supervisor] Knowledge base research complete: ${findingsFound} findings`)
 
-        // If there are still findings to add
-        if (findings.length > 0 && totalNodes < 30) {
-          const findingsList = findings
-            .slice(0, 20)
-            .map((f: { claim: string }) => `- ${f.claim}`)
-            .join('\n')
+        // The findings go to the agent whatever the workspace holds. They
+        // were withheld once the workspace had 30 nodes, a count of notes
+        // that had nothing to do with this run
+        if (findings.length === 0) {
+          return `KNOWLEDGE BASE RESEARCH for "${topic}" found nothing to add. Call done() to finish.`
+        }
+        const findingsList = findings
+          .map((f: { claim: string }) => `- ${f.claim}`)
+          .join('\n')
 
-          return `KNOWLEDGE BASE RESEARCH COMPLETE for "${topic}"
+        return `KNOWLEDGE BASE RESEARCH COMPLETE for "${topic}"
 
-Current state: ${totalNodes} nodes, ${totalEdges} edges
-
-REMAINING FINDINGS (create nodes):
+FINDINGS (create nodes, up to ${targetNodes} in all):
 ${findingsList}
 
 ${suggestedFollowUps.length > 0 ? `SUGGESTED FOLLOW-UPS:\n${suggestedFollowUps.slice(0, 5).map((s: string) => `- ${s}`).join('\n')}` : ''}
 
 ACTION: Use create_nodes_batch for findings, create_edges_batch to connect, then call done().`
-        }
-
-        return `KNOWLEDGE BASE COMPLETE: "${topic}" - ${totalNodes} nodes, ${totalEdges} edges. Call done() to finish.`
       } catch (e) {
         console.error('[MarkerHandlers] KB build complete error:', e)
         return `Knowledge base research complete`

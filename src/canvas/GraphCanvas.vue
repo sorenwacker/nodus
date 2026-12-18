@@ -55,6 +55,7 @@ import { useLayout, useNeighborhoodMode, useLivePhysics, createWorkerEngine, gra
 import { agentToolStoreAdapter } from './composables/agent/agentToolStoreAdapter'
 import { buildAgentToolContext } from './composables/agent/agentToolContext'
 import { agentToolDispatch } from './composables/agent/agentToolDispatch'
+import { agentRunScope, nodesInScope } from './composables/agent/agentRunScope'
 import { zoteroApi } from '../lib/zoteroApi'
 import { useAgentPrompt } from './composables/agent/useAgentPrompt'
 import { usePdfGraphImport } from './composables/util/usePdfGraphImport'
@@ -1161,19 +1162,18 @@ const agentPanel = usePanelReveal({
 })
 
 const agentContextIsSelection = computed(() => store.selectedNodeIds.length > 0)
-const agentContextNodes = computed(() =>
-  agentContextIsSelection.value
-    ? store.filteredNodes.filter((n: { id: string }) => store.selectedNodeIds.includes(n.id))
-    : store.filteredNodes
-)
+const agentContextNodes = computed(() => nodesInScope(store.filteredNodes, store.selectedNodeIds))
 const agentContextTitles = computed(() =>
   agentContextNodes.value.map((n: { title: string }) => n.title)
 )
 
 const agentContext: AgentContext = {
-  filteredNodes: () => agentContextNodes.value,
+  ...agentRunScope({
+    getNodes: () => store.filteredNodes,
+    getLiveSelection: () => store.selectedNodeIds,
+    getRunSelection: () => runSelection.value,
+  }),
   filteredEdges: () => store.filteredEdges,
-  selectedNodeIds: () => [...store.selectedNodeIds],
   cleanupOrphanEdges: () => store.cleanupOrphanEdges(),
   workspaceId: () => store.currentWorkspaceId || 'default',
   model: ollamaModel,

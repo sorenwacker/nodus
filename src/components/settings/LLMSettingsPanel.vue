@@ -9,6 +9,7 @@ import { llmStorage } from '../../lib/storage'
 import { keyStoreAvailable } from '../../lib/apiKeys'
 import { providerRegistry } from '../../llm/providers'
 import type { ProviderModel } from '../../llm/providers'
+import { ANTHROPIC_DEFAULT_MODEL } from '../../llm/providers/anthropic'
 import { DEFAULT_SYSTEM_PROMPT, DEFAULT_AGENT_PROMPT } from '../../llm/prompts'
 import { notifications$ } from '../../composables/useNotifications'
 import { useProviderTestMessage } from '../../llm/providerTestMessage'
@@ -77,7 +78,7 @@ const selectedModel = computed({
     if (selectedProvider.value === 'ollama') return 'llama3.2'
     if (selectedProvider.value === 'openai-compatible') return ''
     if (selectedProvider.value === 'openai') return 'gpt-4o'
-    if (selectedProvider.value === 'anthropic') return 'claude-3-5-sonnet-20241022'
+    if (selectedProvider.value === 'anthropic') return ANTHROPIC_DEFAULT_MODEL
     return ''
   },
   set: (value: string) => setConfigValue('model', value)

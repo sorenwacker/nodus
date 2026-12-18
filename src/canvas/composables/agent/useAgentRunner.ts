@@ -335,6 +335,89 @@ export function useAgentRunner(ctx: AgentContext) {
   }
 
   /**
+   * The stopped result if the user stopped this run or a newer run superseded
+   * it, else null. Checked before every tool call, not only between replies:
+   * the remaining calls of a reply ran after Stop, deletions included.
+   * isRunning alone is not enough: a restart sets it back to true before the
+   * old loop observes the stop.
+   */
+  function stoppedResult(generation: number): AgentRunResult | null {
+    if (ctx.isRunning.value && generation === runGeneration) return null
+    // Only the run the user stopped reports it; a superseded loop is silent,
+    // because its replacement is already answering
+    if (generation === runGeneration) {
+      appendAssistantText(ctx.transcript.value, 'Stopped. Anything already done is on the canvas.')
+    }
+    return { status: 'stopped', message: 'Agent stopped by user' }
+  }
+
+  /** Save the run so resume() can continue it after the pause */
+  function pause(reason: string, messages: ChatMessage[], nextIteration: number): void {
+    isPaused.value = true
+    pauseReason.value = reason
+    savedMessages = messages
+    savedIteration = nextIteration
+    ctx.isRunning.value = false
+  }
+
+  /**
+   * What a tool result's marker does to the run: end it, pause it, or nothing.
+   *
+   * One function for both shapes of call. A call recovered from the reply
+   * text handled only AGENT_DONE, so a model without native tool calls that
+   * asked for approval was never paused (PRODUCT_DESIGN.md > One path for a
+   * tool call).
+   */
+  function markerOutcome(result: string, messages: ChatMessage[], iteration: number): AgentRunResult | null {
+    if (result.startsWith('AGENT_DONE:')) {
+      const answer = result.replace('AGENT_DONE:', '').trim()
+      ctx.conversationHistory.value.push({ role: 'assistant', content: answer })
+      appendAssistantText(ctx.transcript.value, answer)
+      ctx.isRunning.value = false
+      return { status: 'done', message: answer }
+    }
+
+    if (result.startsWith('__CREATE_PLAN__:')) {
+      ctx.log.value.push('> Plan created')
+      return null
+    }
+
+    if (result.startsWith('__REQUEST_APPROVAL__:')) {
+      // The transcript has to say so: a run that stops silently is
+      // indistinguishable from a hung one (PRODUCT_DESIGN.md > Chat transcript)
+      ctx.log.value.push('> Waiting for approval...')
+      appendAssistantText(
+        ctx.transcript.value,
+        'I have prepared a plan and am waiting for your approval before making the changes.'
+      )
+      pause('approval_requested', messages, iteration + 1)
+
+      let planData: AgentRunResult['planData']
+      try {
+        const data = JSON.parse(result.replace('__REQUEST_APPROVAL__:', ''))
+        if (data.planData) planData = data.planData
+      } catch {
+        // No plan data in result
+      }
+      return { status: 'paused', message: 'Waiting for user approval', pauseReason: 'approval_requested', planData }
+    }
+
+    if (result.startsWith('AGENT_PAUSED:')) {
+      const reason = result.replace('AGENT_PAUSED:', '').trim()
+      pause(reason, messages, iteration + 1)
+      return { status: 'paused', message: reason }
+    }
+
+    return null
+  }
+
+  /** End the run on a prose reply, which is already in the conversation */
+  function endOnProse(content: string): AgentRunResult {
+    ctx.isRunning.value = false
+    return { status: 'done', message: content.slice(0, 200) }
+  }
+
+  /**
    * Main agent loop
    */
   async function runLoop(
@@ -351,17 +434,8 @@ export function useAgentRunner(ctx: AgentContext) {
       // Get tools for current mode (refresh each iteration in case mode changed)
       const tools = getFilteredTools()
       const allowedToolNames = new Set(tools.map(t => t.function.name))
-      // Stop when the user stopped the agent, or when a newer run superseded
-      // this loop (isRunning alone is not enough: a restart sets it back to
-      // true before the old loop observes the stop)
-      if (!ctx.isRunning.value || generation !== runGeneration) {
-        // Only the run the user stopped reports it; a superseded loop is
-        // silent, because its replacement is already answering
-        if (generation === runGeneration) {
-          appendAssistantText(ctx.transcript.value, 'Stopped. Anything already done is on the canvas.')
-        }
-        return { status: 'stopped', message: 'Agent stopped by user' }
-      }
+      const stoppedBeforeReply = stoppedResult(generation)
+      if (stoppedBeforeReply) return stoppedBeforeReply
 
       // Prune context periodically
       if (i > 0 && i % pruneEvery === 0) {
@@ -416,7 +490,15 @@ export function useAgentRunner(ctx: AgentContext) {
         }
 
         if (msg.tool_calls && msg.tool_calls.length > 0 && !hasEmbeddedToolsInContent) {
-          for (const tc of msg.tool_calls) {
+          for (const [index, tc] of msg.tool_calls.entries()) {
+            const stopped = stoppedResult(generation)
+            if (stopped) {
+              // Answer the calls left over, so the history has none dangling
+              for (const skipped of msg.tool_calls.slice(index)) {
+                messages.push({ role: 'tool', content: 'Skipped: the user stopped the run.', tool_call_id: skipped.id })
+              }
+              return stopped
+            }
             // Parse arguments from string to object
             let parsedArgs: Record<string, unknown> = {}
             try {
@@ -446,66 +528,8 @@ export function useAgentRunner(ctx: AgentContext) {
             const result = handled.result
             messages.push({ role: 'tool', content: result, tool_call_id: tc.id })
 
-            // Check for special markers
-            if (result.startsWith('AGENT_DONE:')) {
-              ctx.conversationHistory.value.push({
-                role: 'assistant',
-                content: result.replace('AGENT_DONE:', '').trim()
-              })
-              appendAssistantText(ctx.transcript.value, result.replace('AGENT_DONE:', '').trim())
-              ctx.isRunning.value = false
-              return { status: 'done', message: result.replace('AGENT_DONE:', '').trim() }
-            }
-
-            if (result.startsWith('__CREATE_PLAN__:')) {
-              // Plan was created, continue loop
-              ctx.log.value.push('> Plan created')
-            }
-
-            if (result.startsWith('__REQUEST_APPROVAL__:')) {
-              // Pause for user approval. The transcript has to say so: a run
-              // that stops silently is indistinguishable from a hung one
-              // (PRODUCT_DESIGN.md > Chat transcript)
-              ctx.log.value.push('> Waiting for approval...')
-              appendAssistantText(
-                ctx.transcript.value,
-                'I have prepared a plan and am waiting for your approval before making the changes.'
-              )
-              isPaused.value = true
-              pauseReason.value = 'approval_requested'
-              savedMessages = messages
-              savedIteration = i + 1
-              ctx.isRunning.value = false
-
-              // Extract plan data if present
-              let planData: { title: string; steps: Array<{ description: string; details?: string }> } | undefined
-              try {
-                const jsonStr = result.replace('__REQUEST_APPROVAL__:', '')
-                const data = JSON.parse(jsonStr)
-                if (data.planData) {
-                  planData = data.planData
-                }
-              } catch {
-                // No plan data in result
-              }
-
-              return {
-                status: 'paused',
-                message: 'Waiting for user approval',
-                pauseReason: 'approval_requested',
-                planData,
-              }
-            }
-
-            if (result.startsWith('AGENT_PAUSED:')) {
-              // Generic pause
-              isPaused.value = true
-              pauseReason.value = result.replace('AGENT_PAUSED:', '').trim()
-              savedMessages = messages
-              savedIteration = i + 1
-              ctx.isRunning.value = false
-              return { status: 'paused', message: pauseReason.value }
-            }
+            const outcome = markerOutcome(result, messages, i)
+            if (outcome) return outcome
           }
         } else if (msg.content) {
           // Models without native tool calling write the call into the text.
@@ -563,6 +587,8 @@ export function useAgentRunner(ctx: AgentContext) {
           }
 
           if (embeddedCall) {
+            const stopped = stoppedResult(generation)
+            if (stopped) return stopped
             const handled = await handleToolCall(
               embeddedCall.name,
               embeddedCall.args,
@@ -577,13 +603,8 @@ export function useAgentRunner(ctx: AgentContext) {
             messages.push({ role: 'assistant', content: `Executed: ${embeddedCall.name}` })
             messages.push({ role: 'user', content: `Tool result: ${result}\n\nContinue with the next action or call done if finished.` })
 
-            if (result.startsWith('AGENT_DONE:')) {
-              const answer = result.replace('AGENT_DONE:', '').trim()
-              ctx.conversationHistory.value.push({ role: 'assistant', content: answer })
-              appendAssistantText(ctx.transcript.value, answer)
-              ctx.isRunning.value = false
-              return { status: 'done', message: answer }
-            }
+            const outcome = markerOutcome(result, messages, i)
+            if (outcome) return outcome
             continue
           }
 
@@ -617,6 +638,9 @@ export function useAgentRunner(ctx: AgentContext) {
           // reply changes nothing on the canvas and would leave no trace
           ctx.log.value.push(`LLM: ${msg.content.slice(0, 80)}...`)
           appendAssistantText(ctx.transcript.value, msg.content)
+          // The next run sees it: only done() answers were kept, so the user's
+          // answer to a question reached the model without the question
+          ctx.conversationHistory.value.push({ role: 'assistant', content: msg.content })
 
           // Whether the model has finished is not something to infer from its
           // wording: matching words like "created" or "done" ended the run on a
@@ -628,10 +652,7 @@ export function useAgentRunner(ctx: AgentContext) {
           // A question to the user ends the run, because the model is waiting
           // for an answer that this loop cannot supply.
           const asksQuestion = msg.content.includes('?') && msg.content.length < 200
-          if (asksQuestion) {
-            ctx.isRunning.value = false
-            return { status: 'done', message: msg.content.slice(0, 200) }
-          }
+          if (asksQuestion) return endOnProse(msg.content)
 
           // Otherwise ask it once to act or to say it is finished. A model that
           // replies with prose twice has stopped working, whatever it says.
@@ -645,8 +666,7 @@ export function useAgentRunner(ctx: AgentContext) {
             continue
           }
 
-          ctx.isRunning.value = false
-          return { status: 'done', message: msg.content.slice(0, 200) }
+          return endOnProse(msg.content)
         }
       } catch (e: unknown) {
         const error = e as { name?: string; message?: string }

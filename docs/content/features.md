@@ -472,6 +472,10 @@ Connect AI assistants for research help:
 | Anthropic | Cloud | Claude models |
 | OpenAI-compatible | Cloud | Any compatible API |
 
+Settings has a context window and a response token limit for every provider, and every provider honours both. The token limit is sent with each request (`max_tokens` to Anthropic and OpenAI-compatible servers, `max_completion_tokens` to OpenAI, `num_predict` to Ollama). The context window goes to Ollama as `num_ctx`; for every provider it is what the agent budgets its prompt against. Anthropic and OpenAI dropped the context window, so the agent budgeted a 200k-token model as 4096 tokens, and only Anthropic sent the token limit.
+
+The model list comes from the provider. Where it cannot be read, Anthropic offers Claude Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2; a new Anthropic configuration uses Claude Opus 5.5. The default and that list named Claude 3 and 3.5 models Anthropic has retired, so a configuration that kept the default failed on every request.
+
 ### Agent Features
 
 - Research assistance

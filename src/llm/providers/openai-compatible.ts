@@ -89,6 +89,7 @@ export class OpenAICompatibleProvider implements ILLMProvider {
   private model = ''
   private timeout = 300000  // 5 min for local models
   private contextLength = 4096
+  private maxTokens = 4096
 
   configure(config: Record<string, unknown>): void {
     if (config.apiKey !== undefined) this.apiKey = config.apiKey as string
@@ -96,6 +97,7 @@ export class OpenAICompatibleProvider implements ILLMProvider {
     if (config.model) this.model = config.model as string
     if (config.timeout) this.timeout = config.timeout as number
     if (config.contextLength) this.contextLength = config.contextLength as number
+    if (config.maxTokens) this.maxTokens = config.maxTokens as number
   }
 
   getConfig(): Record<string, unknown> {
@@ -105,6 +107,7 @@ export class OpenAICompatibleProvider implements ILLMProvider {
       model: this.model,
       timeout: this.timeout,
       contextLength: this.contextLength,
+      maxTokens: this.maxTokens,
       hasApiKey: !!this.apiKey,
     }
   }
@@ -195,7 +198,7 @@ export class OpenAICompatibleProvider implements ILLMProvider {
       body: JSON.stringify({
         model: this.model,
         messages,
-        max_tokens: options.maxTokens,
+        max_tokens: options.maxTokens ?? this.maxTokens,
         stream: true,
       }),
       connectTimeout: this.timeout,
@@ -258,6 +261,7 @@ export class OpenAICompatibleProvider implements ILLMProvider {
       body: JSON.stringify({
         model: this.model,
         messages: sanitizedMessages,
+        max_tokens: this.maxTokens,
         stream: true,
         ...(tools && tools.length > 0 ? { tools, tool_choice: 'auto' } : {}),
       }),
@@ -274,6 +278,10 @@ export class OpenAICompatibleProvider implements ILLMProvider {
     }
     const streamError = sse.error()
     if (streamError) throw new Error(`API error: ${streamError}`)
+    // As in generate(): a reply cut short is not a reply. The agent took
+    // partial text, or a tool call with half its arguments, as complete, and
+    // the retry never saw an error (PRODUCT_DESIGN.md > Streaming responses)
+    if (!sse.done()) throw new Error('The response ended before it was complete')
 
     const message: LLMMessage = {
       role: 'assistant',

@@ -12,6 +12,8 @@ import { escapeForPrompt } from '../../../lib/promptSecurity'
 
 /** Max characters for node titles in system prompt */
 const MAX_TITLE_LENGTH = 100
+/** Nodes without edges named in the prompt; the rest are counted */
+const MAX_DISCONNECTED_NAMED = 20
 
 /** Truncate text to max length, adding ellipsis if truncated */
 function truncateText(text: string, maxLength: number): string {
@@ -94,9 +96,14 @@ export function buildSystemPrompt(
     connectedNodeIds.add(e.source_node_id)
     connectedNodeIds.add(e.target_node_id)
   }
+  // Capped like the node and edge lists: a vault of unlinked notes named
+  // every title and overran the model's context
   const disconnectedNodes = nodes.filter(n => !connectedNodeIds.has(n.id))
+  const namedDisconnected = disconnectedNodes.slice(0, MAX_DISCONNECTED_NAMED)
+    .map(n => `"${escapeForPrompt(truncateText(n.title, MAX_TITLE_LENGTH))}"`).join(', ')
   const disconnectedList = disconnectedNodes.length > 0
-    ? `\nDISCONNECTED NODES (${disconnectedNodes.length}): ${disconnectedNodes.map(n => `"${escapeForPrompt(truncateText(n.title, MAX_TITLE_LENGTH))}"`).join(', ')}`
+    ? `\nDISCONNECTED NODES (${disconnectedNodes.length}): ${namedDisconnected}` +
+      (disconnectedNodes.length > MAX_DISCONNECTED_NAMED ? `... (${disconnectedNodes.length} total)` : '')
     : ''
 
   // Edge ratio warning - CRITICAL for knowledge graphs
