@@ -1819,19 +1819,21 @@ The wording was read: a reply matching "created", "done", "finished" or "success
 
 A reply with no tool call gets one request to act or to declare itself finished. A model that answers with prose twice has stopped working, whatever the prose says, and the run ends saying so rather than claiming the model reported completion.
 
+Every reply shown to the user as the agent's words is also kept in the conversation the next run sees. Only `done` answers were, so when the agent asked "Which nodes should I connect?" and the user answered "the red ones", the model received the answer without its own question.
+
 ### Superseding an agent run
 
 Starting a run while one is in progress supersedes it. The superseded loop is still awaiting its request, so it must not write the new run's state when that request finally rejects.
 
 Each run takes a generation number, and every write to shared state - the running flag, the log, the node's content - happens only while that generation is still current. Without it, the old loop cleared the new run's running flag, pushed into the log the new run had just reset, and could overwrite the new content from a tool call already in flight. Stopping advances the generation for the same reason.
 
-A superseded loop stops iterating rather than merely stopping its writes. Guarding each write leaves the loop running: it keeps requesting completions and keeps executing the tool calls that come back, and a tool that writes through the store rather than through the guarded state still lands on the note. Both run loops check the generation at the top of each iteration and before any write to the node, so a superseded run makes no further request and no further change.
+A superseded loop stops iterating rather than merely stopping its writes. Guarding each write leaves the loop running: it keeps requesting completions and keeps executing the tool calls that come back, and a tool that writes through the store rather than through the guarded state still lands on the note. Both run loops check the generation at the top of each iteration and before any write to the node, so a superseded run makes no further request and no further change. The graph agent also checks it before each tool call of a reply: a reply can carry several calls, and the ones after the first ran after Stop, deletions included. The calls it skips are answered as skipped, so the conversation has no call left without a result.
 
 ### One path for a tool call
 
 A tool call recovered from the text of a reply is executed on the same path as one the provider returned in `tool_calls`. Models that cannot emit native calls write them as fenced JSON, and that text was executed directly: it skipped the mode allow-list, so a plan-mode model could run a mutating tool the request had stripped, and it skipped the log and the transcript, so the call happened with no line saying so.
 
-- One function handles a call whatever its shape: allow-list, execution, log line, transcript, marker handling.
+- One function handles a call whatever its shape: allow-list, execution, log line, transcript. One function handles the marker the call returns - done, plan created, approval requested, paused - whatever its shape. A recovered call handled only done, so a plan-mode model without native tool calls that asked for approval ran on instead of pausing.
 - A message recognised as a tool call is not also appended to the transcript as prose.
 
 ### A reply that carries a tool call it could not make

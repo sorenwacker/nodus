@@ -48,6 +48,9 @@ All notable changes to Nodus are documented in this file.
 - The agent's auto_layout can be undone in one step; its moves recorded nothing
 - A custom colour is applied once, when the picker closes; dragging inside the picker wrote every selected card and recorded an undo step for each colour passed
 - The agent's prompt names at most 20 nodes without edges; a vault of unlinked notes named them all and the run failed on the model's context limit
+- Stop takes effect before the next tool call of a reply; the remaining calls of the reply ran after Stop, deletions included
+- A model that writes its tool calls as text pauses for plan approval when it asks for it; only its done() was recognised
+- A question or answer the agent writes is kept in the conversation, so the user's reply to a question reaches the model with the question
 
 ## [1.8.0] - 2026-12-11
 
