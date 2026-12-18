@@ -118,6 +118,27 @@ function evaluatePhase(
 /**
  * Register knowledge base building tools
  */
+/** The most findings a knowledge-base payload carries */
+const REPORTED_FINDINGS = 30
+
+/**
+ * Up to REPORTED_FINDINGS findings, taken from each phase in turn. A cap
+ * taken from the front would drop the later phases
+ * (PRODUCT_DESIGN.md > Reporting what a multi-phase run found).
+ */
+function fromEveryPhase(findingsByPhase: DeepResearchResult['findings'][]): DeepResearchResult['findings'] {
+  const reported: DeepResearchResult['findings'] = []
+  for (let depth = 0; reported.length < REPORTED_FINDINGS; depth++) {
+    const stillHaveFindings = findingsByPhase.filter(phase => phase.length > depth)
+    if (stillHaveFindings.length === 0) break
+    for (const phase of stillHaveFindings) {
+      if (reported.length >= REPORTED_FINDINGS) break
+      reported.push(phase[depth])
+    }
+  }
+  return reported
+}
+
 export function registerKnowledgeBaseTools(): void {
   // Main knowledge base builder
   defineTool<{
@@ -221,59 +242,38 @@ export function registerKnowledgeBaseTools(): void {
           if (!evaluation.isComplete) {
             const instruction = `Research more about: ${evaluation.missingAspects.join(', ')}`
 
+            // Everything found so far, not only this phase: the completed
+            // phases' findings were never sent when a later one stopped short
             return `__KB_PHASE_INCOMPLETE__:${JSON.stringify({
               phase: phase.name,
               evaluation,
               instruction,
-              findings: result.findings.slice(0, 10),
-              concepts: result.concepts.slice(0, 20),
+              findings: fromEveryPhase(findingsByPhase),
+              concepts: Array.from(allConcepts).slice(0, 20),
             })}`
           }
         } catch (e) {
           ctx.log(`[Phase ${phase.name}] Error: ${e}`)
           // Continue to next phase on error
         }
-
-        // Check if we've hit target
-        if (ctx.store.filteredNodes.length >= targetNodes) {
-          ctx.log(`\n[Supervisor] Target reached: ${ctx.store.filteredNodes.length}/${targetNodes} nodes`)
-          break
-        }
       }
 
-      // Final evaluation
-      const totalNodes = ctx.store.filteredNodes.length
-      const totalEdges = ctx.store.filteredEdges.length
-      const edgeRatio = totalNodes > 0 ? totalEdges / totalNodes : 0
-
-      ctx.log(`\n=== KNOWLEDGE BASE COMPLETE ===`)
-      ctx.log(`Total nodes: ${totalNodes}`)
-      ctx.log(`Total edges: ${totalEdges}`)
-      ctx.log(`Edge ratio: ${edgeRatio.toFixed(2)}`)
-      ctx.log(`================================\n`)
-
-      // The payload is capped, and a cap taken from the front would drop the
-      // later phases - the same loss as before, from the other end. Take from
-      // each phase in turn, so every one of them is represented
-      // (PRODUCT_DESIGN.md > Reporting what a multi-phase run found).
-      const REPORTED_FINDINGS = 30
-      const reportedFindings: DeepResearchResult['findings'] = []
-      for (let depth = 0; reportedFindings.length < REPORTED_FINDINGS; depth++) {
-        const stillHaveFindings = findingsByPhase.filter(phase => phase.length > depth)
-        if (stillHaveFindings.length === 0) break
-        for (const phase of stillHaveFindings) {
-          if (reportedFindings.length >= REPORTED_FINDINGS) break
-          reportedFindings.push(phase[depth])
-        }
-      }
+      // The build creates no nodes; the agent does, from the findings. It
+      // stopped once the workspace held target_nodes nodes, so in a workspace
+      // that already had them it ran one phase, and it reported workspace
+      // totals as what it built
+      const findingsFound = findingsByPhase.reduce((sum, phase) => sum + phase.length, 0)
+      ctx.log(`\n=== KNOWLEDGE BASE RESEARCH COMPLETE ===`)
+      ctx.log(`Findings: ${findingsFound}, target: ${targetNodes} nodes`)
+      ctx.log(`========================================\n`)
 
       // Return summary with findings for agent to create nodes
       return `__KB_BUILD_COMPLETE__:${JSON.stringify({
         topic: fullTopic,
-        totalNodes,
-        totalEdges,
+        targetNodes,
+        findingsFound,
         phases: phaseResults,
-        findings: reportedFindings,
+        findings: fromEveryPhase(findingsByPhase),
         concepts: Array.from(allConcepts),
         suggestedFollowUps: Array.from(allFollowUps),
       })}`

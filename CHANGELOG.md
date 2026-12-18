@@ -61,6 +61,7 @@ All notable changes to Nodus are documented in this file.
 - An OpenAI-compatible chat reply cut off mid-stream fails and is retried; the agent acted on the partial reply
 - After Stop, a new agent run starts at once; it waited behind the stopped request until that answered or timed out
 - Cards the agent creates in batches go to free spots; create_nodes_batch, generate_sequence and research_topic laid them over existing cards
+- The knowledge-base build runs all its phases and passes its findings to the agent in any workspace; in a workspace with 50 notes it stopped after one phase, with 30 it withheld its findings, and an incomplete phase dropped what the earlier ones found
 
 ## [1.8.0] - 2026-12-11
 

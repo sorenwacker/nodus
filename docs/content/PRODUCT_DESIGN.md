@@ -1914,7 +1914,9 @@ A task's context is stored as an object and rendered as text. Interpolating it d
 
 ### Reporting what a multi-phase run found
 
-A run that works in phases reports what all of its phases found. The knowledge-base build overwrote its accumulator each phase, so the completion payload carried only the last phase's results, typically the smallest, and what the earlier phases found was dropped without a word.
+A run that works in phases reports what all of its phases found. The knowledge-base build overwrote its accumulator each phase, so the completion payload carried only the last phase's results, typically the smallest, and what the earlier phases found was dropped without a word. The same holds when a phase comes back incomplete and the build stops to ask for more: it reports everything found so far, taken from each phase in turn; it sent only the incomplete phase's findings.
+
+The build researches and the agent creates the nodes, so the build runs all its phases and reports the findings with the number of nodes asked for. It stopped once the workspace held that many nodes, so in a workspace that already had them it ran one phase; it reported the workspace's node and edge counts as what it built; and its findings were withheld from the agent once the workspace had 30 nodes.
 
 ### Where research calls live
 
