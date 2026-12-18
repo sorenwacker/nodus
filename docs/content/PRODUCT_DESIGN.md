@@ -2152,6 +2152,8 @@ Deriving it from the fit scale then went too far the other way. The floor was th
 
 The floor is therefore set well below the fit scale, and always below the collapse threshold. Whatever the content, the user can pull back far enough to read the graph as titles. The absolute bound still applies for a vast or unknown layout, which is what keeps the smudge from returning.
 
+The zoom buttons zoom about the centre of the viewport, as the wheel and the touchpad zoom about the pointer, so the part of the graph being looked at stays in view. They changed the scale alone, which zooms about the canvas origin, and the view slid towards a corner with each click.
+
 ### Semantic zoom collapse
 
 Cards collapse to titles below a threshold the user can set. The collapse state is re-evaluated when the scale changes **and** when the threshold changes; watching only the scale left cards collapsed or expanded until the user happened to zoom, disagreeing with every other view of the same setting.

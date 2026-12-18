@@ -109,20 +109,32 @@ export function useViewState(options: UseViewStateOptions) {
     return Math.min(0.1, Math.max(ZOOM_LIMITS.MIN, fit * 0.25))
   }
 
-  // Zoom controls
-  function zoomIn() {
-    scale.value = Math.min(scale.value * 1.25, ZOOM_LIMITS.MAX)
+  /**
+   * Zoom by a factor about the centre of the viewport, as the wheel zooms
+   * about the pointer. Changing the scale alone zoomed about the canvas
+   * origin, so what was being looked at slid towards a corner with each click
+   * (PRODUCT_DESIGN.md > How far out zoom goes).
+   */
+  function zoomAboutCentre(factor: number) {
+    const next = Math.min(Math.max(scale.value * factor, minZoom()), ZOOM_LIMITS.MAX)
+    const rect = getCanvasRect()
+    if (rect) {
+      const change = next / scale.value
+      const cx = rect.width / 2
+      const cy = rect.height / 2
+      offsetX.value = cx - (cx - offsetX.value) * change
+      offsetY.value = cy - (cy - offsetY.value) * change
+    }
+    scale.value = next
     scheduleSaveViewState()
+  }
+
+  function zoomIn() {
+    zoomAboutCentre(1.25)
   }
 
   function zoomOut() {
-    scale.value = Math.max(scale.value * 0.8, minZoom())
-    scheduleSaveViewState()
-  }
-
-  function setScale(newScale: number) {
-    scale.value = Math.max(minZoom(), Math.min(ZOOM_LIMITS.MAX, newScale))
-    scheduleSaveViewState()
+    zoomAboutCentre(0.8)
   }
 
   // Set zooming flag with auto-clear
@@ -213,7 +225,6 @@ export function useViewState(options: UseViewStateOptions) {
     zoomIn,
     zoomOut,
     minZoom,
-    setScale,
     startZooming,
     screenToCanvas,
     canvasToScreen,

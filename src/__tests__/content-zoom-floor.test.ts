@@ -74,11 +74,10 @@ describe('content-aware zoom-out floor', () => {
   })
 
   it('never fits below its own floor', () => {
-    // fit * 0.7 < fit by construction; setScale to the fit must be accepted
+    // The floor is a quarter of the fit scale, so fitting the graph is never refused
     const vs = viewStateFor({ width: 11175, height: 10668 })
     const fit = Math.min(RECT.width / 11275, RECT.height / 10768)
-    vs.setScale(fit)
-    expect(vs.scale.value).toBeCloseTo(fit, 5)
+    expect(vs.minZoom()).toBeLessThan(fit)
   })
 
   it('lets a tiny workspace zoom out for planning room', () => {
