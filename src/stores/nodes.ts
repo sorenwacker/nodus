@@ -156,20 +156,12 @@ export const useNodesStore = defineStore('nodes', () => {
     addNode: (node: Node) => {
       nodes.value.push(node)
     },
+    // A file deleted in the vault deletes its node as the canvas does: removed
+    // from view once stored, edges with it, and an emptied tag node after it
+    // (PRODUCT_DESIGN.md > A write the backend refused). deleteNode reports a
+    // refusal itself
     removeNode: (id: string) => {
-      // Remove connected edges first
-      const connectedEdges = edgesStore.edges.filter(
-        (e) => e.source_node_id === id || e.target_node_id === id
-      )
-      for (const edge of connectedEdges) {
-        edgesStore.deleteEdge(edge.id)
-      }
-      // Remove from local state
-      nodes.value = nodes.value.filter((n) => n.id !== id)
-      // Delete from database
-      invoke('delete_node', { id }).catch((e) => {
-        storeLogger.error('Failed to delete node:', e)
-      })
+      deleteNode(id).catch(e => storeLogger.error('Failed to delete node of a deleted file:', e))
     },
     getCurrentWorkspaceId: () => workspaceStore.currentWorkspaceId,
     reloadEdges: () => edgesStore.loadEdges(workspaceStore.currentWorkspaceId),

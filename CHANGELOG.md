@@ -38,6 +38,7 @@ All notable changes to Nodus are documented in this file.
 - Deleting several nodes at once (agent tools, marker actions) is one undo step, recorded after the delete for the nodes the backend deleted; it was one step per node, recorded before the delete, so a refused batch left steps that restored nodes still on the canvas
 - Deleting selected nodes is one undo step, and undo restores their edges in hidden layers too; it was one step per node, and an edge in a hidden layer did not come back
 - Deleting or restoring a link, and changing its direction or label, change the canvas only once stored, and a refusal is reported; they changed the canvas whatever the backend answered
+- A note whose file was deleted in the vault is deleted as on the canvas: it leaves the canvas once stored, and its tag node goes with it when no other note has the tag; the node vanished before the backend answered, and its tag node stayed
 
 ## [1.8.0] - 2026-12-11
 
