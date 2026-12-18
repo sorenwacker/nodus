@@ -1865,6 +1865,7 @@ A mode's whitelist filters registered tools, so a name in it that matches no too
 The agent's view of the workspace is read when a tool runs, not when the agent was composed. The canvas builds the agent's store adapter once at setup, so a value copied rather than exposed as a getter freezes at that moment: the workspace identifier was copied, and after the user switched workspace the memory tools kept writing to the old one.
 
 - Values the adapter exposes are getters.
+- The same holds for every composable the canvas sets up: a store array is handed over as a getter, never as the array the store held at setup. The store replaces these arrays rather than changing them. Entity linking received the node list by value, so a node created, imported or loaded later got no entity badges; storylines received the selection and the workspace list the same way.
 - A `computed` derives from reactive state. One built from a plain function call has no dependency that can invalidate it and never recomputes, which is how the model and context length reported for a run stayed at the values held when the panel was created.
 
 ### Classifying what the user wrote
