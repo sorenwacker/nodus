@@ -477,28 +477,63 @@ mod tests {
     // Watcher Integration Tests
     // ========================================================================
 
+    /// The next event the watcher reports, or None after five seconds
+    fn next_event(rx: &std::sync::mpsc::Receiver<FileChangeEvent>) -> Option<FileChangeEvent> {
+        rx.recv_timeout(Duration::from_secs(5)).ok()
+    }
+
     #[test]
     fn test_watcher_detects_changes() {
         let dir = tempdir().unwrap();
-        let event_count = Arc::new(AtomicUsize::new(0));
-        let event_count_clone = event_count.clone();
-
-        let mut watcher = VaultWatcher::new(dir.path().to_path_buf(), move |_event| {
-            event_count_clone.fetch_add(1, Ordering::SeqCst);
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut watcher = VaultWatcher::new(dir.path().to_path_buf(), move |event| {
+            let _ = tx.send(event);
         })
         .unwrap();
-
         watcher.start().unwrap();
 
-        // Create a new file
         let file_path = dir.path().join("new_file.md");
         fs::write(&file_path, "test content").unwrap();
 
-        // Give watcher time to detect
-        std::thread::sleep(Duration::from_millis(500));
+        // Reported under the vault path as given. On macOS the temporary
+        // folder is under /var, a link to /private/var, so this also covers a
+        // vault reached through a symlink
+        let event = next_event(&rx).expect("no event for a new note");
+        assert_eq!(event.path, file_path);
+        assert_eq!(event.change_type, ChangeType::Created);
+        watcher.stop().unwrap();
+    }
 
-        // Note: Event count may vary due to filesystem debouncing
-        // Just verify watcher didn't crash
+    /// A vault reached through a symlink reports its changes under the path
+    /// the user gave, which is the path its imported notes carry. notify 9
+    /// does this on macOS and Linux; were events to arrive under the real
+    /// path, is_hidden_within would read every one as outside the vault and
+    /// no change would be reported. A review assumed that happens; it does
+    /// not, and this guards it across notify upgrades
+    /// (PRODUCT_DESIGN.md > File Watcher Logic (Obsidian Bridge)).
+    #[cfg(unix)]
+    #[test]
+    fn reports_changes_in_a_vault_reached_through_a_symlink() {
+        let dir = tempdir().unwrap();
+        let real = dir.path().join("real");
+        fs::create_dir(&real).unwrap();
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        fs::write(real.join("old.md"), "before").unwrap();
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut watcher = VaultWatcher::new(link.clone(), move |event| {
+            let _ = tx.send(event);
+        })
+        .unwrap();
+        watcher.start().unwrap();
+
+        fs::write(real.join("old.md"), "after").unwrap();
+
+        // Under the path the user gave, which notes imported from it carry
+        let event = next_event(&rx).expect("no event for a change in a symlinked vault");
+        assert_eq!(event.path, link.join("old.md"));
+        assert_eq!(event.change_type, ChangeType::Modified);
         watcher.stop().unwrap();
     }
 
