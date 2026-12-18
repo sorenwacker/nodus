@@ -2459,9 +2459,18 @@ A `#word` inside a fenced code block or an inline code span is literal text, not
 The scan read the whole body. A Mermaid diagram styles its nodes with colour codes (`classDef process fill:#f3e5f5`), so each colour became a tag on the note, and two notes with diagrams shared those tags and were joined through tag nodes named after colours.
 
 - A fenced block opens on a line starting with three or more backticks or tildes and closes on a line of the same character at least as long; an unclosed block runs to the end of the text. An inline span is delimited by equal runs of backticks and does not cross a blank line.
-- Tags recorded before this rule are withdrawn when their workspace is loaded or switched to: a recorded tag that the note's text holds only inside code leaves the note, its `tagged` edge is deleted, and the tag node goes when nothing else uses it. Measured on the vault this was written against (11,471 notes with content): 16 recorded tags on 5 notes.
+- Tags recorded before this rule are withdrawn when their workspace is loaded or switched to: a recorded tag that the note's text holds only inside code, or only where a tag cannot start (see Tags start a word), leaves the note, its `tagged` edge is deleted, and the tag node goes when nothing else uses it. Measured on the vault this was written against (11,471 notes with content): 16 recorded tags on 5 notes.
 - The withdrawal is limited to the open workspace, whose edges are loaded, so a tag and its edge leave together. It runs before the pass that connects tags, so that pass does not connect a tag about to be withdrawn.
 - A tag added by hand that the text also holds only inside code is withdrawn as well; the two cannot be told apart from the stored data.
+
+### Tags start a word
+
+A `#` followed by a word is a tag only where the `#` starts a word: it does not directly follow a letter, a digit, `_`, `/`, `#` or `&`, it does not open a Markdown link target (`](#`), and it is not inside a `[[wikilink]]`. The extractor and live preview read the same pattern (`HASHTAG` in `contentParser.ts`).
+
+The `#` was matched anywhere. The heading of `[[Page#Section]]`, the fragment of a URL and the local name of an ontology IRI (`owl#Thing`, `oeso#Leaf`) became tags, tag nodes and edges between unrelated notes.
+
+- Punctuation before the `#` does not stop a tag, so `(#Findable, #Accessible)`, `**#AIRegulation**` and `"#tag"` are read. A rule requiring whitespace before the `#` would have dropped 146 tags written that way in the vault this was measured on.
+- Recorded tags the earlier rule read and this one does not are withdrawn on load by the same pass as tags read from code (see Tags are not read from code). Measured 2026-12-18 on a database of 13,941 notes: 521 notes in 13 workspaces lose 508 distinct tags, nearly all ontology IRIs in imported ontologies, wikilinked headings and issue numbers inside wikilinked titles.
 
 ### Edge layers per workspace
 

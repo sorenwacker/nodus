@@ -77,6 +77,7 @@ All notable changes to Nodus are documented in this file.
 - A paper whose citation lookup failed can be fetched again; it stayed queued and was refused as already in queue
 - The node a PDF import is writing into pulses on the canvas, as documented; the canvas never told the import which node that was
 - The bibliography import dialog no longer offers "Import attached PDFs" or a force-directed layout, which the import ignored
+- A `#` inside a word, a wikilink heading such as `[[Page#Section]]`, a URL fragment or an ontology IRI is no longer read as a tag; tags recorded that way are withdrawn when their workspace loads
 
 ## [1.8.0] - 2026-12-11
 

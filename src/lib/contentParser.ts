@@ -39,9 +39,28 @@ function withoutCode(content: string): string {
   return kept.join('\n').replace(INLINE_CODE, ' ')
 }
 
-/** Every `#word` in a text, in order of first appearance, up to a count */
-function scanHashtags(text: string, limit: number): string[] {
-  const hashtagRegex = /#([a-zA-Z0-9][\w-]*)/g
+/**
+ * A tag: `#` then a word, where the `#` starts a word. It does not follow a
+ * letter, digit, `_`, `/`, `#` or `&` (an IRI, a URL fragment, `C#`, `##`, an
+ * HTML entity) nor open a Markdown link target `](#`. Matched anywhere, those
+ * were read as tags (PRODUCT_DESIGN.md > Tags start a word). Live preview marks
+ * tags by the same rule.
+ */
+export const HASHTAG = /(?<![\p{L}\p{N}_/#&]|\]\()#([a-zA-Z0-9][\w-]*)/gu
+
+/** Wikilinks, whose `#` names a heading, never a tag */
+const WIKILINK_SPAN = /\[\[[^\]\n]*\]\]/g
+
+/**
+ * The rule tags were read by before: `#` then a word, anywhere in the text,
+ * code included. Kept only to find the tags it recorded that the current rule
+ * does not read, which are withdrawn.
+ */
+const EARLIER_HASHTAG = /#([a-zA-Z0-9][\w-]*)/g
+
+/** Every tag `pattern` finds in a text, in order of first appearance, up to a count */
+function scanHashtags(text: string, limit: number, pattern: RegExp = HASHTAG): string[] {
+  const hashtagRegex = new RegExp(pattern.source, pattern.flags)
   const tags = new Set<string>()
   let match
   let count = 0
@@ -62,17 +81,23 @@ function scanHashtags(text: string, limit: number): string[] {
  * Text inside code is not read. Limited to prevent abuse
  */
 export function extractHashtags(content: string): string[] {
-  return scanHashtags(withoutCode(content), MAX_HASHTAG_COUNT)
+  return scanHashtags(readableText(content), MAX_HASHTAG_COUNT)
+}
+
+/** The text tags are read from: without code and without wikilinks */
+function readableText(content: string): string {
+  return withoutCode(content).replace(WIKILINK_SPAN, ' ')
 }
 
 /**
- * The `#word`s a text holds inside code and nowhere else. These were read as
- * tags before code was excluded, so a recorded tag among them is withdrawn
- * (PRODUCT_DESIGN.md > Tags are not read from code).
+ * The tags the earlier rule read from a text and the current rule does not:
+ * those inside code, the heading of a wikilink, the fragment of a URL, a `#`
+ * inside a word. A recorded tag among them is withdrawn
+ * (PRODUCT_DESIGN.md > Tags are not read from code, Tags start a word).
  */
-export function hashtagsOnlyInCode(content: string): string[] {
-  const outside = new Set(scanHashtags(withoutCode(content), Infinity))
-  return scanHashtags(content, Infinity).filter(tag => !outside.has(tag))
+export function hashtagsNoLongerRead(content: string): string[] {
+  const read = new Set(scanHashtags(readableText(content), Infinity))
+  return scanHashtags(content, Infinity, EARLIER_HASHTAG).filter(tag => !read.has(tag))
 }
 
 const TRANSLITERATION: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' }
