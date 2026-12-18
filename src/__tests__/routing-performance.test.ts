@@ -12,7 +12,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { createHash } from 'node:crypto'
-import { routeAllEdges, SpatialIndex, setRoutingSpatialIndex } from '../canvas/routing'
+import { routeAllEdges, SpatialIndex, setRoutingSpatialIndex, validateOrthogonalPath, validateDiagonalPath, type Point } from '../canvas/routing'
 
 type Style = 'orthogonal' | 'straight' | 'curved' | 'diagonal' | 'hyperbolic' | 'direct'
 
@@ -60,6 +60,33 @@ function fingerprint(): string {
 }
 
 describe('edge routing', () => {
+  // The fingerprint says only that no route changed; it was re-recorded each
+  // time a change was meant. These say what the routes on the same graphs
+  // must be, whatever the fingerprint: an orthogonal route runs only
+  // horizontally and vertically, a diagonal one also at 45 degrees. On a
+  // canvas this wide, before ports moved onto the router's coarser lanes,
+  // 49 of 58 and 135 of 249 orthogonal routes had a slanted segment
+  // (PRODUCT_DESIGN.md > Edge Routing (PCB-Style))
+  function invalidRoutes(style: 'orthogonal' | 'diagonal', valid: (path: Point[]) => boolean): string[] {
+    const bad: string[] = []
+    for (const [n, e, seed] of [[40, 60, 1], [150, 250, 2], [300, 500, 3]] as const) {
+      for (const [id, r] of route(graph(n, e, seed), style)) if (!valid(r.path)) bad.push(`${n}:${id}`)
+    }
+    return bad
+  }
+
+  it('draws every orthogonal route with horizontal and vertical segments only', () => {
+    expect(invalidRoutes('orthogonal', validateOrthogonalPath)).toEqual([])
+  })
+
+  // Expected to fail until issue #306 is fixed: the per-edge diagonal router
+  // joins top and bottom ports sideways when their standoffs cross (3 of the
+  // 300-card graph's 500 routes). Once fixed this marker fails; make it a
+  // plain test then
+  it.fails('draws every diagonal route with 45 and 90 degree segments only (#306)', () => {
+    expect(invalidRoutes('diagonal', validateDiagonalPath)).toEqual([])
+  })
+
   it('routes exactly as it did when the baseline was recorded', () => {
     expect(fingerprint()).toBe(BASELINE)
   })
