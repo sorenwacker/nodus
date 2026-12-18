@@ -6,7 +6,7 @@
  */
 
 import type { Point, NodeRect } from './types'
-import { SpatialIndex } from './spatialIndex'
+import { SpatialIndex, cardOverlapsBox } from './spatialIndex'
 
 // Margin around nodes for obstacle detection - larger = edges route further from nodes
 export const OBSTACLE_MARGIN = 40
@@ -95,8 +95,16 @@ export function segmentIntersectsNode(
 }
 
 /**
- * Find all obstacles that a segment passes through
- * Uses spatial index for O(log n) lookups when available
+ * The cards a segment runs into: those overlapping its bounding box that it
+ * passes within OBSTACLE_MARGIN of. For a horizontal or vertical run these
+ * are the cards it crosses; the margin matters for diagonal runs. The spatial
+ * index is used when installed, and the linear scan applies the same overlap
+ * test, so both give the same cards. The scan used to skip it and counted
+ * cards a run only passed near, so routes without the index differed from
+ * the canvas's. Applying the margin in both was measured instead: the
+ * per-edge orthogonal router then reads the gaps of a dense layout as
+ * blocked, and on a 300-card graph its routes crossed 25 % more cards
+ * (PRODUCT_DESIGN.md > Routing cost).
  */
 export function findObstacles(
   x1: number,
@@ -122,9 +130,11 @@ export function findObstacles(
   // Fallback to linear scan
   const nodeList = nodes instanceof Map ? Array.from(nodes.values()) : nodes
 
+  const minX = Math.min(x1, x2), maxX = Math.max(x1, x2)
+  const minY = Math.min(y1, y2), maxY = Math.max(y1, y2)
   for (const node of nodeList) {
     if (node.id && excludeIds.has(node.id)) continue
-    if (segmentIntersectsNode(x1, y1, x2, y2, node)) {
+    if (cardOverlapsBox(node, minX, minY, maxX, maxY) && segmentIntersectsNode(x1, y1, x2, y2, node)) {
       obstacles.push(node)
     }
   }

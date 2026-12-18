@@ -943,6 +943,8 @@ ends, the routing key changes and every edge is routed once more.
 - None of this changes a route: a test fingerprints the routes of generated graphs in every edge style and requires them unchanged.
 - Measured with 300 nodes and 500 edges, orthogonal style: 84 ms per full route before, 36 ms after (260930). Timing is not gated by a test, because it varies with machine load; it is still over the 16 ms of a frame at that size, so a layout animation on a few hundred visible nodes still drops frames.
 
+The per-edge routers ask which cards a segment runs into: the cards overlapping its bounding box that it passes within the 40 px obstacle margin of. For a horizontal or vertical run these are the cards it crosses; the margin matters only for diagonal runs. The spatial index offers candidates by the box overlap, and the linear scan, used when no index is installed, applies the same test, so both find the same cards. The scan used to skip the overlap test and also counted cards a run only passed near, so routes computed without the index, as many tests do, differed from the canvas's. Applying the margin to both was measured and not adopted: the per-edge orthogonal router then reads the gaps of a dense layout as blocked, refuses the simple paths and takes detours, and the routes on the generated 150- and 300-card graphs crossed 17 % and 25 % more cards. The rule is gated by `obstacle-index-agreement.test.ts`.
+
 ### Grid layout cost
 
 **Required behavior:** The grid layout (up to 500 nodes; above that a simpler fast grid is used) packs cards tightly and keeps connected cards close. Its search considers, for each card, positions next to every placed card and in the gaps between pairs of them.

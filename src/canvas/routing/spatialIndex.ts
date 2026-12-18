@@ -7,6 +7,16 @@ import type { NodeRect } from './types'
 
 const DEFAULT_CELL_SIZE = 200 // Roughly average node size
 
+/**
+ * Whether a card overlaps a box, edges excluded. The index and the linear
+ * obstacle scan both take their candidates by this test, so routing finds
+ * the same obstacles with or without the index.
+ */
+export function cardOverlapsBox(node: NodeRect, minX: number, minY: number, maxX: number, maxY: number): boolean {
+  return node.canvas_x < maxX && node.canvas_x + (node.width || 200) > minX &&
+    node.canvas_y < maxY && node.canvas_y + (node.height || 120) > minY
+}
+
 export class SpatialIndex {
   private cellSize: number
   /**
@@ -76,13 +86,7 @@ export class SpatialIndex {
           if (node.id && seen.has(node.id)) continue
           if (node.id && excludeIds?.has(node.id)) continue
 
-          // Verify actual intersection with region
-          const nodeLeft = node.canvas_x
-          const nodeRight = node.canvas_x + (node.width || 200)
-          const nodeTop = node.canvas_y
-          const nodeBottom = node.canvas_y + (node.height || 120)
-
-          if (nodeLeft < maxX && nodeRight > minX && nodeTop < maxY && nodeBottom > minY) {
+          if (cardOverlapsBox(node, minX, minY, maxX, maxY)) {
             if (node.id) seen.add(node.id)
             results.push(node)
           }
