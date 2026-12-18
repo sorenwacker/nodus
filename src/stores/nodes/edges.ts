@@ -2,7 +2,7 @@
  * Edge operations for the nodes store
  */
 
-import { asOneUndoStep } from './undoRecorder'
+import { asOneUndoStep, type UndoGroup } from './undoRecorder'
 import type { Node, Edge, CreateEdgeInput, NodeStoreDependencies } from './types'
 
 /**
@@ -27,7 +27,8 @@ export function createEdge(
 export async function deleteEdge(
   deps: NodeStoreDependencies,
   id: string,
-  saveContent: (nodeId: string, content: string) => Promise<void>
+  saveContent: (nodeId: string, content: string, undoGroup: UndoGroup) => Promise<void>,
+  undoGroup?: UndoGroup
 ): Promise<void> {
   const { state, edgesStore } = deps
   const edge = edgesStore.getEdge(id)
@@ -41,13 +42,13 @@ export async function deleteEdge(
       holders.push([byId(edge.target_node_id), byId(edge.source_node_id)])
     }
 
-    await asOneUndoStep(async () => {
+    await asOneUndoStep(async group => {
       for (const [holder, linked] of holders) {
         if (!holder?.markdown_content || !linked) continue
         const unlinked = withoutWikilinksTo(holder.markdown_content, linked.title)
-        if (unlinked !== holder.markdown_content) await saveContent(holder.id, unlinked)
+        if (unlinked !== holder.markdown_content) await saveContent(holder.id, unlinked, group)
       }
-    })
+    }, undoGroup)
   }
 
   await edgesStore.deleteEdge(id)
@@ -72,8 +73,8 @@ function escapeRegex(str: string): string {
 export function restoreEdge(
   edgesStore: NodeStoreDependencies['edgesStore'],
   edge: Edge
-): void {
-  edgesStore.restoreEdge(edge)
+): Promise<void> {
+  return edgesStore.restoreEdge(edge)
 }
 
 /**

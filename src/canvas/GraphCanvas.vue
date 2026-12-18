@@ -54,6 +54,7 @@ import { useContentRenderer, useViewportCulling, useGraphMetrics } from './compo
 import { useLayout, useNeighborhoodMode, useLivePhysics, createWorkerEngine, graphKey, useDrawnStore } from './composables/layout'
 import { agentToolStoreAdapter } from './composables/agent/agentToolStoreAdapter'
 import { buildAgentToolContext } from './composables/agent/agentToolContext'
+import { agentToolDispatch } from './composables/agent/agentToolDispatch'
 import { zoteroApi } from '../lib/zoteroApi'
 import { useAgentPrompt } from './composables/agent/useAgentPrompt'
 import { usePdfGraphImport } from './composables/util/usePdfGraphImport'
@@ -1117,8 +1118,10 @@ const llmTools = useLLMTools({
   isRunning: agentRunning,
 })
 
-async function executeAgentTool(name: string, args: Record<string, unknown>): Promise<string> {
-  const toolCtx = buildAgentToolContext({
+// One tool call is one undo step (PRODUCT_DESIGN.md > Recording an undo step)
+const executeAgentTool = agentToolDispatch({
+  buildContext: undoGroup => buildAgentToolContext({
+    undoGroup,
     store,
     log: (msg: string) => agentLog.value.push(msg),
     screenToCanvas,
@@ -1131,30 +1134,11 @@ async function executeAgentTool(name: string, args: Record<string, unknown>): Pr
     getRunSelection: () => runSelection.value,
     getEditingNodeId: () => editingNodeId.value,
     addNodesToZotero, zoteroLibrary, zoteroManager,
-  })
-
-  // Try extracted executor (handles simple tools)
-  const result = await executeTool(name, args, toolCtx)
-
-  // Try marker handlers for async processing
-  const markerResult = await markerHandlers.handleMarker(result)
-  if (markerResult !== null) {
-    return markerResult
-  }
-
-  // If not a marker and not unhandled, return result
-  if (!result.startsWith('__UNHANDLED__:')) {
-    return result
-  }
-
-  // Try LLM-dependent tools
-  const llmResult = await llmTools.executeLLMTool(name, args)
-  if (llmResult !== null) {
-    return llmResult
-  }
-
-  return `Unknown tool: ${name}`
-}
+  }),
+  executeTool,
+  handleMarker: markerHandlers.handleMarker,
+  executeLLMTool: llmTools.executeLLMTool,
+})
 
 function clearConversation() {
   // What the user sees and what the model remembers clear together
@@ -1542,7 +1526,7 @@ const { selectAllNodes, deleteSelectedNodes } = useSelectionActions({
     getNode: store.getNode,
     get selectedNodeIds() { return store.selectedNodeIds },
     set selectedNodeIds(ids) { store.selectedNodeIds.splice(0, store.selectedNodeIds.length, ...ids) },
-    get filteredEdges() { return store.filteredEdges },
+    get graphEdges() { return store.graphEdges },
     deleteNodes: store.deleteNodes,
   },
   displayNodes,

@@ -13,6 +13,7 @@
 import { applyForceLayout } from '../../layout'
 import type { ToolContext } from '../../../llm/registry'
 import type { useNodesStore } from '../../../stores/nodes'
+import type { UndoGroup } from '../../../stores/nodes/undoRecorder'
 
 type NodesStore = ReturnType<typeof useNodesStore>
 
@@ -32,6 +33,8 @@ export interface AgentToolContextDeps {
   addNodesToZotero?: ToolContext['addNodesToZotero']
   zoteroLibrary?: ToolContext['zoteroLibrary']
   zoteroManager?: ToolContext['zoteroManager']
+  /** The tool call's undo step: the context's writes join it (PRODUCT_DESIGN.md > Recording an undo step) */
+  undoGroup: UndoGroup
 }
 
 export function buildAgentToolContext(deps: AgentToolContextDeps): ToolContext {
@@ -43,10 +46,11 @@ export function buildAgentToolContext(deps: AgentToolContextDeps): ToolContext {
       createNode: store.createNode,
       createEdge: store.createEdge,
       deleteNode: store.deleteNode,
-      deleteEdge: store.deleteEdge,
+      deleteEdge: (id: string) => store.deleteEdge(id, { undoGroup: deps.undoGroup }),
       updateNodePosition: store.updateNodePosition,
-      updateNodeContent: store.updateNodeContent,
-      updateNodeTitle: store.updateNodeTitle,
+      updateNodeContent: (id: string, content: string) =>
+        store.updateNodeContent(id, content, { undoGroup: deps.undoGroup }),
+      updateNodeTitle: (id: string, title: string) => store.updateNodeTitle(id, title, { undoGroup: deps.undoGroup }),
       updateNodeTags: store.updateNodeTags,
       updateEdgeLabel: store.updateEdgeLabel,
       updateEdgeColor: store.updateEdgeColor,

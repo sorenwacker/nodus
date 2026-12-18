@@ -26,6 +26,34 @@ describe('deleting a workspace with its files', () => {
     expect(remaining).toEqual(['/vault/stuck.md'])
   })
 
+  // PRODUCT_DESIGN.md > A write the backend refused
+  it('keeps a workspace the backend refused to delete, and says so', async () => {
+    invoke.mockImplementation(async (command: string) => {
+      if (command === 'delete_workspace') throw new Error('database is locked')
+    })
+    const { useWorkspaceStore } = await import('../stores/workspaces')
+    const { notifications$ } = await import('../composables/useNotifications')
+    const notify = vi.spyOn(notifications$, 'error')
+    const workspaces = useWorkspaceStore()
+    workspaces.workspaces = [{ id: 'w1', name: 'One', created_at: 0, updated_at: 0 }] as never
+    workspaces.currentWorkspaceId = 'w1'
+
+    await expect(workspaces.deleteWorkspace('w1', false)).rejects.toThrow('database is locked')
+
+    expect(workspaces.workspaces.map(w => w.id)).toEqual(['w1'])
+    expect(workspaces.currentWorkspaceId).toBe('w1')
+    expect(notify).toHaveBeenCalled()
+    notify.mockRestore()
+  })
+
+  it('keeps the dialog open when the delete was refused', () => {
+    const source = readFileSync(resolve(process.cwd(), 'src/App.vue'), 'utf8')
+    const start = source.indexOf('async function confirmDeleteWorkspace')
+    const body = source.slice(start, source.indexOf('\n}\n', start))
+    const deleting = body.indexOf('store.deleteWorkspace(')
+    expect(body.slice(deleting, body.indexOf('showDeleteWorkspaceDialog.value = false'))).toMatch(/return/)
+  })
+
   it('tells the user how many files remain', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/App.vue'), 'utf8')
     const start = source.indexOf('async function confirmDeleteWorkspace')

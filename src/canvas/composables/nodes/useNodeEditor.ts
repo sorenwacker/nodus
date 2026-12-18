@@ -115,7 +115,8 @@ export function useNodeEditor(options: UseNodeEditorOptions) {
     autosaveTitleTimer = setTimeout(() => {
       autosaveTitleTimer = null
       if (editingTitleId.value === titleId) openedTitle = newTitle
-      store.updateNodeTitle(titleId, newTitle)
+      // A refused rename keeps the stored title; the store reports it
+      store.updateNodeTitle(titleId, newTitle).catch(() => undefined)
     }, autosaveDelay)
   })
 

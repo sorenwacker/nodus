@@ -20,7 +20,7 @@ vi.mock('../lib/tauri', async importOriginal => ({
       : []
   ),
   refreshWorkspace: vi.fn().mockResolvedValue(0),
-  setWorkspaceSync: vi.fn().mockResolvedValue(undefined),
+  enableWorkspaceSync: vi.fn().mockResolvedValue(undefined),
   syncAllWikilinks: vi.fn().mockResolvedValue(0),
 }))
 
@@ -38,6 +38,7 @@ function wire() {
     reloadFrames: vi.fn().mockResolvedValue(undefined),
     createNode: vi.fn(),
     watchVault: vi.fn().mockResolvedValue(undefined),
+    enableWorkspaceSync: vi.fn().mockResolvedValue(undefined),
     getVaultPath: () => '/v',
   } as unknown as ImportDeps
   return { importer: useImport(deps), added }

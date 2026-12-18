@@ -25,12 +25,12 @@ vi.mock('@tauri-apps/api/core', () => ({
     if (command === 'create_workspace') {
       return Promise.resolve()
     }
-    if (command === 'update_node_workspace') {
+    if (command === 'update_node_workspace' || command === 'update_node_position') {
       return Promise.resolve()
     }
     // A delete changes the canvas only once the backend has made it
     // (PRODUCT_DESIGN.md > A write the backend refused)
-    if (command === 'delete_node') {
+    if (command === 'delete_node' || command === 'delete_edge' || command === 'delete_workspace') {
       return Promise.resolve()
     }
     // Reject other commands to trigger fallbacks

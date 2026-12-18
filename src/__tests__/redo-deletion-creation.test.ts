@@ -43,7 +43,7 @@ describe('redoing a delete', () => {
     store = {
       deleteNode: vi.fn().mockResolvedValue(undefined),
       restoreNode: vi.fn().mockResolvedValue(undefined),
-      restoreEdge: vi.fn(),
+      restoreEdge: vi.fn().mockResolvedValue(undefined),
       createNode: vi.fn().mockResolvedValue(undefined),
       getNode: vi.fn(),
       updateNodePosition: vi.fn(),
@@ -63,7 +63,7 @@ describe('redoing a delete', () => {
       showToast: vi.fn(),
     } as never)
 
-    undoRedo.pushDeletionUndo(deletedNode as never, [])
+    undoRedo.pushDeletionUndo([deletedNode] as never, [])
     await undoRedo.undo()
     expect(store.restoreNode).toHaveBeenCalledWith(deletedNode)
 
@@ -72,5 +72,22 @@ describe('redoing a delete', () => {
     expect(store.deleteNode).toHaveBeenCalledWith('n1')
     // Redoing must leave the action on the undo stack, or it cannot be undone
     expect(undoRedo.undoStack.value.length).toBeGreaterThan(0)
+  })
+
+  it('restores every node of a batch delete in one step, before their edges', async () => {
+    const { useUndoRedo } = await import('../composables/useUndoRedo')
+    const undoRedo = useUndoRedo({ store: store as never, showToast: vi.fn() } as never)
+    const order: string[] = []
+    store.restoreNode.mockImplementation(async (n: { id: string }) => { order.push(n.id) })
+    store.restoreEdge.mockImplementation(async (e: { id: string }) => { order.push(e.id) })
+    const between = { id: 'e12', source_node_id: 'n1', target_node_id: 'n2' }
+
+    undoRedo.pushDeletionUndo([{ id: 'n1' }, { id: 'n2' }] as never, [between] as never)
+    expect(undoRedo.undoStack.value).toHaveLength(1)
+    await undoRedo.undo()
+
+    expect(order).toEqual(['n1', 'n2', 'e12'])
+    await undoRedo.redo()
+    expect(store.deleteNode.mock.calls.map(([id]) => id)).toEqual(['n1', 'n2'])
   })
 })

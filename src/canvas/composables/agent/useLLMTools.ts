@@ -6,7 +6,6 @@
  */
 
 import type { Ref } from 'vue'
-import { asOneUndoStep } from '../../../stores/nodes/undoRecorder'
 import { invoke } from '@tauri-apps/api/core'
 import type { Node } from '../../../types'
 import { llmStorage } from '../../../lib/storage'
@@ -170,20 +169,10 @@ export function useLLMTools(ctx: LLMToolsContext) {
    * Returns result string or null if tool not handled
    */
   /**
-   * Execute an LLM-dependent tool.
-   *
-   * One tool call is one undo step: the store records each content write, and
-   * grouping here means a tool need do nothing to be undoable
-   * (PRODUCT_DESIGN.md > Recording an undo step).
+   * Execute an LLM-dependent tool. These tools move nodes and add edges and
+   * write no content, so they have no content undo step to join.
    */
   async function executeLLMTool(
-    name: string,
-    args: Record<string, unknown>
-  ): Promise<string | null> {
-    return asOneUndoStep(() => executeLLMToolInner(name, args))
-  }
-
-  async function executeLLMToolInner(
     name: string,
     args: Record<string, unknown>
   ): Promise<string | null> {

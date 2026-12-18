@@ -123,7 +123,7 @@ describe('deleting notes in the store', () => {
       throw new Error('database is locked')
     })
 
-    await expect(store.deleteNodes(['a'])).resolves.toBeUndefined()
+    await expect(store.deleteNodes(['a'])).resolves.toEqual(['a'])
 
     expect(store.nodes.map(n => n.id)).toEqual(['stuck'])
   })

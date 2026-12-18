@@ -58,6 +58,9 @@ function openColorPicker() {
   colorPickerRef.value?.click()
 }
 
+// On change, when the picker closes on a colour: input fires for every
+// intermediate colour while dragging, and each wrote every selected card and
+// recorded an undo step (PRODUCT_DESIGN.md > Recording an undo step)
 function onColorPickerChange(event: Event) {
   const input = event.target as HTMLInputElement
   const color = input.value
@@ -104,7 +107,7 @@ function onColorPickerChange(event: Event) {
       ref="colorPickerRef"
       type="color"
       class="hidden-color-input"
-      @input="onColorPickerChange"
+      @change="onColorPickerChange"
     />
 
     <span v-if="selectedNodeIds.length > 0" class="color-bar-sep"></span>

@@ -9,6 +9,7 @@ import type { Ref } from 'vue'
 import type { Node } from '../../../types'
 import type { AgentPlan } from '../../../llm/types'
 import type { NodeService } from '../../../services/nodeService'
+import type { UndoGroup } from '../../../stores/nodes/undoRecorder'
 import { assessCompleteness, deepResearch, fetchWikipediaArticle, formatDeepResearchResults, quickResearch, searchWikipedia, validateClaim } from '../../../llm/research'
 
 /**
@@ -25,8 +26,8 @@ export interface PlanStateInterface {
  * Store interface for selection operations
  */
 export interface MarkerStoreInterface {
-  updateNodeContent?: (id: string, content: string) => Promise<void>
-  updateNodeTitle?: (id: string, title: string) => Promise<void>
+  updateNodeContent?: (id: string, content: string, options?: { undoGroup?: UndoGroup }) => Promise<void>
+  updateNodeTitle?: (id: string, title: string, options?: { undoGroup?: UndoGroup }) => Promise<void>
   updateNodeColor?: (id: string, color: string) => Promise<void>
   deleteNode?: (id: string) => Promise<void>
   getNode?: (id: string) => Node | undefined
@@ -52,8 +53,12 @@ export function useMarkerHandlers(ctx: MarkerHandlerContext) {
   /**
    * Handle markers in tool results
    * Returns processed result or null if no marker found
+   *
+   * @param undoGroup The tool call's undo step. A marker's writes happen after
+   *   the tool returned, and joined no step at all: rewriting five selected
+   *   nodes left five (PRODUCT_DESIGN.md > Recording an undo step).
    */
-  async function handleMarker(result: string): Promise<string | null> {
+  async function handleMarker(result: string, undoGroup?: UndoGroup): Promise<string | null> {
     // Plan creation marker. A payload naming an existing plan has already been
     // created by the tool handler; creating it again from a payload that carries
     // no steps left a plan of zero steps, which requestApproval refuses, so no
@@ -238,7 +243,7 @@ export function useMarkerHandlers(ctx: MarkerHandlerContext) {
         const content: string = data.content || ''
 
         for (const nodeId of nodeIds) {
-          await store.updateNodeContent(nodeId, content)
+          await store.updateNodeContent(nodeId, content, { undoGroup })
           log(`> Updated content for node ${nodeId}`)
         }
 
@@ -260,7 +265,7 @@ export function useMarkerHandlers(ctx: MarkerHandlerContext) {
           const node = store.getNode(nodeId)
           if (node) {
             const newContent = (node.markdown_content || '') + '\n\n' + text
-            await store.updateNodeContent(nodeId, newContent)
+            await store.updateNodeContent(nodeId, newContent, { undoGroup })
             log(`> Appended to node ${nodeId}`)
           }
         }
@@ -279,7 +284,7 @@ export function useMarkerHandlers(ctx: MarkerHandlerContext) {
         const nodeId: string = data.nodeId || ''
         const title: string = data.title || ''
 
-        await store.updateNodeTitle(nodeId, title)
+        await store.updateNodeTitle(nodeId, title, { undoGroup })
         log(`> Renamed node to "${title}"`)
 
         return `Renamed node to "${title}"`

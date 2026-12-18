@@ -24,7 +24,7 @@ vi.mock('../lib/tauri', async importOriginal => ({
   }),
   refreshWorkspace: vi.fn().mockResolvedValue(0),
   syncAllWikilinks: vi.fn().mockResolvedValue(0),
-  setWorkspaceSync: vi.fn().mockResolvedValue(undefined),
+  enableWorkspaceSync: vi.fn().mockResolvedValue(undefined),
 }))
 
 import { useImport, type ImportDeps } from '../composables/useImport'
@@ -61,6 +61,7 @@ function wire(nodes: Node[]) {
     deduplicateEdges: (edges: unknown[]) => edges,
     createNode: vi.fn(),
     watchVault: vi.fn().mockResolvedValue(undefined),
+    enableWorkspaceSync: vi.fn().mockResolvedValue(undefined),
     updateNodePosition,
   } as ImportDeps
   return { importer: useImport(deps), updateNodePosition }

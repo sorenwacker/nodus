@@ -16,10 +16,10 @@ import type { Node, Edge } from '../types'
 const node = { id: 'n1', title: 'n1' } as Node
 const edge = { id: 'e1', source_node_id: 'n1', target_node_id: 'n2' } as Edge
 
-function makeService(deleteNode: () => Promise<void>) {
+function makeService(deleteNode: () => Promise<void>, deleteNodes = vi.fn()) {
   const pushDeletionUndo = vi.fn()
   const service = new NodeService({
-    store: { getNode: () => node, deleteNode, deleteNodes: vi.fn(), updateNodePosition: vi.fn() },
+    store: { getNode: (id: string) => ({ id, title: id }) as Node, deleteNode, deleteNodes, updateNodePosition: vi.fn() },
     undo: { pushDeletionUndo, pushPositionUndo: vi.fn() },
     getEdges: () => [edge],
   })
@@ -32,13 +32,35 @@ describe('deleting a node through the node service', () => {
 
     await service.deleteNode('n1')
 
-    expect(pushDeletionUndo).toHaveBeenCalledWith(node, [edge])
+    expect(pushDeletionUndo).toHaveBeenCalledWith([node], [edge])
   })
 
   it('records nothing when the backend refused the delete', async () => {
     const { service, pushDeletionUndo } = makeService(vi.fn().mockRejectedValue(new Error('refused')))
 
     await expect(service.deleteNode('n1')).rejects.toThrow('refused')
+
+    expect(pushDeletionUndo).not.toHaveBeenCalled()
+  })
+})
+
+describe('deleting several nodes through the node service', () => {
+  it('records one step, after the delete, for the nodes the backend deleted', async () => {
+    // n3 was not deleted by the backend
+    const { service, pushDeletionUndo } = makeService(vi.fn(), vi.fn().mockResolvedValue(['n1', 'n2']))
+
+    await service.deleteNodes(['n1', 'n2', 'n3'])
+
+    expect(pushDeletionUndo).toHaveBeenCalledTimes(1)
+    const [nodes, edges] = pushDeletionUndo.mock.calls[0]
+    expect(nodes.map((n: Node) => n.id)).toEqual(['n1', 'n2'])
+    expect(edges).toEqual([edge])
+  })
+
+  it('records nothing when the backend refused the batch', async () => {
+    const { service, pushDeletionUndo } = makeService(vi.fn(), vi.fn().mockRejectedValue(new Error('refused')))
+
+    await expect(service.deleteNodes(['n1', 'n2'])).rejects.toThrow('refused')
 
     expect(pushDeletionUndo).not.toHaveBeenCalled()
   })

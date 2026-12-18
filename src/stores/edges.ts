@@ -149,14 +149,25 @@ export const useEdgesStore = defineStore('edges', () => {
   }
 
   /**
+   * Store a write, then let the caller show it. A refused write changes
+   * nothing on the canvas and is reported (PRODUCT_DESIGN.md > A write the
+   * backend refused).
+   */
+  async function stored<T>(what: string, write: () => Promise<T>): Promise<T> {
+    try {
+      return await write()
+    } catch (e) {
+      storeLogger.error(`Failed to ${what}:`, e)
+      notifications$.error(`Could not ${what}`, String(e))
+      throw e
+    }
+  }
+
+  /**
    * Update edge directed state (directional vs non-directional)
    */
   async function updateEdgeDirected(id: string, directed: boolean): Promise<void> {
-    try {
-      await invoke('update_edge_directed', { id, directed })
-    } catch (e) {
-      storeLogger.error('Failed to update edge directed:', e)
-    }
+    await stored('change the direction of the link', () => invoke('update_edge_directed', { id, directed }))
     edges.value = edges.value.map((e) => (e.id === id ? { ...e, directed } : e))
   }
 
@@ -167,12 +178,7 @@ export const useEdgesStore = defineStore('edges', () => {
    */
   async function deleteEdge(id: string): Promise<void> {
     const deleted = edges.value.find((e) => e.id === id)
-    let released: Edge[] = []
-    try {
-      released = (await invoke<Edge[] | null>('delete_edge', { id })) ?? []
-    } catch (e) {
-      storeLogger.error('Failed to delete edge:', e)
-    }
+    const released = (await stored('delete the link', () => invoke<Edge[] | null>('delete_edge', { id }))) ?? []
     let kept = edges.value.filter((e) => e.id !== id)
     if (deleted && released.length > 0) {
       // The backend may have merged the pair's wikilink edges into one
@@ -186,12 +192,7 @@ export const useEdgesStore = defineStore('edges', () => {
    * between its nodes again, so the backend removes their edges.
    */
   async function restoreEdge(edge: Edge): Promise<void> {
-    let heldBack: string[] = []
-    try {
-      heldBack = (await invoke<string[] | null>('restore_edge', { edge })) ?? []
-    } catch (e) {
-      storeLogger.error('Failed to restore edge:', e)
-    }
+    const heldBack = (await stored('restore the link', () => invoke<string[] | null>('restore_edge', { edge }))) ?? []
     if (heldBack.length > 0) edges.value = edges.value.filter((e) => !heldBack.includes(e.id))
     // Add back to local state if not already present
     if (!edges.value.find((e) => e.id === edge.id)) {
@@ -227,11 +228,7 @@ export const useEdgesStore = defineStore('edges', () => {
    * Update edge label
    */
   async function updateEdgeLabel(id: string, label: string | null): Promise<void> {
-    try {
-      await invoke('update_edge_label', { id, label })
-    } catch (e) {
-      storeLogger.error('Failed to update edge label:', e)
-    }
+    await stored('change the label of the link', () => invoke('update_edge_label', { id, label }))
     edges.value = edges.value.map((e) => (e.id === id ? { ...e, label } : e))
   }
 

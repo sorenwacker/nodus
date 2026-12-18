@@ -11,6 +11,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { toolRegistry } from '../llm/registry'
 import { registerCoreTools } from '../llm/tools'
 import { buildAgentToolContext } from '../canvas/composables/agent/agentToolContext'
+import { UndoGroup } from '../stores/nodes/undoRecorder'
 
 describe('the context a selection tool reads its targets from', () => {
   let liveSelection: string[] = ['a']
@@ -43,6 +44,7 @@ describe('the context a selection tool reads its targets from', () => {
 
   function contextForRunOn(captured: string[] | null) {
     return buildAgentToolContext({
+      undoGroup: new UndoGroup(),
       store: fakeStore(),
       log: () => {},
       screenToCanvas: (x: number, y: number) => ({ x, y }),

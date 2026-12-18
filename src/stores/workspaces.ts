@@ -4,7 +4,7 @@
  */
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { invoke } from '../lib/tauri'
+import { invoke, setWorkspaceSync, setWorkspaceVaultPath } from '../lib/tauri'
 import { workspaceStorage } from '../lib/storage'
 import { notifications$ } from '../composables/useNotifications'
 import { storeLogger } from '../lib/logger'
@@ -153,19 +153,37 @@ export const useWorkspaceStore = defineStore('workspaces', () => {
   }
 
   /**
+   * Store a workspace's vault folder and sync switch, and keep this list in
+   * step: a save decides from it whether a file write was expected
+   * (PRODUCT_DESIGN.md > A save that does not reach the vault).
+   */
+  async function setVaultSettings(
+    id: string,
+    settings: { vault_path?: string | null; sync_enabled?: boolean }
+  ): Promise<void> {
+    if (settings.vault_path !== undefined) await setWorkspaceVaultPath(id, settings.vault_path)
+    if (settings.sync_enabled !== undefined) await setWorkspaceSync(id, settings.sync_enabled)
+    const workspace = workspaces.value.find(w => w.id === id)
+    if (workspace) Object.assign(workspace, settings)
+  }
+
+  /**
    * Delete a workspace, and optionally its nodes' files.
    *
    * @returns The files that could not be deleted and remain on disk
    *   (PRODUCT_DESIGN.md > Workspace settings)
    */
   async function deleteWorkspace(id: string, deleteFiles?: boolean): Promise<string[]> {
-    let remaining: string[] = []
-    // Delete from database (and optionally files)
+    let remaining: string[]
+    // Removed here only once the backend has deleted it: a workspace kept in
+    // the database came back as an orphan while the user was told it was
+    // gone (PRODUCT_DESIGN.md > A write the backend refused)
     try {
       remaining = (await invoke<string[]>('delete_workspace', { id, deleteFiles: deleteFiles ?? false })) ?? []
     } catch (e) {
       storeLogger.error('Failed to delete workspace from database:', e)
-      // Continue with local deletion anyway
+      notifications$.error('Could not delete the workspace', String(e))
+      throw e
     }
 
     // Remove from local state
@@ -260,6 +278,7 @@ export const useWorkspaceStore = defineStore('workspaces', () => {
     switchWorkspace,
     deleteWorkspace,
     renameWorkspace,
+    setVaultSettings,
     recoverWorkspace,
     getOrphanedWorkspaceIds,
     saveWorkspacesToStorage,

@@ -5,7 +5,7 @@
 import { ref } from 'vue'
 import { relativeFolder } from '../lib/vaultPaths'
 import { fileNameFromPath } from '../lib/pdfGraph'
-import { invoke, readTextFile, refreshWorkspace as refreshWorkspaceApi, setWorkspaceSync } from '../lib/tauri'
+import { invoke, readTextFile, refreshWorkspace as refreshWorkspaceApi } from '../lib/tauri'
 import { parseReferences, citationToMarkdown } from '../lib/bibtex'
 import { storeLogger } from '../lib/logger'
 import { handleAsyncError } from '../lib/errorHandling'
@@ -31,6 +31,8 @@ export interface ImportDeps {
     color_theme?: string
   }) => Promise<Node>
   watchVault: (path: string) => Promise<void>
+  /** Turn on vault sync through the workspace store, which keeps its list in step */
+  enableWorkspaceSync: (workspaceId: string) => Promise<void>
   updateNodePosition?: (id: string, x: number, y: number) => void
 }
 
@@ -139,7 +141,7 @@ export function useImport(deps: ImportDeps) {
 
       // Enable sync mode for this workspace
       if (workspaceId) {
-        await setWorkspaceSync(workspaceId, true)
+        await deps.enableWorkspaceSync(workspaceId)
         storeLogger.info(`Enabled sync mode for workspace: ${workspaceId}`)
       }
 

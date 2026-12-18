@@ -25,7 +25,6 @@ export interface ToolEdge {
 export interface ToolNodeStore {
   getFilteredNodes: () => Node[]
   getFilteredEdges: () => ToolEdge[]
-  updateNodeContent: (id: string, content: string) => Promise<void>
   updateNodePosition: (id: string, x: number, y: number) => Promise<void>
   updateNodeColor: (id: string, color: string) => Promise<void>
   updateEdgeColor?: (id: string, color: string | null) => Promise<void>

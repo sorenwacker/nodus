@@ -8,7 +8,7 @@ import type { Node, Edge } from '../../../types'
 export function useUndoHandlers() {
   const injectedPushUndo = inject<(() => void) | undefined>('pushUndo')
   const injectedPushContentUndo = inject<((nodeId: string, oldContent: string | null, oldTitle: string) => void) | undefined>('pushContentUndo')
-  const injectedPushDeletionUndo = inject<((node: Node, edges: Edge[]) => void) | undefined>('pushDeletionUndo')
+  const injectedPushDeletionUndo = inject<((nodes: Node[], edges: Edge[]) => void) | undefined>('pushDeletionUndo')
   const injectedPushCreationUndo = inject<((nodeIds: string[]) => void) | undefined>('pushCreationUndo')
   const injectedPushColorUndo = inject<((colors: Map<string, string | null>) => void) | undefined>('pushColorUndo')
   const injectedPushSizeUndo = inject<((sizes: Map<string, { width: number; height: number; x: number; y: number }>) => void) | undefined>('pushSizeUndo')
@@ -44,9 +44,9 @@ export function useUndoHandlers() {
     }
   }
 
-  const pushDeletionUndo = (node: Node, edges: Edge[]) => {
+  const pushDeletionUndo = (nodes: Node[], edges: Edge[]) => {
     if (injectedPushDeletionUndo) {
-      injectedPushDeletionUndo(node, edges)
+      injectedPushDeletionUndo(nodes, edges)
     } else {
       console.warn('pushDeletionUndo not provided - deletion undo will not work')
     }

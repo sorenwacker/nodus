@@ -97,6 +97,7 @@ import {
   linkToEntity as linkToEntityFn,
 } from './nodes/advanced'
 
+import type { UndoGroup } from './nodes/undoRecorder'
 import type {
   Node,
   NodeVersion,
@@ -156,20 +157,12 @@ export const useNodesStore = defineStore('nodes', () => {
     addNode: (node: Node) => {
       nodes.value.push(node)
     },
+    // A file deleted in the vault deletes its node as the canvas does: removed
+    // from view once stored, edges with it, and an emptied tag node after it
+    // (PRODUCT_DESIGN.md > A write the backend refused). deleteNode reports a
+    // refusal itself
     removeNode: (id: string) => {
-      // Remove connected edges first
-      const connectedEdges = edgesStore.edges.filter(
-        (e) => e.source_node_id === id || e.target_node_id === id
-      )
-      for (const edge of connectedEdges) {
-        edgesStore.deleteEdge(edge.id)
-      }
-      // Remove from local state
-      nodes.value = nodes.value.filter((n) => n.id !== id)
-      // Delete from database
-      invoke('delete_node', { id }).catch((e) => {
-        storeLogger.error('Failed to delete node:', e)
-      })
+      deleteNode(id).catch(e => storeLogger.error('Failed to delete node of a deleted file:', e))
     },
     getCurrentWorkspaceId: () => workspaceStore.currentWorkspaceId,
     reloadEdges: () => edgesStore.loadEdges(workspaceStore.currentWorkspaceId),
@@ -294,7 +287,7 @@ export const useNodesStore = defineStore('nodes', () => {
   async function updateNodeContent(
     id: string,
     content: string,
-    options?: { skipUndo?: boolean; skipWikilinkSync?: boolean; source?: string }
+    options?: { skipUndo?: boolean; skipWikilinkSync?: boolean; source?: string; undoGroup?: UndoGroup }
   ) {
     await updateNodeContentFn(deps, id, content, tagNodesComposable, createEdge, options, removeTagEdges)
   }
@@ -315,7 +308,7 @@ export const useNodesStore = defineStore('nodes', () => {
     }
   }
 
-  async function updateNodeTitle(id: string, title: string, options?: { skipUndo?: boolean; source?: string }) {
+  async function updateNodeTitle(id: string, title: string, options?: { skipUndo?: boolean; source?: string; undoGroup?: UndoGroup }) {
     await updateNodeTitleFn(nodes, id, title, options)
   }
 
@@ -346,10 +339,12 @@ export const useNodesStore = defineStore('nodes', () => {
     await deleteEmptiedTagNodes(tagNodeIds)
   }
 
-  async function deleteNodes(ids: string[]) {
+  /** Resolves to the ids the backend deleted */
+  async function deleteNodes(ids: string[]): Promise<string[]> {
     const tagNodeIds = tagNodesTaggedBy(ids, edgesStore.edges)
-    await deleteNodesFn(deps, ids)
+    const deleted = await deleteNodesFn(deps, ids)
     await deleteEmptiedTagNodes(tagNodeIds)
+    return deleted
   }
 
   /**
@@ -378,10 +373,11 @@ export const useNodesStore = defineStore('nodes', () => {
   // Edge operations
   const createEdge = (data: CreateEdgeInput) => createEdgeFn(edgesStore, data)
 
-  async function deleteEdge(id: string): Promise<void> {
-    await deleteEdgeFn(deps, id, (nodeId, content) =>
-      updateNodeContent(nodeId, content, { skipWikilinkSync: true })
-    )
+  /** Deleting a wikilink edge rewrites its notes; given a group, as part of that action */
+  async function deleteEdge(id: string, options?: { undoGroup?: UndoGroup }): Promise<void> {
+    await deleteEdgeFn(deps, id, (nodeId, content, undoGroup) =>
+      updateNodeContent(nodeId, content, { skipWikilinkSync: true, undoGroup }),
+    options?.undoGroup)
   }
 
   /**
@@ -389,9 +385,9 @@ export const useNodesStore = defineStore('nodes', () => {
    * went with its last note is not brought back by undoing the note's deletion
    * (docs/content/features.md > Tags).
    */
-  const restoreEdge = (edge: Edge) => {
+  const restoreEdge = async (edge: Edge): Promise<void> => {
     const present = (id: string) => nodes.value.some(n => n.id === id)
-    if (present(edge.source_node_id) && present(edge.target_node_id)) restoreEdgeFn(edgesStore, edge)
+    if (present(edge.source_node_id) && present(edge.target_node_id)) await restoreEdgeFn(edgesStore, edge)
   }
   const updateEdgeLinkType = (id: string, linkType: string) => updateEdgeLinkTypeFn(edgesStore, id, linkType)
   const updateEdgeColor = (id: string, color: string | null) => updateEdgeColorFn(edgesStore, id, color)
@@ -420,13 +416,14 @@ export const useNodesStore = defineStore('nodes', () => {
   const recoverWorkspace = (id: string) => recoverWorkspaceFn(workspaceStore, id)
   const getOrphanedWorkspaceIds = () => getOrphanedWorkspaceIdsFn(workspaceStore, nodes.value)
   const renameWorkspace = (id: string, newName: string) => renameWorkspaceFn(workspaceStore, id, newName)
+  const setWorkspaceVaultSettings = workspaceStore.setVaultSettings
 
   function clearCanvas() {
     clearCanvasFn(deps)
   }
 
   async function resetDefaultWorkspace(): Promise<void> {
-    await resetDefaultWorkspaceFn(deps, createNode, createEdge)
+    await resetDefaultWorkspaceFn(deps, createNode, createEdge, deleteNodes)
   }
 
   // Storyline operations
@@ -469,6 +466,7 @@ export const useNodesStore = defineStore('nodes', () => {
     deduplicateEdges: (e) => edgesStore.deduplicateEdgesLocal(e),
     createNode,
     watchVault: (path) => fileSync.watchVault(path),
+    enableWorkspaceSync: id => workspaceStore.setVaultSettings(id, { sync_enabled: true }),
     updateNodePosition: (id, x, y) => {
       const node = nodes.value.find((n) => n.id === id)
       if (node) {
@@ -646,6 +644,7 @@ export const useNodesStore = defineStore('nodes', () => {
     recoverWorkspace,
     getOrphanedWorkspaceIds,
     renameWorkspace,
+    setWorkspaceVaultSettings,
     clearCanvas,
     resetDefaultWorkspace,
     // Edge cleanup

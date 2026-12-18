@@ -213,7 +213,7 @@ const newWorkspaceName = ref('')
 const editingWorkspace = ref<{ id: string | null; name: string; vault_path: string | null; sync_enabled: boolean } | null>(null)
 
 // Tauri workspace functions
-import { invoke, pickFolder, getWorkspace, setWorkspaceSync, setWorkspaceVaultPath, syncMissingFiles, syncAllWikilinks, linkNodesToFiles, exportNodesToFiles, exportOkfBundle } from './lib/tauri'
+import { invoke, pickFolder, getWorkspace, syncMissingFiles, syncAllWikilinks, linkNodesToFiles, exportNodesToFiles, exportOkfBundle } from './lib/tauri'
 import { useOkfBackfill } from './composables/useOkfBackfill'
 
 // MCP Server
@@ -296,7 +296,7 @@ const nodeService = new NodeService({
     pushDeletionUndo,
     pushPositionUndo,
   },
-  getEdges: () => store.filteredEdges,
+  getEdges: () => store.graphEdges,
 })
 
 // Provide NodeService to child components
@@ -420,8 +420,8 @@ async function saveWorkspaceChanges() {
     }
 
     // Save vault settings
-    await setWorkspaceVaultPath(editingWorkspace.value.id, editingWorkspace.value.vault_path)
-    await setWorkspaceSync(editingWorkspace.value.id, editingWorkspace.value.sync_enabled)
+    const { vault_path, sync_enabled } = editingWorkspace.value
+    await store.setWorkspaceVaultSettings(editingWorkspace.value.id, { vault_path, sync_enabled })
 
     // Start/stop watcher based on sync setting
     if (editingWorkspace.value.sync_enabled && editingWorkspace.value.vault_path) {
@@ -549,19 +549,18 @@ async function confirmDeleteWorkspace() {
 
   const id = editingWorkspace.value.id
   const name = editingWorkspace.value.name
-  const keepFiles = deleteWorkspaceKeepFiles.value
-
-  const remaining = await store.deleteWorkspace(id, !keepFiles)
+  // A refused delete is reported by the store and leaves the dialog open
+  const remaining = await store.deleteWorkspace(id, !deleteWorkspaceKeepFiles.value).catch(() => null)
+  if (!remaining) return
   showDeleteWorkspaceDialog.value = false
   showWorkspaceEditor.value = false
   showToast(remaining.length ? t('toasts.workspaceFilesRemain', { name, count: remaining.length }) : t('toasts.workspaceDeleted', { name }), remaining.length ? 'error' : 'info')
 }
 
 async function resetDefaultWorkspace() {
-  if (!confirm(t('settings.resetDefaultWorkspaceConfirm'))) {
-    return
-  }
-  await store.resetDefaultWorkspace()
+  if (!confirm(t('settings.resetDefaultWorkspaceConfirm'))) return
+  // A refused reset is reported by the store and leaves the editor open
+  if (!(await store.resetDefaultWorkspace().then(() => true, () => false))) return
   showWorkspaceEditor.value = false
   showToast(t('toasts.workspaceReset'), 'success')
 }
@@ -716,7 +715,7 @@ async function onOnboardingComplete() {
   const isDefaultWorkspace = !store.currentWorkspaceId || store.currentWorkspaceId === 'default'
   const defaultNodes = store.nodes.filter(n => !n.workspace_id)
   if (isDefaultWorkspace && defaultNodes.length === 0) {
-    await store.resetDefaultWorkspace()
+    await store.resetDefaultWorkspace().catch(() => undefined) // reported by the store
   }
   gestureCoach.start()
 }

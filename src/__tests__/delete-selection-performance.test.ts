@@ -32,8 +32,8 @@ function workspace(nodeCount: number, edgeCount: number) {
     store: {
       getNode: (id: string) => byId.get(id),
       selectedNodeIds: [] as string[],
-      filteredEdges: edges,
-      deleteNodes: vi.fn().mockResolvedValue(undefined),
+      graphEdges: edges,
+      deleteNodes: vi.fn(async (ids: string[]) => ids),
     },
   }
 }
@@ -94,7 +94,7 @@ describe('deleting a selection', () => {
     const actions = useSelectionActions({
       store: w.store,
       displayNodes: computed(() => w.nodes),
-      pushDeletionUndo: (node, edges) => captured.push({ node, edges }),
+      pushDeletionUndo: (nodes, edges) => captured.push({ node: nodes[0], edges }),
     })
 
     await actions.deleteSelectedNodes(['n3'])

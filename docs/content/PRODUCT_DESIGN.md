@@ -1116,6 +1116,8 @@ The Rust backend uses the `notify` crate to watch the Obsidian vault:
 | File deleted | `file_path` exists, file gone | Soft delete node |
 | Node renamed in Nodus | After the title save | Rename the file to the new title's file name; the watcher's checksum entry is moved to the new path first, so the removal and creation it then sees are not events |
 
+A deleted file soft-deletes its node when the workspace syncs its vault. With sync off the node stays and loses its file: the cleared path is stored before the canvas shows it, and a refusal is reported with the path kept. It was cleared in memory only, so after a restart the node pointed at the deleted file again.
+
 Only events that change a file are acted on: its creation, a change to it, its removal. Opening, reading and closing a file are events too: on Linux, notify reports them from version 7 on. The watcher reads every changed file to take its checksum, so treating a read as a change made each read raise the next, and the watcher read the same files forever and never got round to stopping. macOS reports no reads, so it showed only on Linux, where two watcher tests hung until the job was cancelled.
 
 A file moved outside Nodus keeps its node: the watcher records the new path. If recording it fails, the user is told, rather than the node pointing at a path that no longer exists.
@@ -1140,6 +1142,8 @@ Edges are reloaded once per burst of external changes, not once per file: the re
 - A write that throws was caught into a log line and nothing else. The node kept the new text in memory, so the edit looked saved.
 - Either case now raises a notification naming the node. The database still holds the edit - nothing is lost at the moment it happens - but the vault copy is behind, and the next external change to that file would replace the newer text with the older.
 - Fifteen nodes in one workspace reached this state before it was noticed: text written to the database on one day, files untouched for five months.
+
+Whether the open workspace syncs its vault is read from the app's workspace list, so that list changes with the setting. The workspace editor and an import write the vault folder and the sync switch through the workspace store, which updates its list. They wrote to the backend only, and the list kept the value read at startup: after sync was turned off, every save of a note with a file warned "Saved to Nodus only"; after it was turned on, a failed file write went unreported.
 
 ### Reconciling a file with the node open in the editor
 
@@ -1527,6 +1531,8 @@ After onboarding (and via Settings > Reset default workspace), the empty default
 
 Resetting the default workspace also removes its previous storylines before reseeding, so repeated resets do not accumulate duplicates.
 
+The reset deletes the default workspace's notes as any delete does: a note leaves the canvas once the backend has deleted it, with its edges. If a note cannot be deleted, the reset stops before adding the starter notes and says how many notes remain. Every note was cleared from view whatever the backend answered, so a refused one came back on the next load beside a fresh starter set, and the deleted notes' edges stayed in the edge list.
+
 ### Contents sidebar
 
 **Required behavior:** The contents sidebar is a table of contents, not just a node list. Sections imported from a paper carry their subsections inside their markdown, and a contents list that hides them makes a chapter opaque.
@@ -1640,6 +1646,9 @@ The budget subtracts the border the card actually draws. The collapsed card's bo
 
 - A failed create adds nothing. A node that was never stored can still be linked and edited, then disappears on the next load and takes those links with it.
 - A failed delete removes nothing, as deleting several nodes already does.
+- A change to a node is stored before it is shown: its title, colour, tags, border, pin and workspace, and a node restored by undo. A refusal changes nothing, names the node, and reaches the caller, so an agent or MCP client is not told it succeeded. These changes were shown first and a refusal only logged, so the canvas showed a change that was not stored until the next load.
+- A move or resize is shown at once, because it follows the pointer, and a refusal puts the node back where it was and names it. Drags and layouts do not wait for these writes, so the refusal is not passed on to them.
+- The same holds for links: deleting or restoring a link, and changing its direction or label, show on the canvas only once stored. These four changed the canvas whatever the backend answered; a link whose delete was refused disappeared and returned on the next load. An undo that restores several links reports a refused one and restores the rest.
 - The browser build has no backend, so there creates stay local and the interface can be developed without the desktop shell. That exception depends on whether a backend exists, never on whether a call failed. A delete has nothing to confirm it there, so the browser build cannot delete.
 - A failed load shows no nodes and reports the error. Sample nodes are for the browser build only. Shown in the desktop app, they could be edited and linked, and every such write went to the backend for ids it does not have.
 
@@ -1711,7 +1720,7 @@ A reorder names the nodes the user sees, which leaves out a member in the trash:
 
 An undo step is recorded when something changes, not when a gesture might begin. A press on a node or a resize handle that never moves has changed nothing, and an entry for it means the next undo does nothing visible while the step the user wanted stays buried.
 
-Dragging waits for three pixels of movement before recording. Resizing recorded on `pointerdown`, so every click on a handle added a step. Resizing now captures the sizes at `pointerdown` - they are the baseline, and must be read before anything moves - but records the step only once movement passes the same threshold.
+Dragging waits for three pixels of movement before recording. A custom colour is applied when the colour picker closes on it, not for each colour passed while dragging inside the picker; each of those wrote every selected card and recorded a step, so one choice left dozens. Resizing recorded on `pointerdown`, so every click on a handle added a step. Resizing now captures the sizes at `pointerdown` - they are the baseline, and must be read before anything moves - but records the step only once movement passes the same threshold.
 
 A bulk rewrite is one step. Three batch tools rewrote node content with no undo entry at all, while the single-node tool beside them recorded one. An entry per node would be no better: reversing one instruction would mean pressing undo once per node. Colour and size already model this as one entry holding a map of what changed, and content now does the same.
 
@@ -1719,7 +1728,11 @@ A bulk rewrite is one step. Three batch tools rewrote node content with no undo 
 
 Every content write passes through the store, so the store records it. A caller cannot opt in, and therefore cannot forget. Undo and redo pass `skipUndo` when replaying, because a replay must not record a new step.
 
-**One action is one step.** Tool execution is wrapped in a group, so a tool that rewrites three hundred nodes produces one entry rather than three hundred, and a tool author does nothing to make their tool undoable. Within a group the first recording for a node wins, because that is the state undo must return to.
+**One action is one step.** An agent's tool call is one group, so a tool that rewrites three hundred nodes produces one entry rather than three hundred, and a tool author does nothing to make their tool undoable. The group is made where the agent calls the tool and handed to the call's writes: the tool context's content, title and wikilink edge writes, and the marker actions that write after the tool returns. Renaming a node and restoring a version group their own writes the same way. The agent's moves are one step as well: `move_node`, `batch_update` and `auto_layout` move through the node service, which records the previous positions once. `auto_layout` moved each node through the store, which records no move, so a layout of the whole graph could not be undone. Within a group the first recording for a node wins, because that is the state undo must return to.
+
+A group holds only the writes handed to it. It was module state, a depth counter, so while any group waited - on a model, or on the backend - every write from anywhere joined it: the user typing in another card during an agent run lost their own undo step, and undoing the run reverted their typing. Registry tools ran outside any group, and marker actions after it had closed, so both left one step per node.
+
+Deleting several nodes at once is one step as well: one undo restores them all, with every edge they had, and one redo deletes them again. A batch delete recorded a step per node, and recorded them before asking the backend, so a refused batch left steps that "restored" nodes still on the canvas. The step is recorded after the delete and holds only the nodes the backend deleted. Its edges are every edge those nodes had, whichever layers the canvas draws: taken from the drawn edges, an edge in a hidden layer was deleted with its node and not restored by undo.
 
 The recorder is connected by the same call that provides the undo handlers, so wiring cannot be done by halves: an unconnected recorder would make every change unundoable, silently.
 
@@ -2382,6 +2395,7 @@ Twenty-five call sites called `logger.debug()`. None could ever emit: the thresh
 - Restoring a deleted workspace restores its vault path and its sync setting.
 - The description field is removed. No workspace description is stored anywhere, so text typed there was discarded on save.
 - A rename that fails is reported. A new workspace is opened only after it has been created.
+- A workspace delete the backend refused leaves the workspace in the list and the delete dialog open, and is reported. It was removed from the list anyway and reported as deleted, while it and its notes stayed in the database and returned as an orphan.
 - Deleting the open workspace closes it as switching away does: the watcher on its vault stops and the default workspace opens with its own nodes and edges. Setting the open workspace to the default one directly left the watcher running, so changes in the deleted workspace's vault were filed under the default workspace, and the canvas kept the deleted workspace's edges.
 - Deleting a workspace with "Keep original markdown files" unchecked permanently deletes the files of its nodes, as the dialog warns. A file that cannot be deleted is reported: the workspace is still deleted, and the notice names how many files remain on disk. Failures used to reach only the log, so the user was told the workspace and its files were gone while some files remained.
 

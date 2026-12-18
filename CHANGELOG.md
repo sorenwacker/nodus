@@ -35,6 +35,18 @@ All notable changes to Nodus are documented in this file.
 - MCP: an unscoped connection looks nodes up in the open workspace only; it could read, change and connect nodes of workspaces its lists did not show
 - MCP: a connection scoped to a workspace that is not open lists that workspace's storylines; it listed none
 - MCP: adding, removing and reordering storyline nodes is refused on a connection scoped to a workspace that is not open; the chain edges were worked out from the open workspace's edges
+- Deleting several nodes at once (agent tools, marker actions) is one undo step, recorded after the delete for the nodes the backend deleted; it was one step per node, recorded before the delete, so a refused batch left steps that restored nodes still on the canvas
+- Deleting selected nodes is one undo step, and undo restores their edges in hidden layers too; it was one step per node, and an edge in a hidden layer did not come back
+- Deleting or restoring a link, and changing its direction or label, change the canvas only once stored, and a refusal is reported; they changed the canvas whatever the backend answered
+- A note whose file was deleted in the vault is deleted as on the canvas: it leaves the canvas once stored, and its tag node goes with it when no other note has the tag; the node vanished before the backend answered, and its tag node stayed
+- With vault sync off, a note whose file was deleted loses its file path in the database too; it was cleared in memory only and returned after a restart
+- Resetting the default workspace removes only the notes the backend deleted, with their edges, and stops with a notice when a note remains; a refused note vanished and returned beside a new starter set
+- A workspace delete the backend refused keeps the workspace and the dialog, and says so; it was removed from the list and reported as deleted
+- A node's title, colour, tags, border, pin, workspace and undo restore are stored before the canvas shows them, and a refusal is reported; a refused move or resize puts the node back. All were shown regardless and a refusal only logged
+- Turning vault sync on or off takes effect for saves at once; saves read the setting from startup, so turning it off brought a false "Saved to Nodus only" on every save
+- An agent tool call is one undo step, its marker actions and registry tools included, and an edit made while it runs keeps a step of its own; editing during an agent run merged the edit into the run's step, and batch and selection tools left one step per node
+- The agent's auto_layout can be undone in one step; its moves recorded nothing
+- A custom colour is applied once, when the picker closes; dragging inside the picker wrote every selected card and recorded an undo step for each colour passed
 
 ## [1.8.0] - 2026-12-11
 
