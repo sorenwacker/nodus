@@ -2217,7 +2217,7 @@ A marker id is derived from a colour by removing everything that is not a letter
 
 ### Rendering queued diagrams
 
-A diagram render that arrives while another is in flight is queued with the container it asked for. Replaying the in-flight call's own container rendered that view twice and left the queued caller's diagrams unrendered.
+A diagram render that arrives while another is in flight is queued with the container it asked for. Replaying the in-flight call's own container rendered that view twice and left the queued caller's diagrams unrendered. The queued container is replayed however the render in flight ends: it found no diagram, Mermaid failed to load, or it rendered. A render that found no diagram replayed its own container, so a reader opened while the canvas rendered a card without diagrams kept its diagrams as source text.
 
 ### Depending on what is supplied
 

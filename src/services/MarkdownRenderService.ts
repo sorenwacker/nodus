@@ -233,19 +233,28 @@ export async function renderPendingMermaid(container?: Element): Promise<void> {
   }
   mermaidRenderPending = true
   mermaidRenderQueued = false
+  try {
+    await renderMermaidIn(container)
+  } finally {
+    // Every way out replays the queued caller's container. The early returns
+    // replayed this call's own, or nothing
+    mermaidRenderPending = false
+    if (mermaidRenderQueued) {
+      mermaidRenderQueued = false
+      const queued = mermaidQueuedContainer
+      mermaidQueuedContainer = undefined
+      setTimeout(() => renderPendingMermaid(queued), 50)
+    }
+  }
+}
 
+/** Render the pending diagrams in one container; see renderPendingMermaid */
+async function renderMermaidIn(container?: Element): Promise<void> {
   await nextTick()
 
   const root = container || document
   const elements = root.querySelectorAll('.mermaid')
-  if (elements.length === 0) {
-    mermaidRenderPending = false
-    if (mermaidRenderQueued) {
-      mermaidRenderQueued = false
-      setTimeout(() => renderPendingMermaid(container), 50)
-    }
-    return
-  }
+  if (elements.length === 0) return
 
   // Lazy load mermaid only when needed
   if (!mermaidLoaded) {
@@ -258,7 +267,6 @@ export async function renderPendingMermaid(container?: Element): Promise<void> {
       mermaidLoaded = true
     } catch (e) {
       console.error('[MarkdownRenderService] Mermaid load error:', e)
-      mermaidRenderPending = false
       return
     }
   }
@@ -313,15 +321,6 @@ export async function renderPendingMermaid(container?: Element): Promise<void> {
       mermaidCache.set(cacheKey, errorHtml)
       el.innerHTML = errorHtml
     }
-  }
-
-  mermaidRenderPending = false
-
-  if (mermaidRenderQueued) {
-    mermaidRenderQueued = false
-    const queued = mermaidQueuedContainer
-    mermaidQueuedContainer = undefined
-    setTimeout(() => renderPendingMermaid(queued), 50)
   }
 }
 

@@ -83,6 +83,7 @@ All notable changes to Nodus are documented in this file.
 - A long PDF highlight is no longer imported again when its PDF is dropped a second time, and its frontmatter key is quoted so YAML readers parse it
 - A Zotero library with more than 25 collections lists all of them; only the first 25 were shown
 - Dollar signs and `[[...]]` inside code render as written; they were rendered as math and wikilinks
+- Diagrams in a reader opened while the canvas renders a card without diagrams are rendered; they stayed as source text
 
 ## [1.8.0] - 2026-12-11
 
