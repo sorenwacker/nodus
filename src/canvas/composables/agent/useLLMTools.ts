@@ -211,10 +211,13 @@ export function useLLMTools(ctx: LLMToolsContext) {
           { log, isCancelled }
         )
 
-        // Group nodes by classification
+        if (isCancelled()) return 'Stopped during classification; no node was moved'
+
+        // Only classified nodes: one the model did not place stays where it is
         const groups: Map<string, typeof nodes> = new Map()
         for (const node of nodes) {
-          const group = nodeClassifications.get(node.id) || 'other'
+          const group = nodeClassifications.get(node.id)
+          if (!group) continue
           if (!groups.has(group)) groups.set(group, [])
           groups.get(group)!.push(node)
         }
@@ -297,10 +300,15 @@ export function useLLMTools(ctx: LLMToolsContext) {
           { log, isCancelled }
         )
 
-        // Group nodes by classification
+        if (isCancelled()) return 'Stopped during classification; no edge was created'
+
+        // Only classified nodes. Unclassified ones were grouped as "other" and
+        // chained together, so a stop or an empty groups argument linked the
+        // whole graph in one line
         const groupedNodes = new Map<string, string[]>()
         for (const node of nodes) {
-          const group = nodeClassifications.get(node.id) || 'other'
+          const group = nodeClassifications.get(node.id)
+          if (!group) continue
           if (!groupedNodes.has(group)) groupedNodes.set(group, [])
           groupedNodes.get(group)!.push(node.id)
         }

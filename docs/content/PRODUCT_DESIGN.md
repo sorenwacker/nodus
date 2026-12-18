@@ -1394,9 +1394,9 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | Tool | Description |
 |------|-------------|
 | `auto_layout(layout, sort)` | Arrange nodes in a layout |
-| `smart_move(instruction)` | Move nodes based on semantic criteria. LLM reasons about each node. Use for "move cars left, animals right" |
+| `smart_move(instruction)` | Move nodes based on semantic criteria. LLM reasons about each node. Use for "move cars left, animals right". A node the model does not classify stays where it is; a run stopped during classification moves nothing |
 | `smart_layout(instruction?)` | Arrange the selected or all visible nodes as a top-down tree from node kind and connections. See features.md > Smart Layout |
-| `smart_connect(groups)` | Connect nodes within semantic groups. E.g., "connect animals together, connect cars together, but not across" |
+| `smart_connect(groups)` | Connect nodes within semantic groups. E.g., "connect animals together, connect cars together, but not across". A node the model does not classify gets no edge; unclassified nodes were chained together as one group, so a stop or an empty `groups` linked the whole graph in a line. A run stopped during classification creates nothing |
 | `smart_color(instruction)` | Color nodes into multiple categories based on what they represent. LLM semantically classifies each node |
 | `color_matching(pattern, color)` | Color nodes by SEMANTIC criterion (what nodes represent). Use for categories like "person", "organization", "question". NOT for text patterns - use color_regex instead |
 | `color_regex(regex, color, field)` | Color nodes by regex pattern on title. Use for "starts with x" (^x), "ends with .md" (\.md$), "contains foo" (foo). Fast batch operation, no LLM needed |
