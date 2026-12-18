@@ -19,7 +19,7 @@ const LIMIT = 1000
  * file is under the limit. Never raise a number.
  */
 const OVER_LIMIT: Record<string, number> = {
-  'src/canvas/GraphCanvas.vue': 2110,
+  'src/canvas/GraphCanvas.vue': 2108,
   'src/App.vue': 1180,
   'src/lib/templates.ts': 1228,
 }

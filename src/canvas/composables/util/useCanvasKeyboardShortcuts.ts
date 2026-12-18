@@ -30,9 +30,12 @@ export interface UseCanvasKeyboardShortcutsContext {
   togglePhysics: () => void
 
   // Font scale
-  increaseFontScale: () => void
-  decreaseFontScale: () => void
-  resetFontScale: () => void
+  /** The owner of the font scale, the display store (PRODUCT_DESIGN.md > Font scale) */
+  fontScale: {
+    increaseFontScale: () => void
+    decreaseFontScale: () => void
+    resetFontScale: () => void
+  }
 
   // Workspace
   refreshFromFiles: () => void
@@ -58,9 +61,7 @@ export function useCanvasKeyboardShortcuts(ctx: UseCanvasKeyboardShortcutsContex
     fitToContent,
     toggleNeighborhoodMode,
     togglePhysics,
-    increaseFontScale,
-    decreaseFontScale,
-    resetFontScale,
+    fontScale,
     refreshFromFiles,
     exportGraphAsYaml,
     showHelp,
@@ -192,19 +193,19 @@ export function useCanvasKeyboardShortcuts(ctx: UseCanvasKeyboardShortcutsContex
     // Cmd+Plus / Cmd+= increases font scale
     if ((e.key === '+' || e.key === '=') && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      increaseFontScale()
+      fontScale.increaseFontScale()
     }
 
     // Cmd+Minus decreases font scale
     if (e.key === '-' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      decreaseFontScale()
+      fontScale.decreaseFontScale()
     }
 
     // Cmd+0 resets font scale
     if (e.key === '0' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      resetFontScale()
+      fontScale.resetFontScale()
     }
   }
 

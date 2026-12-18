@@ -10,6 +10,9 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
+import { defineComponent, ref } from 'vue'
+import { mount } from '@vue/test-utils'
+import { useCanvasKeyboardShortcuts } from '../canvas/composables/util/useCanvasKeyboardShortcuts'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { useDisplayStore, FONT_SCALE_MIN, FONT_SCALE_MAX } from '../stores/display'
@@ -56,6 +59,59 @@ describe('the display store', () => {
     expect(display.fontScale).toBe(1)
     expect(uiStorage.getFontScale()).toBe(1)
     expect(css()).toBe('1')
+  })
+})
+
+describe('the canvas keys', () => {
+  /** The keyboard handler wired as the canvas wires it: to the display store itself */
+  function canvasKeys() {
+    const display = useDisplayStore()
+    const noop = () => {}
+    const Host = defineComponent({ setup() {
+      useCanvasKeyboardShortcuts({
+        selectedNodeIds: ref([]), selectedEdge: ref(null), deleteSelectedNodes: noop, deleteSelectedEdge: noop,
+        selectAllNodes: noop, copySelectedNodes: noop, pasteNodes: noop, resetAllNodeSizes: noop, layoutNodes: noop,
+        fitToContent: noop, toggleNeighborhoodMode: noop, togglePhysics: noop, refreshFromFiles: noop,
+        exportGraphAsYaml: noop, showHelp: noop,
+        fontScale: display,
+      })
+      return () => null
+    } })
+    const wrapper = mount(Host, { attachTo: document.body })
+    const press = (key: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, metaKey: true, bubbles: true }))
+    return { display, press, wrapper }
+  }
+
+  it('change the scale the previews and print read, and reset it', () => {
+    const { display, press, wrapper } = canvasKeys()
+
+    press('=')
+    press('=')
+    expect(display.fontScale).toBe(1.2)
+    expect(css()).toBe('1.2')
+
+    press('-')
+    expect(display.fontScale).toBe(1.1)
+
+    press('0')
+    expect(display.fontScale).toBe(1)
+    expect(uiStorage.getFontScale()).toBe(1)
+    wrapper.unmount()
+  })
+
+  it('make text larger from the top of the slider range only up to its end', () => {
+    const { display, press, wrapper } = canvasKeys()
+    display.setFontScale(2)
+
+    press('=')
+
+    expect(display.fontScale).toBe(2)
+    wrapper.unmount()
+  })
+
+  it('are wired to the display store itself on the canvas', () => {
+    const canvas = readFileSync(join(__dirname, '../canvas/GraphCanvas.vue'), 'utf8')
+    expect(canvas).toMatch(/useCanvasKeyboardShortcuts\(\{[\s\S]*?fontScale: displayStore,[\s\S]*?\}\)/)
   })
 })
 

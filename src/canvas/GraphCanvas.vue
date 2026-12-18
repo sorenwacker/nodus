@@ -1613,9 +1613,7 @@ useCanvasKeyboardShortcuts({
   toggleNeighborhoodMode: neighborhood.toggle,
   togglePhysics: () => void physics.toggle(),
   // The display store owns the font scale (PRODUCT_DESIGN.md > Font scale)
-  increaseFontScale: displayStore.increaseFontScale,
-  decreaseFontScale: displayStore.decreaseFontScale,
-  resetFontScale: displayStore.resetFontScale,
+  fontScale: displayStore,
   refreshFromFiles,
   exportGraphAsYaml,
   showHelp: () => {
