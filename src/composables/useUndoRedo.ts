@@ -17,7 +17,8 @@ interface ContentSnapshot {
 
 interface DeletionSnapshot {
   type: 'deletion'
-  deletion: { node: Node; edges: Edge[] }
+  /** Every node one delete removed, and every edge they had */
+  deletion: { nodes: Node[]; edges: Edge[] }
 }
 
 interface CreationSnapshot {
@@ -137,10 +138,14 @@ export function useUndoRedo(options: UseUndoRedoOptions) {
     redoStack.value = []
   }
 
-  function pushDeletionUndo(node: Node, edges: Edge[]) {
+  /** One delete is one step, however many nodes it removed (PRODUCT_DESIGN.md > Recording an undo step) */
+  function pushDeletionUndo(nodes: Node[], edges: Edge[]) {
+    if (nodes.length === 0) return
+    // An edge between two deleted nodes is listed by both
+    const uniqueEdges = [...new Map(edges.map(e => [e.id, e])).values()]
     undoStack.value.push({
       type: 'deletion',
-      deletion: { node: { ...node }, edges: edges.map((e) => ({ ...e })) },
+      deletion: { nodes: nodes.map(n => ({ ...n })), edges: uniqueEdges.map(e => ({ ...e })) },
     })
     if (undoStack.value.length > maxUndo) {
       undoStack.value.shift()
@@ -249,10 +254,12 @@ export function useUndoRedo(options: UseUndoRedoOptions) {
     } else if (snapshot.type === 'deletion') {
       // Restore deleted node. The snapshot goes on the redo stack so the delete
       // can be repeated (PRODUCT_DESIGN.md > Redoing a delete or a create)
-      const { node, edges } = snapshot.deletion
-      redoStack.value.push({ type: 'deletion', deletion: { node, edges } })
-      await store.restoreNode(node)
-      // Restore connected edges
+      const { nodes, edges } = snapshot.deletion
+      redoStack.value.push({ type: 'deletion', deletion: { nodes, edges } })
+      for (const node of nodes) {
+        await store.restoreNode(node)
+      }
+      // Edges after every node, since an edge may join two of them
       for (const edge of edges) {
         store.restoreEdge(edge)
       }
@@ -362,9 +369,11 @@ export function useUndoRedo(options: UseUndoRedoOptions) {
     } else if (snapshot.type === 'deletion') {
       // Redo a delete: remove the node again, and put the snapshot back on the
       // undo stack so it can be restored once more
-      const { node, edges } = snapshot.deletion
-      undoStack.value.push({ type: 'deletion', deletion: { node, edges } })
-      await store.deleteNode(node.id)
+      const { nodes, edges } = snapshot.deletion
+      undoStack.value.push({ type: 'deletion', deletion: { nodes, edges } })
+      for (const node of nodes) {
+        await store.deleteNode(node.id)
+      }
       showToast('Redo deletion', 'info')
     } else if (snapshot.type === 'creation') {
       // Redo a create: bring the nodes back. Restore rather than create, so

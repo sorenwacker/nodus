@@ -170,7 +170,7 @@ export interface McpViewportInterface {
  */
 export interface McpUndoInterface {
   pushPositionUndo: (positions: Map<string, { x: number; y: number }>) => void
-  pushDeletionUndo: (node: Node, edges: Edge[]) => void
+  pushDeletionUndo: (nodes: Node[], edges: Edge[]) => void
   pushCreationUndo: (nodeIds: string[]) => void
 }
 

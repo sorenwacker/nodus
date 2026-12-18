@@ -16,12 +16,12 @@ export interface UseSelectionActionsContext {
     get selectedNodeIds(): string[]
     set selectedNodeIds(ids: string[])
     get filteredEdges(): Edge[]
-    deleteNodes: (ids: string[]) => Promise<void>
+    deleteNodes: (ids: string[]) => Promise<unknown>
   }
   /** Display nodes (respects neighborhood mode filtering) */
   displayNodes: ComputedRef<Array<{ id: string }>>
   /** Push deletion to undo stack */
-  pushDeletionUndo: (node: Node, edges: Edge[]) => void
+  pushDeletionUndo: (nodes: Node[], edges: Edge[]) => void
 }
 
 /**
@@ -84,7 +84,7 @@ export function useSelectionActions(ctx: UseSelectionActionsContext): UseSelecti
 
     // Push all to undo stack
     for (const { node, edges } of undoData) {
-      pushDeletionUndo(node, edges)
+      pushDeletionUndo([node], edges)
     }
 
     // Batch delete all nodes at once

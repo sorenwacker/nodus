@@ -12,7 +12,7 @@ import type { Node, Edge } from '../types'
  * Undo provider interface - subset of useUndoRedo return type
  */
 export interface UndoProvider {
-  pushDeletionUndo: (node: Node, edges: Edge[]) => void
+  pushDeletionUndo: (nodes: Node[], edges: Edge[]) => void
   pushPositionUndo: (positions: Map<string, { x: number; y: number }>) => void
 }
 
@@ -22,7 +22,8 @@ export interface UndoProvider {
 export interface NodeServiceStore {
   getNode: (id: string) => Node | undefined
   deleteNode: (id: string) => Promise<void>
-  deleteNodes: (ids: string[]) => Promise<void>
+  /** Resolves to the ids the backend deleted */
+  deleteNodes: (ids: string[]) => Promise<string[]>
   updateNodePosition: (id: string, x: number, y: number) => Promise<void>
 }
 
@@ -67,36 +68,30 @@ export class NodeService {
     // Recorded only once the delete has happened: a refused delete leaves
     // nothing to undo (PRODUCT_DESIGN.md > A write the backend refused)
     await this.store.deleteNode(id)
-    this.undo.pushDeletionUndo(node, connectedEdges)
+    this.undo.pushDeletionUndo([node], connectedEdges)
   }
 
   /**
-   * Delete multiple nodes with undo support (single undo entry for all)
+   * Delete multiple nodes as one undo step.
    *
-   * Note: For batch deletions, we push each node to undo separately
-   * so they can be restored individually. A more sophisticated approach
-   * would be to create a batch undo entry.
+   * Snapshots are taken before the delete and recorded after it, for the
+   * nodes the backend deleted: a refused batch leaves nothing to undo
+   * (PRODUCT_DESIGN.md > Recording an undo step).
    */
   async deleteNodes(ids: string[]): Promise<void> {
     if (ids.length === 0) return
 
+    const before = ids
+      .map(id => this.store.getNode(id))
+      .filter((n): n is Node => n !== undefined)
     const edges = this.getEdges()
 
-    // Capture all nodes and their edges before deletion
-    for (const id of ids) {
-      const node = this.store.getNode(id)
-      if (!node) continue
-
-      const connectedEdges = edges.filter(
-        e => e.source_node_id === id || e.target_node_id === id
-      )
-
-      // Push each to undo stack
-      this.undo.pushDeletionUndo(node, connectedEdges)
-    }
-
-    // Execute batch deletion
-    await this.store.deleteNodes(ids)
+    const deleted = new Set(await this.store.deleteNodes(ids))
+    const nodes = before.filter(n => deleted.has(n.id))
+    this.undo.pushDeletionUndo(
+      nodes,
+      edges.filter(e => deleted.has(e.source_node_id) || deleted.has(e.target_node_id))
+    )
   }
 
   /**

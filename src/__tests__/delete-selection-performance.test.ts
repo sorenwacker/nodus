@@ -94,7 +94,7 @@ describe('deleting a selection', () => {
     const actions = useSelectionActions({
       store: w.store,
       displayNodes: computed(() => w.nodes),
-      pushDeletionUndo: (node, edges) => captured.push({ node, edges }),
+      pushDeletionUndo: (nodes, edges) => captured.push({ node: nodes[0], edges }),
     })
 
     await actions.deleteSelectedNodes(['n3'])

@@ -822,7 +822,7 @@ export async function handleDeleteNode(
     const connectedEdges = store.getFilteredEdges().filter(
       (e) => e.source_node_id === params.id || e.target_node_id === params.id
     )
-    undo.pushDeletionUndo({ ...node }, connectedEdges.map((e) => ({ ...e })))
+    undo.pushDeletionUndo([{ ...node }], connectedEdges.map((e) => ({ ...e })))
   }
 
   await store.deleteNode(params.id)

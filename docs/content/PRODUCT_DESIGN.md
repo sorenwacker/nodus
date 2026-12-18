@@ -1721,6 +1721,8 @@ Every content write passes through the store, so the store records it. A caller 
 
 **One action is one step.** Tool execution is wrapped in a group, so a tool that rewrites three hundred nodes produces one entry rather than three hundred, and a tool author does nothing to make their tool undoable. Within a group the first recording for a node wins, because that is the state undo must return to.
 
+Deleting several nodes at once is one step as well: one undo restores them all, with every edge they had, and one redo deletes them again. A batch delete recorded a step per node, and recorded them before asking the backend, so a refused batch left steps that "restored" nodes still on the canvas. The step is recorded after the delete and holds only the nodes the backend deleted.
+
 The recorder is connected by the same call that provides the undo handlers, so wiring cannot be done by halves: an unconnected recorder would make every change unundoable, silently.
 
 ### Claims the agent can check

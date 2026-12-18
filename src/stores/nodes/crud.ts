@@ -704,8 +704,8 @@ export async function deleteNode(
 export async function deleteNodes(
   deps: NodeStoreDependencies,
   ids: string[]
-): Promise<void> {
-  if (ids.length === 0) return
+): Promise<string[]> {
+  if (ids.length === 0) return []
   const { state, edgesStore } = deps
 
   // Remove from the view only what the backend deleted. Clearing the view on a
@@ -725,6 +725,7 @@ export async function deleteNodes(
   state.selectedNodeIds.value = state.selectedNodeIds.value.filter(nid => !idSet.has(nid))
   // Remove edges connected to deleted nodes
   edgesStore.cleanupOrphanEdges(new Set(state.nodes.value.map(n => n.id)))
+  return deleted
 }
 
 /**

@@ -346,10 +346,12 @@ export const useNodesStore = defineStore('nodes', () => {
     await deleteEmptiedTagNodes(tagNodeIds)
   }
 
-  async function deleteNodes(ids: string[]) {
+  /** Resolves to the ids the backend deleted */
+  async function deleteNodes(ids: string[]): Promise<string[]> {
     const tagNodeIds = tagNodesTaggedBy(ids, edgesStore.edges)
-    await deleteNodesFn(deps, ids)
+    const deleted = await deleteNodesFn(deps, ids)
     await deleteEmptiedTagNodes(tagNodeIds)
+    return deleted
   }
 
   /**
