@@ -1305,7 +1305,7 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 - Direct Ollama API integration (`/api/chat` with tools)
 - Tool calling with native support + fallback JSON parsing
 - Stateless requests (no history bleeding between requests)
-- System prompt includes current canvas state (existing nodes)
+- System prompt includes current canvas state (existing nodes). Its size is bounded however large the graph: above 30 nodes it names the first 20, above 50 edges the first 30, and of the nodes without edges the first 20, each list with its total. The list of nodes without edges was not capped, so a vault of unlinked notes overran the model's context.
 - **Queue manager:** Sequential request processing to prevent race conditions
 
 **Graph Agent Tools:** every tool the in-app agent can call. Which ones are offered depends on the mode: plan reads and proposes a plan for approval, execute may mutate after approval. A gate test fails when this list and the registry disagree.

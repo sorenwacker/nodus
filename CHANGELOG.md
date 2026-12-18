@@ -47,6 +47,7 @@ All notable changes to Nodus are documented in this file.
 - An agent tool call is one undo step, its marker actions and registry tools included, and an edit made while it runs keeps a step of its own; editing during an agent run merged the edit into the run's step, and batch and selection tools left one step per node
 - The agent's auto_layout can be undone in one step; its moves recorded nothing
 - A custom colour is applied once, when the picker closes; dragging inside the picker wrote every selected card and recorded an undo step for each colour passed
+- The agent's prompt names at most 20 nodes without edges; a vault of unlinked notes named them all and the run failed on the model's context limit
 
 ## [1.8.0] - 2026-12-11
 
