@@ -2611,6 +2611,7 @@ The web view of the packaged application connects only to the hosts its content 
 - A count of nodes is only stated when the plan names them. A step that names its targets contributes those targets; the summary says how many and can list them.
 - A step that names no targets has an unknown scope: it may touch one node or every node in the workspace. The summary says the scope is unstated rather than counting the step as one node - counting steps and labelling them nodes is how a step rewriting 317 nodes was presented as editing one.
 - Counts and scope warnings are derived from the same source the executor uses, so the summary cannot drift from what the plan does.
+- The summary, the step labels and the headings are in the user's language, with the plural chosen by the count. They were English sentences beside translated buttons, so a user of another locale was asked to approve a plan described in a language the rest of the dialog did not use.
 
 ### Anchored nodes
 

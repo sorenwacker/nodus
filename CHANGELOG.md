@@ -88,6 +88,7 @@ All notable changes to Nodus are documented in this file.
 - Dragging a storyline item while another storyline list was open placed it by the other list's rows, and saved that order
 - A storyline item can be dragged to the end of its list, onto the slot after the last row; no drag could make an item last
 - In a storyline with comments, the reader's contents highlight, page number and progress bar pointed at the section before the one being read
+- The plan approval dialog's summary, step labels and headings appear in German, French, Spanish and Italian; they were English in every locale
 
 ## [1.8.0] - 2026-12-11
 

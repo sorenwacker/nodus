@@ -416,7 +416,26 @@
     "steps": "étapes",
     "reject": "Rejeter",
     "approve": "Approuver",
-    "approveShortcut": "Approuver (Cmd+Entrée)"
+    "approveShortcut": "Approuver (Cmd+Entrée)",
+    "untitled": "Plan",
+    "intentLead": "Ce plan va",
+    "newNodes": "Nouveaux nœuds :",
+    "intent": {
+      "create": "créer {count} nouveau nœud | créer {count} nouveaux nœuds",
+      "editNamed": "modifier {count} nœud nommé | modifier {count} nœuds nommés",
+      "editUnscoped": "modifier un nombre non précisé de nœuds ({count} étape ne nomme aucune cible) | modifier un nombre non précisé de nœuds ({count} étapes ne nomment aucune cible)",
+      "deleteUnscoped": "supprimer un nombre non précisé de nœuds ({count} étape ne nomme aucune cible) | supprimer un nombre non précisé de nœuds ({count} étapes ne nomment aucune cible)",
+      "delete": "supprimer {count} nœud | supprimer {count} nœuds",
+      "connect": "ajouter des connexions"
+    },
+    "action": {
+      "create": "Nouveau",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "connect": "Connecter",
+      "research": "Recherche",
+      "other": "Autre"
+    }
   },
   "storyline": {
     "insertNode": "Insérer un nœud",

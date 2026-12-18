@@ -100,38 +100,24 @@ const intentSummary = computed<string[]>(() => {
   // names none has an unknown scope and says so
   // (PRODUCT_DESIGN.md > Plan approval summary)
   const created = c.createTargets.length || c.counts.create
-  if (created) parts.push(`create ${created} new node${created === 1 ? '' : 's'}`)
-
-  if (c.editTargets.length) {
-    parts.push(`edit ${c.editTargets.length} named node${c.editTargets.length === 1 ? '' : 's'}`)
-  }
-  if (c.unscopedEdits) {
-    parts.push(
-      `edit an unstated number of nodes (${c.unscopedEdits} step${c.unscopedEdits === 1 ? '' : 's'} names no targets)`
-    )
-  }
+  if (created) parts.push(t('plan.intent.create', created))
+  if (c.editTargets.length) parts.push(t('plan.intent.editNamed', c.editTargets.length))
+  if (c.unscopedEdits) parts.push(t('plan.intent.editUnscoped', c.unscopedEdits))
   if (c.unscopedDeletes) {
-    parts.push(
-      `delete an unstated number of nodes (${c.unscopedDeletes} step${c.unscopedDeletes === 1 ? '' : 's'} names no targets)`
-    )
+    parts.push(t('plan.intent.deleteUnscoped', c.unscopedDeletes))
   } else if (c.counts.delete) {
-    parts.push(`delete ${c.counts.delete} node${c.counts.delete === 1 ? '' : 's'}`)
+    parts.push(t('plan.intent.delete', c.counts.delete))
   }
-  if (c.counts.connect) parts.push('add connections')
+  if (c.counts.connect) parts.push(t('plan.intent.connect'))
   return parts
 })
 
-const ACTION_LABEL: Record<PlanStepAction, string> = {
-  create: 'New',
-  edit: 'Edit',
-  delete: 'Delete',
-  connect: 'Connect',
-  research: 'Research',
-  other: 'Other',
-}
-
 function stepAction(step: PlanStep): PlanStepAction {
   return classifyStepAction(step)
+}
+
+function actionLabel(step: PlanStep): string {
+  return t(`plan.action.${stepAction(step)}`)
 }
 
 // Watch visibility to reset state
@@ -161,11 +147,11 @@ watch(() => props.visible, (visible) => {
         </header>
 
         <div class="plan-modal-content">
-          <h3 class="plan-title">{{ plan?.title || 'Plan' }}</h3>
+          <h3 class="plan-title">{{ plan?.title || t('plan.untitled') }}</h3>
 
           <!-- Create vs edit intent, so node creation is visible before approving -->
           <div v-if="intentSummary.length" class="plan-intent">
-            <span class="plan-intent-lead">This plan will</span>
+            <span class="plan-intent-lead">{{ t('plan.intentLead') }}</span>
             <span
               v-for="(part, i) in intentSummary"
               :key="i"
@@ -173,7 +159,7 @@ watch(() => props.visible, (visible) => {
             >{{ part }}</span>
           </div>
           <div v-if="intent.createTargets.length" class="plan-intent-targets">
-            <span class="plan-intent-targets-label">New nodes:</span>
+            <span class="plan-intent-targets-label">{{ t('plan.newNodes') }}</span>
             <span v-for="title in intent.createTargets" :key="title" class="plan-intent-target">{{ title }}</span>
           </div>
 
@@ -199,7 +185,7 @@ watch(() => props.visible, (visible) => {
               </div>
 
               <div v-else class="step-content">
-                <span class="step-action" :class="'step-action-' + stepAction(step)">{{ ACTION_LABEL[stepAction(step)] }}</span>
+                <span class="step-action" :class="'step-action-' + stepAction(step)">{{ actionLabel(step) }}</span>
                 <span class="step-description">{{ step.description }}</span>
                 <div class="step-actions">
                   <button

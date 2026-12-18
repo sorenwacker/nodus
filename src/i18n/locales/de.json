@@ -416,7 +416,26 @@
     "steps": "Schritte",
     "reject": "Ablehnen",
     "approve": "Genehmigen",
-    "approveShortcut": "Genehmigen (Cmd+Enter)"
+    "approveShortcut": "Genehmigen (Cmd+Enter)",
+    "untitled": "Plan",
+    "intentLead": "Dieser Plan wird",
+    "newNodes": "Neue Knoten:",
+    "intent": {
+      "create": "{count} neuen Knoten erstellen | {count} neue Knoten erstellen",
+      "editNamed": "{count} genannten Knoten bearbeiten | {count} genannte Knoten bearbeiten",
+      "editUnscoped": "eine nicht angegebene Anzahl von Knoten bearbeiten ({count} Schritt nennt keine Ziele) | eine nicht angegebene Anzahl von Knoten bearbeiten ({count} Schritte nennen keine Ziele)",
+      "deleteUnscoped": "eine nicht angegebene Anzahl von Knoten löschen ({count} Schritt nennt keine Ziele) | eine nicht angegebene Anzahl von Knoten löschen ({count} Schritte nennen keine Ziele)",
+      "delete": "{count} Knoten löschen | {count} Knoten löschen",
+      "connect": "Verbindungen hinzufügen"
+    },
+    "action": {
+      "create": "Neu",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "connect": "Verbinden",
+      "research": "Recherche",
+      "other": "Sonstiges"
+    }
   },
   "storyline": {
     "insertNode": "Knoten einfügen",
