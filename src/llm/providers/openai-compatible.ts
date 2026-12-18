@@ -278,6 +278,10 @@ export class OpenAICompatibleProvider implements ILLMProvider {
     }
     const streamError = sse.error()
     if (streamError) throw new Error(`API error: ${streamError}`)
+    // As in generate(): a reply cut short is not a reply. The agent took
+    // partial text, or a tool call with half its arguments, as complete, and
+    // the retry never saw an error (PRODUCT_DESIGN.md > Streaming responses)
+    if (!sse.done()) throw new Error('The response ended before it was complete')
 
     const message: LLMMessage = {
       role: 'assistant',

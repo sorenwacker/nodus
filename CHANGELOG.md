@@ -58,6 +58,7 @@ All notable changes to Nodus are documented in this file.
 - The context window and token limit set in Settings take effect for every provider; Anthropic and OpenAI ignored the context window, and only Anthropic sent the token limit
 - An Ollama generation that fails or is cut off is reported as a failure; its partial text was returned as the answer
 - Agent runs on Ollama continue after the first tool call; the tool-call history was sent in a form Ollama refuses
+- An OpenAI-compatible chat reply cut off mid-stream fails and is retried; the agent acted on the partial reply
 
 ## [1.8.0] - 2026-12-11
 
