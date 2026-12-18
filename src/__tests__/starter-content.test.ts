@@ -135,7 +135,7 @@ describe('resetDefaultWorkspace seeds tag groups and a storyline', () => {
 
   it('tags each group and threads the storyline in order', async () => {
     const { deps, nodes, createNodeFn, createEdgeFn, storylinesStore, storylineNodes } = makeDeps()
-    await resetDefaultWorkspace(deps, createNodeFn, createEdgeFn)
+    await resetDefaultWorkspace(deps, createNodeFn, createEdgeFn, async ids => ids)
 
     for (const group of getStarterTagGroups()) {
       const tagged = nodes.filter(n => (n.tags as unknown as string[] | undefined)?.includes(group.tag))

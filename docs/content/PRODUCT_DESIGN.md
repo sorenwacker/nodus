@@ -1529,6 +1529,8 @@ After onboarding (and via Settings > Reset default workspace), the empty default
 
 Resetting the default workspace also removes its previous storylines before reseeding, so repeated resets do not accumulate duplicates.
 
+The reset deletes the default workspace's notes as any delete does: a note leaves the canvas once the backend has deleted it, with its edges. If a note cannot be deleted, the reset stops before adding the starter notes and says how many notes remain. Every note was cleared from view whatever the backend answered, so a refused one came back on the next load beside a fresh starter set, and the deleted notes' edges stayed in the edge list.
+
 ### Contents sidebar
 
 **Required behavior:** The contents sidebar is a table of contents, not just a node list. Sections imported from a paper carry their subsections inside their markdown, and a contents list that hides them makes a chapter opaque.

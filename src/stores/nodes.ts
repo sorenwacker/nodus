@@ -420,7 +420,7 @@ export const useNodesStore = defineStore('nodes', () => {
   }
 
   async function resetDefaultWorkspace(): Promise<void> {
-    await resetDefaultWorkspaceFn(deps, createNode, createEdge)
+    await resetDefaultWorkspaceFn(deps, createNode, createEdge, deleteNodes)
   }
 
   // Storyline operations

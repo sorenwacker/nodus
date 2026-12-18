@@ -558,10 +558,9 @@ async function confirmDeleteWorkspace() {
 }
 
 async function resetDefaultWorkspace() {
-  if (!confirm(t('settings.resetDefaultWorkspaceConfirm'))) {
-    return
-  }
-  await store.resetDefaultWorkspace()
+  if (!confirm(t('settings.resetDefaultWorkspaceConfirm'))) return
+  // A refused reset is reported by the store and leaves the editor open
+  if (!(await store.resetDefaultWorkspace().then(() => true, () => false))) return
   showWorkspaceEditor.value = false
   showToast(t('toasts.workspaceReset'), 'success')
 }
@@ -716,7 +715,7 @@ async function onOnboardingComplete() {
   const isDefaultWorkspace = !store.currentWorkspaceId || store.currentWorkspaceId === 'default'
   const defaultNodes = store.nodes.filter(n => !n.workspace_id)
   if (isDefaultWorkspace && defaultNodes.length === 0) {
-    await store.resetDefaultWorkspace()
+    await store.resetDefaultWorkspace().catch(() => undefined) // reported by the store
   }
   gestureCoach.start()
 }

@@ -4,6 +4,7 @@
 
 import { invoke } from '../../lib/tauri'
 import { storeLogger } from '../../lib/logger'
+import { notifications$ } from '../../composables/useNotifications'
 import { getWorkspace } from '../../lib/tauri'
 import { canvasStorage } from '../../lib/storage'
 import { tagsWorthDrawing } from '../../lib/tagSync'
@@ -146,23 +147,30 @@ export function clearCanvas(deps: NodeStoreDependencies): void {
 export async function resetDefaultWorkspace(
   deps: NodeStoreDependencies,
   createNodeFn: (data: CreateNodeInput) => Promise<Node>,
-  createEdgeFn: (data: CreateEdgeInput) => Promise<import('../../types').Edge>
+  createEdgeFn: (data: CreateEdgeInput) => Promise<import('../../types').Edge>,
+  deleteNodesFn: (ids: string[]) => Promise<string[]>
 ): Promise<void> {
   const { state, storylinesStore } = deps
   storeLogger.info('Resetting default workspace to initial state')
 
-  // Delete all nodes in the default workspace (workspace_id = null)
-  const defaultNodes = state.nodes.value.filter(n => n.workspace_id === null)
-  for (const node of defaultNodes) {
-    try {
-      await invoke('delete_node', { id: node.id })
-    } catch (e) {
-      storeLogger.error(`Failed to delete node ${node.id}:`, e)
-    }
+  // Through the store's delete, which removes from view only what the backend
+  // deleted, with its edges and emptied tag nodes. A note left behind stops
+  // the reset: the starter notes are not added beside it
+  // (PRODUCT_DESIGN.md > A write the backend refused)
+  const defaultIds = state.nodes.value.filter(n => n.workspace_id === null).map(n => n.id)
+  let deleted: string[]
+  try {
+    deleted = await deleteNodesFn(defaultIds)
+  } catch (e) {
+    notifications$.error('Could not reset the default workspace', String(e))
+    throw e
   }
-
-  // Clear local state for default workspace
-  state.nodes.value = state.nodes.value.filter(n => n.workspace_id !== null)
+  const kept = defaultIds.length - new Set(deleted).size
+  if (kept > 0) {
+    const reason = `${kept} note${kept === 1 ? '' : 's'} could not be deleted`
+    notifications$.error('Could not reset the default workspace', reason)
+    throw new Error(reason)
+  }
   state.selectedNodeIds.value = []
 
   // Remove previous default-workspace storylines so repeated resets do not
