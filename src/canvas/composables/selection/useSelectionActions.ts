@@ -15,8 +15,10 @@ export interface UseSelectionActionsContext {
     getNode: (id: string) => Node | undefined
     get selectedNodeIds(): string[]
     set selectedNodeIds(ids: string[])
-    get filteredEdges(): Edge[]
-    deleteNodes: (ids: string[]) => Promise<unknown>
+    /** Every edge of the open workspace, whichever layers are drawn */
+    get graphEdges(): Edge[]
+    /** Resolves to the ids the backend deleted */
+    deleteNodes: (ids: string[]) => Promise<string[]>
   }
   /** Display nodes (respects neighborhood mode filtering) */
   displayNodes: ComputedRef<Array<{ id: string }>>
@@ -62,7 +64,9 @@ export function useSelectionActions(ctx: UseSelectionActionsContext): UseSelecti
     // rather than with the size of the selection
     const deleting = new Set(ids)
     const edgesByNode = new Map<string, Edge[]>()
-    for (const edge of store.filteredEdges) {
+    // Every edge, not only the drawn ones: an edge in a hidden layer is
+    // deleted with its node and must come back with it
+    for (const edge of store.graphEdges) {
       for (const endpoint of [edge.source_node_id, edge.target_node_id]) {
         if (!deleting.has(endpoint)) continue
         const existing = edgesByNode.get(endpoint)
@@ -73,22 +77,13 @@ export function useSelectionActions(ctx: UseSelectionActionsContext): UseSelecti
       }
     }
 
-    // Collect all nodes and edges for undo before deletion
-    const undoData: Array<{ node: Node; edges: Edge[] }> = []
-    for (const id of ids) {
-      const node = store.getNode(id)
-      if (node) {
-        undoData.push({ node, edges: edgesByNode.get(id) ?? [] })
-      }
-    }
-
-    // Push all to undo stack
-    for (const { node, edges } of undoData) {
-      pushDeletionUndo([node], edges)
-    }
-
-    // Batch delete all nodes at once
-    await store.deleteNodes(ids)
+    // Taken before the delete, recorded after it as one step for the nodes
+    // the backend deleted (PRODUCT_DESIGN.md > Recording an undo step)
+    const before = ids.map(id => store.getNode(id)).filter((n): n is Node => n !== undefined)
+    const deleted = new Set(await store.deleteNodes(ids))
+    const nodes = before.filter(n => deleted.has(n.id))
+    // An edge between two deleted nodes is grouped under both
+    pushDeletionUndo(nodes, [...new Set(nodes.flatMap(n => edgesByNode.get(n.id) ?? []))])
   }
 
   return {

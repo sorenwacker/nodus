@@ -1542,7 +1542,7 @@ const { selectAllNodes, deleteSelectedNodes } = useSelectionActions({
     getNode: store.getNode,
     get selectedNodeIds() { return store.selectedNodeIds },
     set selectedNodeIds(ids) { store.selectedNodeIds.splice(0, store.selectedNodeIds.length, ...ids) },
-    get filteredEdges() { return store.filteredEdges },
+    get graphEdges() { return store.graphEdges },
     deleteNodes: store.deleteNodes,
   },
   displayNodes,

@@ -32,8 +32,8 @@ function workspace(nodeCount: number, edgeCount: number) {
     store: {
       getNode: (id: string) => byId.get(id),
       selectedNodeIds: [] as string[],
-      filteredEdges: edges,
-      deleteNodes: vi.fn().mockResolvedValue(undefined),
+      graphEdges: edges,
+      deleteNodes: vi.fn(async (ids: string[]) => ids),
     },
   }
 }

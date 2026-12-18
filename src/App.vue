@@ -296,7 +296,7 @@ const nodeService = new NodeService({
     pushDeletionUndo,
     pushPositionUndo,
   },
-  getEdges: () => store.filteredEdges,
+  getEdges: () => store.graphEdges,
 })
 
 // Provide NodeService to child components
