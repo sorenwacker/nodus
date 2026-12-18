@@ -6,6 +6,7 @@
 
 import { defineTool } from '../registry'
 import { cleanContent } from '../utils'
+import { cardPlacer, cardRect } from '../../lib/cardPlacement'
 
 export function registerBatchTools(): void {
   defineTool<{ count: number; title_pattern: string; content_pattern?: string; layout?: string; connect?: boolean }>(
@@ -30,6 +31,9 @@ export function registerBatchTools(): void {
       const connect = args.connect || false
 
       const pos = ctx.screenToCanvas(window.innerWidth / 2, window.innerHeight / 2)
+      // The layout's grid point if free, else the nearest free spot
+      // (PRODUCT_DESIGN.md > Placing a new card)
+      const place = cardPlacer(ctx.store.filteredNodes.map(cardRect), ctx.snapToGrid)
       const cols = layout === 'horizontal' ? count : layout === 'vertical' ? 1 : Math.ceil(Math.sqrt(count))
       const spacing = 250
 
@@ -43,15 +47,14 @@ export function registerBatchTools(): void {
 
         const col = (i - 1) % cols
         const row = Math.floor((i - 1) / cols)
-        const x = pos.x + col * spacing
-        const y = pos.y + row * 180
+        const at = place({ x: pos.x + col * spacing, y: pos.y + row * 180 })
 
         const node = await ctx.store.createNode({
           title,
           node_type: 'note',
           markdown_content: content,
-          canvas_x: ctx.snapToGrid(x),
-          canvas_y: ctx.snapToGrid(y),
+          canvas_x: at.x,
+          canvas_y: at.y,
         })
 
         createdNodes.push({ id: node.id, title })
@@ -125,6 +128,7 @@ export function registerBatchTools(): void {
       const CHUNK_SIZE = 30
       const totalNodes = nodesList.length
       const pos = ctx.screenToCanvas(window.innerWidth / 2, window.innerHeight / 2)
+      const place = cardPlacer(ctx.store.filteredNodes.map(cardRect), ctx.snapToGrid)
       const created: string[] = []
       const updated: string[] = []
       let globalIndex = 0
@@ -156,15 +160,14 @@ export function registerBatchTools(): void {
             ctx.log(`    ~ "${title}" (updated)`)
           } else {
             const cols = Math.ceil(Math.sqrt(totalNodes))
-            const x = pos.x + (globalIndex % cols) * 250
-            const y = pos.y + Math.floor(globalIndex / cols) * 180
+            const at = place({ x: pos.x + (globalIndex % cols) * 250, y: pos.y + Math.floor(globalIndex / cols) * 180 })
 
             await ctx.store.createNode({
               title,
               node_type: 'note',
               markdown_content: cleanContent(n.content || ''),
-              canvas_x: ctx.snapToGrid(x),
-              canvas_y: ctx.snapToGrid(y),
+              canvas_x: at.x,
+              canvas_y: at.y,
             })
             created.push(title)
             ctx.log(`    + "${title}"`)
@@ -322,6 +325,7 @@ export function registerBatchTools(): void {
       const batches = Math.ceil(targetCount / batchSize)
 
       const pos = ctx.screenToCanvas(window.innerWidth / 2, window.innerHeight / 2)
+      const place = cardPlacer(ctx.store.filteredNodes.map(cardRect), ctx.snapToGrid)
       const createdTitles = new Set<string>()
       let totalCreated = 0
 
@@ -369,15 +373,14 @@ Example format:
             if (totalCreated >= targetCount) break
             if (createdTitles.has(n.title.toLowerCase())) continue
 
-            const x = pos.x + (totalCreated % cols) * 250
-            const y = pos.y + Math.floor(totalCreated / cols) * 180
+            const at = place({ x: pos.x + (totalCreated % cols) * 250, y: pos.y + Math.floor(totalCreated / cols) * 180 })
 
             await ctx.store.createNode({
               title: n.title,
               node_type: 'note',
               markdown_content: cleanContent(n.content || ''),
-              canvas_x: ctx.snapToGrid(x),
-              canvas_y: ctx.snapToGrid(y),
+              canvas_x: at.x,
+              canvas_y: at.y,
             })
 
             createdTitles.add(n.title.toLowerCase())

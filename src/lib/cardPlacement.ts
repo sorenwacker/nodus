@@ -84,3 +84,19 @@ export function cardRect(node: { canvas_x: number; canvas_y: number; width?: num
     height: node.height || NEW_CARD_SIZE.height,
   }
 }
+
+/**
+ * Places a run of new cards: each at the point it is asked for if that is
+ * free, else at the nearest free spot, clear of the workspace's cards and of
+ * the cards placed before it. The batch tools laid their cards on a fixed
+ * grid from the centre of the view, over whatever was there.
+ */
+export function cardPlacer(others: Rect[], snap: (value: number) => number = v => v) {
+  const taken = [...others]
+  return (wanted: Point): Point => {
+    const free = placeCard({ anchor: wanted, size: NEW_CARD_SIZE, others: taken })
+    const placed = { x: snap(free.x), y: snap(free.y) }
+    taken.push({ ...placed, ...NEW_CARD_SIZE })
+    return placed
+  }
+}

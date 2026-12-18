@@ -60,6 +60,7 @@ All notable changes to Nodus are documented in this file.
 - Agent runs on Ollama continue after the first tool call; the tool-call history was sent in a form Ollama refuses
 - An OpenAI-compatible chat reply cut off mid-stream fails and is retried; the agent acted on the partial reply
 - After Stop, a new agent run starts at once; it waited behind the stopped request until that answered or timed out
+- Cards the agent creates in batches go to free spots; create_nodes_batch, generate_sequence and research_topic laid them over existing cards
 
 ## [1.8.0] - 2026-12-11
 

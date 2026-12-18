@@ -2611,6 +2611,7 @@ The web view of the packaged application connects only to the hosts its content 
 - Coordinates given with the call are used as given; `near` is ignored then.
 - Otherwise the new card, 200 × 120 px unless sized, takes the first free position among candidates around its anchor: to the right of it, below, to the left, above, each 96 px from the anchor's edge (the gap the grid layouts leave), then the same four directions one card and one gap further out at a time. A position is free when the card, with a 24 px margin on every side, overlaps no card of the workspace.
 - Without `near`, the anchor is the point the caller placed cards at before: (100, 100) for MCP and the centre of the view for the agent. The first candidate is that point itself, then positions around it as above, so cards created one after another lie side by side.
+- The agent's batch tools - `create_nodes_batch`, `generate_sequence` and `research_topic` - keep their grid from the centre of the view, but each card takes its grid point only if that is free, else the nearest free spot by the same search, clear of the workspace's cards and of the cards placed before it in the same call. Only `create_node` searched; the batch tools laid their grid over whatever was there.
 - Placing a card never moves another card.
 
 ### Hierarchical layout spacing
