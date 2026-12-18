@@ -53,8 +53,12 @@ interface Store {
     tags?: string[]
   }) => Promise<{ id: string }>
   updateNodeContent: (id: string, content: string) => Promise<void>
-  /** Node an AI task is writing into; drives the canvas working pulse. */
-  aiWorkingNodeId?: { value: string | null }
+  /**
+   * The store's node an AI task is writing into, which drives the canvas
+   * working pulse. Required: optional, the canvas never passed it and the
+   * pulse never showed (features.md > Watching a PDF import work).
+   */
+  aiWorkingNodeId: { value: string | null }
   updateNodeTitle: (id: string, title: string) => Promise<void>
   deleteNode: (id: string) => Promise<void>
   createEdge: (data: {
@@ -224,7 +228,7 @@ ${preprocessed}`
       lastImportNodeIds.push(loadingNode.id)
 
       processingStatus.value = 'Cleaning up text...'
-      if (store.aiWorkingNodeId) store.aiWorkingNodeId.value = loadingNode.id
+      store.aiWorkingNodeId.value = loadingNode.id
 
       // Split into chunks at natural boundaries
       const textChunks = splitIntoChunks(rawText, MAX_CLEANUP_SIZE)
@@ -294,7 +298,7 @@ ${preprocessed}`
       })
       lastImportNodeIds.push(errorNode.id)
     } finally {
-      if (store.aiWorkingNodeId) store.aiWorkingNodeId.value = null
+      store.aiWorkingNodeId.value = null
       isProcessing.value = false
       processingStatus.value = ''
       if (lastImportNodeIds.length > 0 && pushCreationUndo) {

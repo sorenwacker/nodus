@@ -1015,11 +1015,11 @@ async function handleGraphImport(choices: {
   }
 }
 
-// PDF drop composable
 const pdfDrop = usePdfDrop({
   store: {
     createNode: store.createNode,
     updateNodeContent: store.updateNodeContent,
+    aiWorkingNodeId: storeToRefs(store).aiWorkingNodeId,
     updateNodeTitle: store.updateNodeTitle,
     deleteNode: store.deleteNode,
     createEdge: store.createEdge,
@@ -1046,9 +1046,7 @@ const pdfDrop = usePdfDrop({
       }
     },
   },
-  llm: {
-    simpleGenerate: callOllama,
-  },
+  llm: { simpleGenerate: callOllama },
   pushCreationUndo,
 })
 
