@@ -80,6 +80,7 @@ All notable changes to Nodus are documented in this file.
 - A `#` inside a word, a wikilink heading such as `[[Page#Section]]`, a URL fragment or an ontology IRI is no longer read as a tag; tags recorded that way are withdrawn when their workspace loads
 - An empty `tags:` property in a synced file's frontmatter no longer turns the next line into a tag
 - A PDF imported as a section graph keeps the text before its first heading and the sections of a document whose headings start below the second level; both were dropped
+- A long PDF highlight is no longer imported again when its PDF is dropped a second time, and its frontmatter key is quoted so YAML readers parse it
 
 ## [1.8.0] - 2026-12-11
 

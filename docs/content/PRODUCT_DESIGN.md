@@ -513,6 +513,7 @@ Every provider answers the question the same way, through one shared probe:
 - Each imported highlight becomes a node holding the highlighted passage and the reader's own comment if there is one, linked to the node created for the source document. The link is what makes the passage traceable back to what it came from.
 - Highlight colour is carried onto the node, because readers who colour-code assign meaning to the colours.
 - Import is additive: a highlight that has already been imported is not imported twice.
+- A highlight is recognised by a key of file name, page and the first 120 characters of its passage, trimmed after the cut, stored in the node's frontmatter as `source_highlight`, a double-quoted YAML string. Trimmed before the cut, a passage cut at a space gave a key the stored, trimmed one never matched, and the highlight was imported again on every drop. Unquoted, a passage holding `: ` or ` #` gave frontmatter YAML readers such as Obsidian read wrongly. Keys stored unquoted by earlier versions are still recognised.
 
 **Known limitation:** a highlight can only be imported when the PDF stores the highlighted text with the annotation, which annotators such as Zotero and Acrobat do and some, notably macOS Preview, do not. Recovering the text for the rest means locating it geometrically in the page content stream, which is not implemented. Highlights whose text cannot be recovered are reported as such rather than imported as empty nodes.
 

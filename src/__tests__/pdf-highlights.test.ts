@@ -16,6 +16,8 @@ import {
   highlightNodeContent,
   importedHighlightKeys,
 } from '../lib/pdfHighlights'
+import { parse as parseYaml } from 'yaml'
+import { splitFrontmatter } from '../lib/contentParser'
 import type { PdfAnnotation } from '../lib/tauri'
 import type { Node } from '../types'
 
@@ -97,6 +99,33 @@ describe('highlight node content', () => {
     const node = { markdown_content: highlightNodeContent('paper.pdf', annot) } as Node
 
     expect(importedHighlightKeys([node]).has(highlightKey('paper.pdf', annot))).toBe(true)
+  })
+
+  // The key was cut at 120 characters after trimming, so a cut at a space left
+  // a trailing space the stored, trimmed key lacked: the highlight was offered
+  // and imported again on every drop of the same PDF
+  it('round-trips a passage cut at a space', () => {
+    const annot = annotation({ content: `${'x'.repeat(119)} and the passage goes on` })
+    const node = { markdown_content: highlightNodeContent('paper.pdf', annot) } as Node
+
+    expect(importedHighlightKeys([node]).has(highlightKey('paper.pdf', annot))).toBe(true)
+  })
+
+  // Written unquoted, a passage with ": " or " #" gave frontmatter that YAML
+  // readers such as Obsidian read wrongly or not at all
+  it('writes frontmatter a YAML reader reads back to the key', () => {
+    const annot = annotation({ content: 'Result: the yield rose #notably, "as expected" \\ again' })
+    const content = highlightNodeContent('paper.pdf', annot)
+    const yaml = splitFrontmatter(content).frontmatter!.replace(/^---\n|\n---\s*$/g, '')
+
+    expect(parseYaml(yaml)).toEqual({ source_highlight: highlightKey('paper.pdf', annot) })
+    expect(importedHighlightKeys([{ markdown_content: content }]).has(highlightKey('paper.pdf', annot))).toBe(true)
+  })
+
+  it('still recognises a key stored unquoted by an earlier version', () => {
+    const annot = annotation()
+    const stored = `---\nsource_highlight: ${highlightKey('paper.pdf', annot)}\n---\nbody`
+    expect(importedHighlightKeys([{ markdown_content: stored }]).has(highlightKey('paper.pdf', annot))).toBe(true)
   })
 })
 
