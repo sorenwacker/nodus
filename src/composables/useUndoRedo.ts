@@ -73,7 +73,7 @@ export interface UndoRedoStore {
   updateNodeTitle: (id: string, title: string, options?: { skipUndo?: boolean }) => Promise<void>
   updateNodeColor: (id: string, color: string | null) => Promise<void>
   restoreNode: (node: Node) => Promise<void>
-  restoreEdge: (edge: Edge) => void
+  restoreEdge: (edge: Edge) => Promise<void>
   deleteNode: (id: string) => Promise<void>
   // Storyline operations
   getStorylineNodeIds?: (storylineId: string) => string[]
@@ -261,7 +261,8 @@ export function useUndoRedo(options: UseUndoRedoOptions) {
       }
       // Edges after every node, since an edge may join two of them
       for (const edge of edges) {
-        store.restoreEdge(edge)
+        // A refused edge is reported by the store; the others still return
+        await store.restoreEdge(edge).catch(() => undefined)
       }
       showToast('Undo deletion', 'info')
     } else if (snapshot.type === 'creation') {

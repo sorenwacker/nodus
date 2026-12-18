@@ -116,6 +116,43 @@ describe('in the desktop app', () => {
   })
 })
 
+describe('an edge write the backend refused', () => {
+  const stored = { id: 'e1', source_node_id: 'a', target_node_id: 'b', label: 'before', link_type: 'related', directed: true, weight: 1, color: null, storyline_id: null, created_at: 0 }
+  let notifyError: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    invokeMock.mockReset()
+    invokeMock.mockRejectedValue(refused)
+    notifyError = vi.spyOn(notifications$, 'error')
+  })
+
+  afterEach(() => notifyError.mockRestore())
+
+  it.each([
+    ['deleting it', (edges: ReturnType<typeof useEdgesStore>) => edges.deleteEdge('e1')],
+    ['changing its direction', (edges: ReturnType<typeof useEdgesStore>) => edges.updateEdgeDirected('e1', false)],
+    ['changing its label', (edges: ReturnType<typeof useEdgesStore>) => edges.updateEdgeLabel('e1', 'after')],
+  ])('leaves the edge as stored when %s, and says so', async (_what, write) => {
+    const edges = useEdgesStore()
+    edges.edges = [{ ...stored }]
+
+    await expect(write(edges)).rejects.toThrow(refused.message)
+
+    expect(edges.edges).toEqual([stored])
+    expect(notifyError).toHaveBeenCalled()
+  })
+
+  it('shows no restored edge the backend did not restore, and says so', async () => {
+    const edges = useEdgesStore()
+
+    await expect(edges.restoreEdge({ ...stored })).rejects.toThrow(refused.message)
+
+    expect(edges.edges).toEqual([])
+    expect(notifyError).toHaveBeenCalled()
+  })
+})
+
 describe('in the browser build, which has no backend', () => {
   beforeEach(() => {
     setActivePinia(createPinia())

@@ -43,7 +43,7 @@ describe('redoing a delete', () => {
     store = {
       deleteNode: vi.fn().mockResolvedValue(undefined),
       restoreNode: vi.fn().mockResolvedValue(undefined),
-      restoreEdge: vi.fn(),
+      restoreEdge: vi.fn().mockResolvedValue(undefined),
       createNode: vi.fn().mockResolvedValue(undefined),
       getNode: vi.fn(),
       updateNodePosition: vi.fn(),
@@ -79,7 +79,7 @@ describe('redoing a delete', () => {
     const undoRedo = useUndoRedo({ store: store as never, showToast: vi.fn() } as never)
     const order: string[] = []
     store.restoreNode.mockImplementation(async (n: { id: string }) => { order.push(n.id) })
-    store.restoreEdge.mockImplementation((e: { id: string }) => { order.push(e.id) })
+    store.restoreEdge.mockImplementation(async (e: { id: string }) => { order.push(e.id) })
     const between = { id: 'e12', source_node_id: 'n1', target_node_id: 'n2' }
 
     undoRedo.pushDeletionUndo([{ id: 'n1' }, { id: 'n2' }] as never, [between] as never)

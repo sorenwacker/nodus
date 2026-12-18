@@ -72,8 +72,8 @@ function escapeRegex(str: string): string {
 export function restoreEdge(
   edgesStore: NodeStoreDependencies['edgesStore'],
   edge: Edge
-): void {
-  edgesStore.restoreEdge(edge)
+): Promise<void> {
+  return edgesStore.restoreEdge(edge)
 }
 
 /**

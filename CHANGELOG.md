@@ -37,6 +37,7 @@ All notable changes to Nodus are documented in this file.
 - MCP: adding, removing and reordering storyline nodes is refused on a connection scoped to a workspace that is not open; the chain edges were worked out from the open workspace's edges
 - Deleting several nodes at once (agent tools, marker actions) is one undo step, recorded after the delete for the nodes the backend deleted; it was one step per node, recorded before the delete, so a refused batch left steps that restored nodes still on the canvas
 - Deleting selected nodes is one undo step, and undo restores their edges in hidden layers too; it was one step per node, and an edge in a hidden layer did not come back
+- Deleting or restoring a link, and changing its direction or label, change the canvas only once stored, and a refusal is reported; they changed the canvas whatever the backend answered
 
 ## [1.8.0] - 2026-12-11
 

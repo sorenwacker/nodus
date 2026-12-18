@@ -391,9 +391,9 @@ export const useNodesStore = defineStore('nodes', () => {
    * went with its last note is not brought back by undoing the note's deletion
    * (docs/content/features.md > Tags).
    */
-  const restoreEdge = (edge: Edge) => {
+  const restoreEdge = async (edge: Edge): Promise<void> => {
     const present = (id: string) => nodes.value.some(n => n.id === id)
-    if (present(edge.source_node_id) && present(edge.target_node_id)) restoreEdgeFn(edgesStore, edge)
+    if (present(edge.source_node_id) && present(edge.target_node_id)) await restoreEdgeFn(edgesStore, edge)
   }
   const updateEdgeLinkType = (id: string, linkType: string) => updateEdgeLinkTypeFn(edgesStore, id, linkType)
   const updateEdgeColor = (id: string, color: string | null) => updateEdgeColorFn(edgesStore, id, color)
