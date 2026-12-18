@@ -176,7 +176,7 @@ onMounted(() => {
   setupContentWatchers()
 
   // Initialize font scale CSS variable
-  document.documentElement.style.setProperty('--font-scale', String(fontScale.value))
+  displayStore.setFontScale(displayStore.fontScale)
 
   // Track viewport size for node culling
   const updateViewportSize = () => {
@@ -644,13 +644,7 @@ const canvasDisplay = useCanvasDisplay({
   filteredNodes: computed(() => drawnStore.filteredNodes),
   isLargeGraph,
 })
-const {
-  nodeFirstImage,
-  showImageThumbnail,
-  fontScale,
-  increaseFontScale,
-  decreaseFontScale,
-} = canvasDisplay
+const { nodeFirstImage, showImageThumbnail } = canvasDisplay
 
 // Node border width - scale inversely to maintain constant visual width (2px on screen)
 const { styleScale, nodeBorderWidth } = useStyleScale({ scale, gestureActive }) // held during a gesture, stepped: a zoom frame restyles no card and no edge
@@ -1632,9 +1626,10 @@ useCanvasKeyboardShortcuts({
   fitToContent,
   toggleNeighborhoodMode: neighborhood.toggle,
   togglePhysics: () => void physics.toggle(),
-  fontScale,
-  increaseFontScale,
-  decreaseFontScale,
+  // The display store owns the font scale (PRODUCT_DESIGN.md > Font scale)
+  increaseFontScale: displayStore.increaseFontScale,
+  decreaseFontScale: displayStore.decreaseFontScale,
+  resetFontScale: displayStore.resetFontScale,
   refreshFromFiles,
   exportGraphAsYaml,
   showHelp: () => {

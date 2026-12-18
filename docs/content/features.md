@@ -621,8 +621,9 @@ When the same thing was changed on both computers since the last sync, the later
 | Select all | `Cmd+A` | `Ctrl+A` |
 | Undo | `Cmd+Z` | `Ctrl+Z` |
 | Redo | `Cmd+Shift+Z` | `Ctrl+Shift+Z` |
-| Zoom in | `Cmd+=` | `Ctrl+=` |
-| Zoom out | `Cmd+-` | `Ctrl+-` |
+| Larger text | `Cmd+=` | `Ctrl+=` |
+| Smaller text | `Cmd+-` | `Ctrl+-` |
+| Reset text size | `Cmd+0` | `Ctrl+0` |
 | Fit view | `F` | `F` |
 | Layout | `L` | `L` |
 | Neighborhood view | `N` | `N` |

@@ -6,6 +6,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useThemesStore } from '../../stores/themes'
+import { useDisplayStore, FONT_SCALE_MIN, FONT_SCALE_MAX } from '../../stores/display'
 import {
   uiStorage,
   displayStorage,
@@ -15,6 +16,7 @@ import {
 
 const { t } = useI18n()
 const themesStore = useThemesStore()
+const displayStore = useDisplayStore()
 
 // Theme selection
 const selectedTheme = computed({
@@ -22,8 +24,11 @@ const selectedTheme = computed({
   set: (name: string) => themesStore.setTheme(name),
 })
 
-// Font scale
-const fontScale = ref(uiStorage.getFontScale())
+// Font scale: the display store's, so the slider and Cmd+/Cmd- move one value
+const fontScale = computed({
+  get: () => displayStore.fontScale,
+  set: (value: number) => displayStore.setFontScale(value),
+})
 
 // Spellcheck
 const spellcheckEnabled = ref(uiStorage.getSpellcheckEnabled())
@@ -48,12 +53,6 @@ function asCount(value: unknown, min: number, fallback: number): number {
 }
 
 // Save functions
-function saveFontScale() {
-  uiStorage.setFontScale(fontScale.value)
-  document.documentElement.style.setProperty('--font-scale', String(fontScale.value))
-  window.dispatchEvent(new CustomEvent('nodus-display-settings-change'))
-}
-
 function saveDisplaySettings() {
   displayStorage.setSemanticZoomThreshold(semanticZoomThreshold.value)
   displayStorage.setEdgeLabelZoomThreshold(edgeLabelZoomThreshold.value)
@@ -80,7 +79,6 @@ function saveHoverTooltipSetting() {
 }
 
 // Auto-save on changes
-watch(fontScale, saveFontScale)
 watch(semanticZoomThreshold, saveDisplaySettings)
 watch(edgeLabelZoomThreshold, saveDisplaySettings)
 watch(lodThreshold, saveDisplaySettings)
@@ -97,7 +95,7 @@ async function deleteCustomTheme(id: string) {
 }
 
 function resetDisplayDefaults() {
-  fontScale.value = 1.0
+  displayStore.resetFontScale()
   spellcheckEnabled.value = false
   livePreviewEnabled.value = true
   hoverTooltipEnabled.value = true
@@ -105,7 +103,6 @@ function resetDisplayDefaults() {
   edgeLabelZoomThreshold.value = 0.5
   lodThreshold.value = LOD_THRESHOLD_DEFAULT
   lodEdgeThreshold.value = LOD_EDGE_THRESHOLD_DEFAULT
-  saveFontScale()
   saveSpellcheckSetting()
   saveLivePreviewSetting()
   saveHoverTooltipSetting()
@@ -155,8 +152,8 @@ function resetDisplayDefaults() {
       <input
         v-model.number="fontScale"
         type="range"
-        min="0.5"
-        max="2"
+        :min="FONT_SCALE_MIN"
+        :max="FONT_SCALE_MAX"
         step="0.1"
       />
       <span class="hint">{{ t('settings.display.fontScaleHint') }}</span>

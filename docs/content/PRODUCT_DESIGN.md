@@ -1572,6 +1572,13 @@ The reset deletes the default workspace's notes as any delete does: a note leave
 - **The preview is sized to the card, not to a constant.** A 200x120 card shows about 162 characters, 27 across and 6 down, while a flat 4000-character cap rendered an average of 896. Measured over 400 nodes of a real vault that is 38 DOM elements per card against 7, and the difference is built, styled and painted for text that cannot be seen. The cap is derived from the card's width, height and the user's font scale, with headroom because markdown syntax does not render and lines break early, a floor so a small card still says something, and the flat cap as its ceiling. The card's size is part of the render cache key, so a card that is resized fills the space it gained.
 - **A card renders again whenever what it shows would change:** its text, its size or the font scale. The only trigger was the number of cards plus the total length of their text, so an edit that kept the length - "cat" to "bat", or an agent rewrite of equal length - left the old text on the card, and a resize or a font-scale change did not re-render it.
 
+### Font scale
+
+The font scale multiplies the size of all text on the canvas. It is changed with `Cmd+=` and `Cmd+-` (`Ctrl` on Windows and Linux) in steps of 0.1, reset to 1 with `Cmd+0`, or set with the slider in Settings > Appearance. The range is 0.5 to 2 for every control.
+
+- The display store holds the only copy. The keys, the slider and the reset call its actions, which store the value and set the `--font-scale` CSS variable; the card previews, which fit less of a note at a larger scale, and the printed page read it there. The canvas kept a second copy for the keys, and the reset and the slider wrote storage themselves, so after `Cmd+=` the previews and the printed page used the old scale. The keys also clamped to 0.7-1.5, so `Cmd+=` at a slider value of 2 made the text smaller.
+- The value is rounded to a tenth, so repeated steps do not drift.
+
 ### Staging what the viewport mounts
 
 **Required behavior:** While a viewport gesture is live, newly visible cards mount a few per frame rather than all at once.

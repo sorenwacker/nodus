@@ -5,7 +5,6 @@
  */
 
 import { onMounted, onUnmounted, type Ref } from 'vue'
-import { uiStorage } from '../../../lib/storage'
 
 export interface UseCanvasKeyboardShortcutsContext {
   // Node operations
@@ -31,9 +30,9 @@ export interface UseCanvasKeyboardShortcutsContext {
   togglePhysics: () => void
 
   // Font scale
-  fontScale: Ref<number>
   increaseFontScale: () => void
   decreaseFontScale: () => void
+  resetFontScale: () => void
 
   // Workspace
   refreshFromFiles: () => void
@@ -59,9 +58,9 @@ export function useCanvasKeyboardShortcuts(ctx: UseCanvasKeyboardShortcutsContex
     fitToContent,
     toggleNeighborhoodMode,
     togglePhysics,
-    fontScale,
     increaseFontScale,
     decreaseFontScale,
+    resetFontScale,
     refreshFromFiles,
     exportGraphAsYaml,
     showHelp,
@@ -205,9 +204,7 @@ export function useCanvasKeyboardShortcuts(ctx: UseCanvasKeyboardShortcutsContex
     // Cmd+0 resets font scale
     if (e.key === '0' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      fontScale.value = 1.0
-      uiStorage.setFontScale(1.0)
-      document.documentElement.style.setProperty('--font-scale', '1')
+      resetFontScale()
     }
   }
 
