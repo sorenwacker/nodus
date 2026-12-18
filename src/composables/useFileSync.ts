@@ -286,6 +286,15 @@ export function useFileSync(deps: FileSyncDeps) {
             if (syncEnabled) {
               deps.removeNode(node.id)
             } else {
+              // The note stays and loses its file. Stored first: cleared in
+              // memory only, the path came back with the next start
+              try {
+                await invoke('update_node_file_path', { id: node.id, filePath: null })
+              } catch (e) {
+                storeLogger.error('[FileSync] Failed to unlink a deleted file:', e)
+                notifications$.error('Could not unlink a deleted file', `${filename}: ${String(e)}`)
+                return
+              }
               deps.updateNodeInPlace(node.id, {
                 file_path: null,
                 updated_at: Date.now(),

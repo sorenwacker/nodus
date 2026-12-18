@@ -1116,6 +1116,8 @@ The Rust backend uses the `notify` crate to watch the Obsidian vault:
 | File deleted | `file_path` exists, file gone | Soft delete node |
 | Node renamed in Nodus | After the title save | Rename the file to the new title's file name; the watcher's checksum entry is moved to the new path first, so the removal and creation it then sees are not events |
 
+A deleted file soft-deletes its node when the workspace syncs its vault. With sync off the node stays and loses its file: the cleared path is stored before the canvas shows it, and a refusal is reported with the path kept. It was cleared in memory only, so after a restart the node pointed at the deleted file again.
+
 Only events that change a file are acted on: its creation, a change to it, its removal. Opening, reading and closing a file are events too: on Linux, notify reports them from version 7 on. The watcher reads every changed file to take its checksum, so treating a read as a change made each read raise the next, and the watcher read the same files forever and never got round to stopping. macOS reports no reads, so it showed only on Linux, where two watcher tests hung until the job was cancelled.
 
 A file moved outside Nodus keeps its node: the watcher records the new path. If recording it fails, the user is told, rather than the node pointing at a path that no longer exists.
