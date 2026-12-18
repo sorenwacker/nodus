@@ -8,7 +8,7 @@
  * card mode. The page goes to the system print dialog, or the web view
  * captures it and the backend saves it.
  */
-import { computed, nextTick, reactive, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, nextTick, reactive, ref, type ComputedRef, type Ref, shallowRef } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { nodesToPrint, edgesToPrint, printPage } from '../../../lib/printPage'
 import { fittedRect, exportPixelWidth, type CaptureFrame, type DrawingFormat } from '../../../lib/drawingExport'
@@ -64,12 +64,14 @@ export interface UseCanvasPrintContext {
 const PAGE_STYLE_ID = 'nodus-print-page'
 
 export function useCanvasPrint(ctx: UseCanvasPrintContext) {
-  // Null until something is printed: nothing below is computed before then
-  const printedIds = ref<string[] | null>(null)
-  const printedNodes = computed(() =>
-    printedIds.value ? nodesToPrint(ctx.drawnStore.filteredNodes, printedIds.value) : []
-  )
-  const printedEdges = computed(() => edgesToPrint(printedNodes.value, ctx.drawnStore.filteredEdges))
+  // A copy of the cards and edges taken when Print or Export is chosen, null
+  // otherwise: nothing below is computed without one. The layer read the live
+  // store and was never released, so after the first print it kept every
+  // printed card in the DOM and re-routed their edges on every change to the
+  // canvas for the rest of the session (PRODUCT_DESIGN.md > Printing the canvas)
+  const printed = shallowRef<{ nodes: Node[]; edges: Edge[]; version: number } | null>(null)
+  const printedNodes = computed(() => printed.value?.nodes ?? [])
+  const printedEdges = computed(() => printed.value?.edges ?? [])
 
   // Lines at their 100 % zoom widths: the canvas widens them as it zooms out
   // to keep them thin on screen, which on a full-size page made them several
@@ -104,7 +106,7 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   // The canvas's own routing over the printed cards, so the edges run as they
   // do on the canvas: between cards, or straight between bubbles
   const printStore = {
-    get nodeLayoutVersion() { return ctx.drawnStore.nodeLayoutVersion },
+    get nodeLayoutVersion() { return printed.value?.version ?? 0 },
     get nodes() { return printedNodes.value },
     get edges() { return printedEdges.value },
     get filteredEdges() { return printedEdges.value },
@@ -183,7 +185,8 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
   /** Lay out the given cards, or every drawn card when none is given, with their content */
   async function layOut(nodeIds: string[]): Promise<void> {
     takeDetailFromCanvas()
-    printedIds.value = [...nodeIds]
+    const nodes = nodesToPrint(ctx.drawnStore.filteredNodes, nodeIds).map(n => ({ ...n }))
+    printed.value = { nodes, edges: edgesToPrint(nodes, ctx.drawnStore.filteredEdges), version: ctx.drawnStore.nodeLayoutVersion }
     content.value = Object.fromEntries(printedNodes.value.map(n => [n.id, ctx.renderCard(n.markdown_content, n)]))
     await nextTick()
     await ctx.renderTypstMath()
@@ -216,6 +219,11 @@ export function useCanvasPrint(ctx: UseCanvasPrintContext) {
       ctx.reportExportFailure(e instanceof Error ? e.message : String(e))
     } finally {
       captureFrame.value = null
+      // The capture is done once export_drawing returns. A print is not
+      // released: the macOS print sheet returns at once and lays the page out
+      // afterwards, so its copy stays until the next Print or Export
+      printed.value = null
+      content.value = {}
     }
   }
 

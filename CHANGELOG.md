@@ -66,6 +66,7 @@ All notable changes to Nodus are documented in this file.
 - Edges drawn in a card's colour are visible in every theme; they took the card's faint background tint, and in the cyber theme its dark background colour
 - A card shows an edit that keeps the text's length, and re-renders when resized or when the font scale changes; it kept showing the old rendering
 - Cards coming into view during a pan or zoom mount a few per frame again; several staging chains ran at once and mounted them in bursts
+- After printing or exporting, the canvas no longer keeps re-routing a hidden copy of the printed cards on every change
 
 ## [1.8.0] - 2026-12-11
 
