@@ -90,6 +90,7 @@ All notable changes to Nodus are documented in this file.
 - In a storyline with comments, the reader's contents highlight, page number and progress bar pointed at the section before the one being read
 - The plan approval dialog's summary, step labels and headings appear in German, French, Spanish and Italian; they were English in every locale
 - Settings > Zotero shows the Collections and Library sections as soon as a user id and key are entered, and hides them when either is cleared; they changed only after Settings was opened again
+- Diagonal edges between close cards leave and enter top and bottom ports straight; where the standoffs crossed, they ran out of the port sideways and their last run tilted (#306)
 
 ## [1.8.0] - 2026-12-11
 

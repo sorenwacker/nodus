@@ -6,8 +6,10 @@
  * orthogonal and diagonal styles (PRODUCT_DESIGN.md > Edge Routing
  * (PCB-Style)); since then it guards every style's routes again. Re-recorded
  * when edges whose ends face the same way first try a route out, across and
- * in again, when crossing another trace became dearer than two bends, and
- * when ports on a wide canvas moved onto its coarser lanes
+ * in again, when crossing another trace became dearer than two bends, when
+ * ports on a wide canvas moved onto its coarser lanes, and when diagonal
+ * routes whose standoffs cross began leaving and entering their ports
+ * straight (4 of the 4842 routes; #306)
  * (PRODUCT_DESIGN.md > Edge Routing (PCB-Style)).
  */
 import { describe, it, expect } from 'vitest'
@@ -79,11 +81,9 @@ describe('edge routing', () => {
     expect(invalidRoutes('orthogonal', validateOrthogonalPath)).toEqual([])
   })
 
-  // Expected to fail until issue #306 is fixed: the per-edge diagonal router
-  // joins top and bottom ports sideways when their standoffs cross (3 of the
-  // 300-card graph's 500 routes). Once fixed this marker fails; make it a
-  // plain test then
-  it.fails('draws every diagonal route with 45 and 90 degree segments only (#306)', () => {
+  // The per-edge diagonal router joined top and bottom ports sideways when
+  // their standoffs crossed: 3 of the 300-card graph's 500 routes (#306)
+  it('draws every diagonal route with 45 and 90 degree segments only', () => {
     expect(invalidRoutes('diagonal', validateDiagonalPath)).toEqual([])
   })
 
@@ -92,4 +92,4 @@ describe('edge routing', () => {
   })
 })
 
-const BASELINE = 'b08b14f53fc2a88244a24281cae2f7468e33816956ccac9dc8449fca9b9eb38d'
+const BASELINE = '7f95ae6eba72dc9bb47185fd3cccd1c84a09cdad991f03d6b5216181514d48c6'
