@@ -67,9 +67,12 @@ fn parse_tags(tags: &Option<String>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// First non-empty, non-heading content line, truncated for use as description
+/// First non-empty, non-heading line of the body, truncated for use as
+/// description. A file-backed node's content opens with the frontmatter block
+/// Nodus wrote, and its first line, `type: Note`, became every such concept's
+/// description (PRODUCT_DESIGN.md > Exporting an OKF bundle).
 pub(crate) fn derive_description(content: &str) -> Option<String> {
-    let line = content
+    let line = body_without_frontmatter(content)
         .lines()
         .map(str::trim)
         .find(|l| !l.is_empty() && !l.starts_with('#') && *l != "---")?;
@@ -718,6 +721,10 @@ mod tests {
             Some("First real line".to_string())
         );
         assert_eq!(derive_description("# Only heading"), None);
+        assert_eq!(
+            derive_description("---\ntype: Note\ntitle: A\n---\n\nThe body"),
+            Some("The body".to_string())
+        );
         let long = "x".repeat(300);
         assert_eq!(derive_description(&long).unwrap().len(), 150);
     }
@@ -841,6 +848,21 @@ mod tests {
             doc
         );
         assert!(doc.contains("body text"));
+
+        // The description comes from the body, not from the stale block's
+        // first line, in the document and in the index
+        // (PRODUCT_DESIGN.md > Exporting an OKF bundle)
+        assert!(
+            doc.contains("description: body text"),
+            "expected the body as description, got:\n{}",
+            doc
+        );
+        let index = std::fs::read_to_string(dir.path().join("index.md")).unwrap();
+        assert!(
+            index.contains("(/notes/Alpha.md) - body text"),
+            "expected the body as the index description, got:\n{}",
+            index
+        );
     }
 
     #[test]
