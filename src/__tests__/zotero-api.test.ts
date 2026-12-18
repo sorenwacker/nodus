@@ -57,6 +57,17 @@ describe('ZoteroWebApi pagination', () => {
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2)
   })
 
+  // getCollections sent one request with no limit, so a library with more
+  // than 25 collections listed only the first 25 everywhere collections are
+  // shown (PRODUCT_DESIGN.md > Zotero Integration)
+  it('getCollections fetches every page, not just the first 25', async () => {
+    mockPages(130)
+    const api = new ZoteroWebApi()
+    const collections = await api.getCollections()
+    expect(collections).toHaveLength(130)
+    expect(new Set(collections.map(c => c.key)).size).toBe(130)
+  })
+
   it('single short page needs one request only', async () => {
     mockPages(10)
     const api = new ZoteroWebApi()

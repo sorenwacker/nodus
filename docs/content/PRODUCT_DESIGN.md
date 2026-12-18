@@ -750,6 +750,8 @@ The dialog also offered "Import attached PDFs" and a grid or force-directed layo
 3. Selected citation nodes can be added to the library as new items ("Add to Zotero"); an item whose DOI is already there is skipped
 4. The library browser (Settings > Zotero > Library) searches the library, imports chosen items, and manages collections, tags, item fields and the trash
 
+Lists from the Web API are read page by page, 100 entries a request: the API returns 25 when no limit is given. Collections were read in one request, so a library with more than 25 collections showed only the first 25 in the settings, the library browser and the `zotero_list_collections` tool.
+
 Every exchange is a single action: nothing is synchronised, so a change on one side does not reach the other. An existing Zotero item is changed only by an explicit edit, tag, collection or trash action, never as a side effect of importing or adding. Only the personal library is reached. The steps are in `features.md` > Zotero Integration.
 
 **Zotero takes citation nodes (required behavior):** "Add to Zotero" accepts citation nodes and citation stubs, and nothing else: a note that mentions a DOI is a note, not a reference. The menu offers the action when the selection holds at least one such node and adds those; the tool names every other node it was given as not a citation node and adds the rest. The rule sits in the one function behind the menu action and both tools.
