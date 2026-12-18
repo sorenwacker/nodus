@@ -10,9 +10,9 @@
 import { ref } from 'vue'
 
 export interface PointerReorderOptions {
-  /** CSS selector matching one reorderable item (scoped by containerSelector) */
+  /** CSS selector matching one reorderable item */
   itemSelector: string
-  /** CSS selector of the list container */
+  /** CSS selector of the list container; a drag stays within the list it started in */
   containerSelector: string
   /** Called after a completed drag with the source and target item indices */
   onReorder: (fromIndex: number, toIndex: number) => void
@@ -39,9 +39,13 @@ export function usePointerReorder(options: PointerReorderOptions) {
 
   let pointerStartY = 0
   let isDragging = false
+  let container: Element | null = null
 
+  /** The items of the list the drag started in: other lists on screen number their items from 0 too */
   function items(): Element[] {
-    return Array.from(document.querySelectorAll(`${containerSelector} ${itemSelector}`))
+    if (!container) return []
+    return Array.from(container.querySelectorAll(itemSelector))
+      .filter(item => item.closest(containerSelector) === container)
   }
 
   function onPointerDown(e: PointerEvent, index: number) {
@@ -54,6 +58,7 @@ export function usePointerReorder(options: PointerReorderOptions) {
     // opening the reader). The document listeners track the drag instead.
     e.preventDefault()
 
+    container = (e.target as HTMLElement).closest(containerSelector)
     draggingIndex.value = index
     pointerStartY = e.clientY
     isDragging = false
@@ -83,6 +88,7 @@ export function usePointerReorder(options: PointerReorderOptions) {
     draggingIndex.value = null
     dragOverIndex.value = null
     isDragging = false
+    container = null
   }
 
   function onPointerMove(e: PointerEvent) {

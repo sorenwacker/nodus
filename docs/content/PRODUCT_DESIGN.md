@@ -1735,6 +1735,10 @@ The sequence stays numbered from zero without gaps, whatever reorders came befor
 
 A reorder names the nodes the user sees, which leaves out a member in the trash: its storyline entry stays so that restoring the node puts it back. The named nodes take the first places, in the order given, and every member not named follows in its current order, so the whole sequence is renumbered in one transaction. Renumbering only the named nodes collided with a trashed member's place, the reorder was rolled back, and the interface, which keeps the order it showed, lost it on the next load.
 
+### Reordering a storyline's items
+
+A drag stays within the list it started in. Several storyline lists can be on screen at once: expanded sections of the overview, and the reader's table of contents. Each numbers its items from zero, so the drop position is counted among the items of the list being dragged in, and a row of another list is not a drop target. Counting the items of every list on screen moved the item by the length of the lists above it and saved that order.
+
 ### Recording an undo step
 
 An undo step is recorded when something changes, not when a gesture might begin. A press on a node or a resize handle that never moves has changed nothing, and an entry for it means the next undo does nothing visible while the step the user wanted stays buried.

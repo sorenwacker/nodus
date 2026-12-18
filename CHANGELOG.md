@@ -85,6 +85,7 @@ All notable changes to Nodus are documented in this file.
 - Dollar signs and `[[...]]` inside code render as written; they were rendered as math and wikilinks
 - Diagrams in a reader opened while the canvas renders a card without diagrams are rendered; they stayed as source text
 - Snap to grid and Grid size in Settings > Canvas take effect: dragging, resizing and placing cards snap to the chosen size, and the grid button in the canvas controls is the same setting, kept per workspace. Snapping starts off for every workspace
+- Dragging a storyline item while another storyline list was open placed it by the other list's rows, and saved that order
 
 ## [1.8.0] - 2026-12-11
 
