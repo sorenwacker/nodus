@@ -65,7 +65,7 @@ describe('splitting a paper into sections', () => {
     expect(scase.content).not.toContain('compute-intensive')
   })
 
-  it('keeps preamble text before the first heading with the title section', () => {
+  it('keeps the text under the title heading with the title section', () => {
     const root = sections[0]
     expect(root.content).toContain('Intro paragraph')
   })
@@ -240,6 +240,48 @@ describe('section depth', () => {
     expect(methods.content).toContain('A.1 Details')
     expect(methods.content).toContain('Fine print.')
     expect(methods.content).toContain('Finest.')
+  })
+})
+
+/**
+ * No text of a document is lost on the way to the graph. Text before the first
+ * heading was dropped, and so was every section deeper than the node depth
+ * with no section above it: a document whose headings all start at `###`
+ * planned no node at all (PRODUCT_DESIGN.md > PDF as a graph).
+ */
+describe('what reaches the graph', () => {
+  const plan = (markdown: string) => planGraphImport(splitIntoSections(markdown), [], { x: 0, y: 0 })
+  const bodyLines = (markdown: string) =>
+    markdown.split('\n').filter(line => line.trim() !== '' && !/^#{1,6}\s/.test(line))
+
+  it('keeps text before the first heading', () => {
+    const nodes = plan('Abstract text.\n\n## Introduction\n\nBody.').nodes
+    expect(nodes.some(n => n.content.includes('Abstract text.'))).toBe(true)
+  })
+
+  it('keeps text before the title heading with the title', () => {
+    const nodes = plan('Lead line.\n\n# Paper\n\nBody.\n\n## A\n\nMore.').nodes
+    expect(nodes[0].title).toBe('Paper')
+    expect(nodes[0].content).toContain('Lead line.')
+    expect(nodes[0].content).toContain('Body.')
+  })
+
+  it('makes nodes of a document whose headings start below the top levels', () => {
+    const nodes = plan('### A\n\nOne.\n\n### B\n\nTwo.\n\n#### B.1\n\nThree.').nodes
+    expect(nodes.map(n => n.title)).toEqual(['A', 'B'])
+    expect(nodes[1].content).toContain('Three.')
+  })
+
+  it('loses no body line of any document', () => {
+    const documents = [
+      PAPER.replace(/## References[\s\S]*/, ''),
+      'Preamble.\n\n### Deep first\n\nDeep text.\n\n# Title\n\nTitle text.\n\n#### Deeper\n\nDeeper text.',
+      '#### Only deep\n\nAlone.\n\n###### Deepest\n\nBottom.',
+    ]
+    for (const markdown of documents) {
+      const text = plan(markdown).nodes.map(n => n.content).join('\n')
+      for (const line of bodyLines(markdown)) expect(text, markdown).toContain(line.trim())
+    }
   })
 })
 

@@ -499,6 +499,7 @@ Every provider answers the question the same way, through one shared probe:
 | + Semantic graph | An LLM pass per section extracts claims and findings as nodes with typed edges (`supports`, `contradicts`, `related`) | The configured language model |
 
 - The section graph and references never depend on the LLM: they must work offline and when the model is down.
+- No text of the document is lost on the way to the section graph. Text before the first heading, such as an abstract under an unmarked title, opens the first section's node. A section deeper than two levels with no section above it to fold into becomes a node itself. Both were dropped: a document whose headings all start at `###` produced no section node.
 - **Verification states are three, not two.** A parsed reference checked against the lookup service is `verified` (found), `not_found` (the service answered and has no match), or `not_checked` (the service could not be reached). An outage must never mark a reference as missing: someone else's downtime must not invalidate the user's bibliography. The state is stored in the citation node's frontmatter and shown on the node.
 - References with a DOI are checked by DOI; those without are matched by title. A title match below the service's own confidence is `not_found`, not a guess.
 - **Zotero is opt-in per import.** When the Zotero integration is configured, the import dialog offers to add the extracted references to Zotero; nothing is written without that choice. Verified references carry their resolved DOI into Zotero.
