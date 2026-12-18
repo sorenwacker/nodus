@@ -910,6 +910,8 @@ The orthogonal and diagonal styles are routed the way a board autorouter routes 
 - `curved`: Smooth Bezier curve
 - `hyperbolic`: S-curve that exits/enters nodes orthogonally
 
+**Diagonal routes whose standoffs cross (required behavior):** Above the lane grid's edge limit, the diagonal style is routed per edge from 80 px standoffs. Where the target's port lies behind the source's standoff, the standoffs would overshoot each other, and the route is built from the sides of the two ports: it leaves the source and enters the target at right angles to those sides, so moving the end clear of the arrow head keeps the last run straight. Ports on parallel sides that face each other are joined straight - 45 degrees - straight where the gap leaves room for the 45 degree run and at least 10 px straight at each end, and otherwise straight - across - straight. Ports on parallel sides that face away get a 40 px stub each, joined by a run between them, or around them where the stubs are less than 40 px apart across, since a run between them would lie on top of the stubs. A horizontal and a vertical side get a stub each and one corner. The shape was chosen by whether the edge was wider than tall, so a route left a bottom port sideways and entered a top port sideways, and its last run tilted once the end was moved for the arrow: 3 of the 500 diagonal routes on the generated 300-card graph (#306).
+
 **Live routing during drag and zoom (required behavior):**
 
 While a node is being dragged or the canvas is being zoomed, edges must
