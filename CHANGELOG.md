@@ -72,6 +72,7 @@ All notable changes to Nodus are documented in this file.
 - Orthogonal edges on a canvas wider than 4000 px leave and enter cards straight; most started or ended with a short slanted jog
 - An OKF export describes each concept by the first line of its text; notes with a file were all described as "type: Note"
 - Ontology import keeps a class's or property's label and description when the file states them before the type, and reads class descriptions from dc:description and dcterms:description too
+- An imported ontology's tree has its broadest classes at the top; it was upside down
 
 ## [1.8.0] - 2026-12-11
 

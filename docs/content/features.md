@@ -306,6 +306,8 @@ An ontology published as several files (for example OBOE's `oboe-core`, `oboe-ch
 
 A class or property takes its name from `rdfs:label` or `skos:prefLabel` and its description from `rdfs:comment`, `dc:description` or `dcterms:description`, preferring English, wherever in the file those statements stand. A label written before the class's `a owl:Class` statement used to be lost, and the class was named after the end of its IRI.
 
+A dropped ontology is laid out as a tree of its class hierarchy: each superclass above its subclasses and each class above its individuals, a class with several superclasses one row below the deepest of them. Property links do not place a node. An ontology of more than 500 classes and individuals is laid out as a grid instead. The tree used to be upside down, with the broadest class at the bottom.
+
 To add the links missing from an ontology imported before this worked:
 
 1. Open the workspace that holds the ontology.
