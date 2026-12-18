@@ -51,6 +51,7 @@ All notable changes to Nodus are documented in this file.
 - Stop takes effect before the next tool call of a reply; the remaining calls of the reply ran after Stop, deletions included
 - A model that writes its tool calls as text pauses for plan approval when it asks for it; only its done() was recognised
 - A question or answer the agent writes is kept in the conversation, so the user's reply to a question reaches the model with the question
+- After a plan is approved, the agent's prompt names the nodes selected when the run started; it named the nodes selected while the approval dialog was open, which the tools did not act on
 
 ## [1.8.0] - 2026-12-11
 

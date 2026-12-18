@@ -1784,7 +1784,7 @@ Reading the live selection instead meant a click made while the model was still 
 
 The capture reaches every surface a tool reads its targets from. It was handed to one adapter that the selection tools do not read: those tools take their targets from the tool context the canvas builds for each call, and that context read the live selection, so the rule held only for the tools that never needed it.
 
-A run paused for approval keeps its capture, because the resumed execution is the same run and must act on the same nodes.
+A run paused for approval keeps its capture, because the resumed execution is the same run and must act on the same nodes. The prompt names the same nodes as the tools: the selection it lists, and the nodes it describes when there is a selection, come from the capture. The prompt for an approved plan was rebuilt from the live selection, so a node clicked while the approval dialog was open was listed as selected while the selection tools wrote to the captured ones.
 
 ### The prompt field after sending
 
