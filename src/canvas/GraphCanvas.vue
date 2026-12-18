@@ -832,7 +832,7 @@ const togglePin = (ids: string[]) => { const pin = !ids.every(id => store.getNod
 // Canvas settings composable
 const canvasSettings = useCanvasSettings(() => store.currentWorkspaceId)
 const {
-  gridLockEnabled,
+  gridLockEnabled, toggleGridLock,
   highlightAllEdges, colorEdgesBySource, toggleColorEdgesBySource,
   edgeHideThreshold,
   edgeLabelSize,
@@ -1911,7 +1911,7 @@ defineExpose({
         @print-to-pdf="printToPdf([])" @export-drawing="exportDrawing([], $event)" @zoom-in="zoomIn"
         @zoom-out="zoomOut"
         @fit-to-content="fitToContent"
-        @toggle-grid-lock="gridLockEnabled = !gridLockEnabled" @layout="autoLayoutNodes" @smart-layout="llmTools.executeLLMTool('smart_layout', {})"
+        @toggle-grid-lock="toggleGridLock" @layout="autoLayoutNodes" @smart-layout="llmTools.executeLLMTool('smart_layout', {})"
         @fit-nodes-to-content="fitAllNodesToContent"
         @cycle-edge-style="cycleEdgeStyle"
         @toggle-neighborhood-mode="neighborhood.toggle()"

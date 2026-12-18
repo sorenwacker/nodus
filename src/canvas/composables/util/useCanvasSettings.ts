@@ -14,9 +14,16 @@ import { canvasStorage } from '../../../lib/storage'
 export function useCanvasSettings(openWorkspaceId: () => string | null) {
   const workspaceId = () => openWorkspaceId() || undefined
 
-  // Grid snap settings
-  const gridLockEnabled = ref(false)
-  const gridSize = 20
+  // Snap to grid: one stored setting per workspace, shared with Settings >
+  // Canvas. It was hard-coded off at 20 px here, and the toolbar's toggle was
+  // never kept (PRODUCT_DESIGN.md > Snapping to the grid)
+  const gridLockEnabled = ref(canvasStorage.getSnapToGrid(workspaceId()))
+  const gridSize = ref(canvasStorage.getGridSize(workspaceId()))
+
+  function readGrid() {
+    gridLockEnabled.value = canvasStorage.getSnapToGrid(workspaceId())
+    gridSize.value = canvasStorage.getGridSize(workspaceId())
+  }
 
   // Edge display settings
   const highlightAllEdges = ref(false)
@@ -27,6 +34,7 @@ export function useCanvasSettings(openWorkspaceId: () => string | null) {
   const hideStorylineEdges = ref(canvasStorage.getHideStorylineEdges(workspaceId()))
 
   watch(workspaceId, id => {
+    readGrid()
     colorEdgesBySource.value = canvasStorage.getColorEdgesBySource(id)
     edgeHideThreshold.value = canvasStorage.getEdgeHideThreshold(id)
     edgeLabelSize.value = canvasStorage.getEdgeLabelSize(id)
@@ -39,6 +47,7 @@ export function useCanvasSettings(openWorkspaceId: () => string | null) {
 
   function toggleGridLock() {
     gridLockEnabled.value = !gridLockEnabled.value
+    canvasStorage.setSnapToGrid(gridLockEnabled.value, workspaceId())
   }
 
   function toggleHighlightAllEdges() {
@@ -60,7 +69,7 @@ export function useCanvasSettings(openWorkspaceId: () => string | null) {
 
   function snapToGrid(value: number): number {
     if (!gridLockEnabled.value) return value
-    return Math.round(value / gridSize) * gridSize
+    return Math.round(value / gridSize.value) * gridSize.value
   }
 
   // Listen for edge hide threshold changes from settings panel
@@ -88,6 +97,7 @@ export function useCanvasSettings(openWorkspaceId: () => string | null) {
   }
 
   onMounted(() => {
+    window.addEventListener('nodus-grid-change', readGrid)
     window.addEventListener('nodus-edge-hide-threshold-change', onEdgeHideThresholdChange)
     window.addEventListener('nodus-edge-label-size-change', onEdgeLabelSizeChange)
     window.addEventListener('nodus-hide-wikilink-edges-change', onHideWikilinkEdgesChange)
@@ -95,6 +105,7 @@ export function useCanvasSettings(openWorkspaceId: () => string | null) {
   })
 
   onUnmounted(() => {
+    window.removeEventListener('nodus-grid-change', readGrid)
     window.removeEventListener('nodus-edge-hide-threshold-change', onEdgeHideThresholdChange)
     window.removeEventListener('nodus-edge-label-size-change', onEdgeLabelSizeChange)
     window.removeEventListener('nodus-hide-wikilink-edges-change', onHideWikilinkEdgesChange)

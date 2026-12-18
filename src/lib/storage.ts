@@ -28,7 +28,10 @@ const KEYS = {
   llmProvider: 'nodus_llm_provider',
   llmProviderConfigs: 'nodus_llm_provider_configs',
   llmEnabled: 'nodus_llm_enabled',
-  canvasGridSnap: 'nodus_canvas_grid_snap',
+  // Not 'nodus_canvas_grid_snap': that value defaulted to on and was written by
+  // every save of any canvas setting, so it records no choice
+  // (PRODUCT_DESIGN.md > Snapping to the grid)
+  canvasSnapToGrid: 'nodus_canvas_snap_to_grid',
   canvasGridSize: 'nodus_canvas_grid_size',
   canvasEdgeStyle: 'nodus_canvas_edge_style',
   canvasHighlightAllEdges: 'nodus_canvas_highlight_all_edges',
@@ -330,14 +333,17 @@ export const canvasStorage = {
     return workspaceId ? `${base}_${workspaceId}` : base
   },
 
-  getGridSnap(workspaceId?: string): boolean {
-    return localStorage.getItem(this._key(KEYS.canvasGridSnap, workspaceId)) !== 'false'
+  /** Off until turned on (PRODUCT_DESIGN.md > Snapping to the grid) */
+  getSnapToGrid(workspaceId?: string): boolean {
+    return localStorage.getItem(this._key(KEYS.canvasSnapToGrid, workspaceId)) === 'true'
   },
-  setGridSnap(value: boolean, workspaceId?: string): void {
-    localStorage.setItem(this._key(KEYS.canvasGridSnap, workspaceId), String(value))
+  setSnapToGrid(value: boolean, workspaceId?: string): void {
+    localStorage.setItem(this._key(KEYS.canvasSnapToGrid, workspaceId), String(value))
   },
+  /** 5 to 100 px; anything else, or nothing stored, reads as 20 */
   getGridSize(workspaceId?: string): number {
-    return parseInt(localStorage.getItem(this._key(KEYS.canvasGridSize, workspaceId)) || '20', 10)
+    const size = Number(localStorage.getItem(this._key(KEYS.canvasGridSize, workspaceId)))
+    return Number.isFinite(size) && size >= 5 && size <= 100 ? size : 20
   },
   setGridSize(value: number, workspaceId?: string): void {
     localStorage.setItem(this._key(KEYS.canvasGridSize, workspaceId), String(value))

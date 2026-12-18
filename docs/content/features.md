@@ -70,6 +70,15 @@ YAML frontmatter at the top of a note (Open Knowledge Format metadata) is treate
 - Lasso selection for multiple nodes
 - Bulk operations on selection
 
+### Snap to grid
+
+With snap to grid on, a card lands on the grid: dragging, resizing, creating a card on the canvas and an agent placing cards all round positions (and, when resizing, sizes) to a multiple of the grid size.
+
+1. Turn it on with the grid button in the canvas controls, or in Settings > Canvas > Snap to grid. Both are the same setting.
+2. Set the spacing in Settings > Canvas > Grid size, 5 to 100 px; the default is 20 px.
+
+The setting belongs to the workspace and is kept between sessions. It is off until you turn it on.
+
 ### Editing Notes
 A note can be edited in four places, which all use the same editor: its card on the canvas (double-click the card), the fullscreen editor (Cmd/Ctrl+click the card), the storyline reader, and the preview panel.
 
