@@ -1973,6 +1973,8 @@ Each call made its own attempt: with Nodus down, ten tool calls produced ten rec
 
 The MCP server outlives any one Nodus session, so it reconnects. A tool call attempts a connection when there is none - which the startup message already promised and nothing implemented - and a successful connection restores the retry budget, because a counter that never reset ended reconnection for good after ten drops across a long session.
 
+A connection attempt ends after five seconds if the WebSocket upgrade has not been answered. Nodus can leave its server file behind when it crashes, and another program may later hold that port: one that accepts the connection and never answers the upgrade kept the attempt pending for ever, so the MCP server never started its stdio transport and every tool call waited on that attempt.
+
 ### Queueing citation fetches
 
 Each queued paper carries the direction it was queued for. The direction used to be read once when the run began, from a value a later request overwrote: papers queued mid-run were fetched in whichever direction the run started with, and papers already queued could have their direction changed under them.

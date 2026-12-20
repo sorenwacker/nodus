@@ -83,6 +83,8 @@ export interface WebSocketClientOptions {
   onApproved?: () => void
   onMessage?: (request: JsonRpcRequest) => void
   onError?: (error: Error) => void
+  /** How long the WebSocket upgrade may take; HANDSHAKE_WAIT_MS unless given */
+  handshakeTimeoutMs?: number
 }
 
 type PendingRequest = {
@@ -162,7 +164,12 @@ export class NodusWebSocketClient {
         previous.close()
       }
 
-      const socket = new WebSocket(url)
+      // A program that accepts the connection and never answers the upgrade
+      // left the attempt pending for ever: ws sets no timeout of its own
+      // (PRODUCT_DESIGN.md > Reconnecting to Nodus)
+      const socket = new WebSocket(url, {
+        handshakeTimeout: this.options.handshakeTimeoutMs ?? HANDSHAKE_WAIT_MS,
+      })
       this.ws = socket
       const isCurrent = () => this.ws === socket
 
