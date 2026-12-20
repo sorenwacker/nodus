@@ -87,7 +87,6 @@ import {
   getStorylineNodes as getStorylineNodesFn,
   getStorylinesForNode as getStorylinesForNodeFn,
   repairStorylineEdges as repairStorylineEdgesFn,
-  updateStorylineEdgeColors as updateStorylineEdgeColorsFn,
   syncAllTagNodes as syncAllTagNodesFn,
   getEntities as getEntitiesFn,
   getEntitiesByType as getEntitiesByTypeFn,
@@ -444,8 +443,6 @@ export const useNodesStore = defineStore('nodes', () => {
   const getStorylineNodes = (storylineId: string) => getStorylineNodesFn(storylinesStore, storylineId)
   const getStorylinesForNode = (nodeId: string) => getStorylinesForNodeFn(storylinesStore, nodeId)
   const repairStorylineEdges = (storylineId: string) => repairStorylineEdgesFn(storylinesStore, storylineId)
-  const updateStorylineEdgeColors = (storylineId: string, color: string | null) =>
-    updateStorylineEdgeColorsFn(storylinesStore, storylineId, color)
 
   // Tag operations
   async function syncAllTagNodes() {
@@ -631,7 +628,6 @@ export const useNodesStore = defineStore('nodes', () => {
     updateEdgeColor,
     updateEdgeLabel,
     updateEdgeDirected,
-    updateStorylineEdgeColors,
     // Import operations
     importVault,
     importCitations,

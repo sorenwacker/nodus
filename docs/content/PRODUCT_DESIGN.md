@@ -1743,6 +1743,10 @@ The sequence stays numbered from zero without gaps, whatever reorders came befor
 
 A reorder names the nodes the user sees, which leaves out a member in the trash: its storyline entry stays so that restoring the node puts it back. The named nodes take the first places, in the order given, and every member not named follows in its current order, so the whole sequence is renumbered in one transaction. Renumbering only the named nodes collided with a trashed member's place, the reorder was rolled back, and the interface, which keeps the order it showed, lost it on the next load.
 
+### Storyline colour
+
+**Required behavior:** A storyline's edges take the storyline's colour, and changing the colour recolours them, whether it is changed in the storyline panel or by the MCP `update_storyline` tool. The recolouring is part of updating the storyline, not a second step each caller has to remember: only the panel took that step, so a colour changed over MCP left the edges in the old colour. Every edge of the storyline is attempted; an edge the backend refuses keeps its old colour, and the update reports the refused edges instead of succeeding.
+
 ### Reordering a storyline's items
 
 A drag stays within the list it started in. Several storyline lists can be on screen at once: expanded sections of the overview, and the reader's table of contents. Each numbers its items from zero, so the drop position is counted among the items of the list being dragged in, and a row of another list is not a drop target. Counting the items of every list on screen moved the item by the length of the lists above it and saved that order.

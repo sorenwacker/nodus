@@ -120,19 +120,28 @@ export const useStorylinesStore = defineStore('storylines', () => {
     }
   }
 
+  /**
+   * Update a storyline. A changed colour recolours the storyline's edges, so
+   * every caller - the panel and the MCP tool - gets the same result
+   * (PRODUCT_DESIGN.md > Storyline colour).
+   */
   async function updateStoryline(id: string, title: string, description?: string, color?: string): Promise<void> {
+    const storyline = storylines.value.find(s => s.id === id)
+    const previousColor = storyline?.color ?? null
     try {
       await invoke('update_storyline', { id, title, description, color })
-      const storyline = storylines.value.find(s => s.id === id)
-      if (storyline) {
-        storyline.title = title
-        storyline.description = description || null
-        storyline.color = color || null
-        storyline.updated_at = Date.now()
-      }
     } catch (e) {
       storeLogger.error('Failed to update storyline:', e)
       throw e
+    }
+    if (storyline) {
+      storyline.title = title
+      storyline.description = description || null
+      storyline.color = color || null
+      storyline.updated_at = Date.now()
+    }
+    if ((color || null) !== previousColor) {
+      await recolourStorylineEdges(id, color || null)
     }
   }
 
@@ -399,16 +408,25 @@ export const useStorylinesStore = defineStore('storylines', () => {
     }
   }
 
-  async function updateStorylineEdgeColors(storylineId: string, color: string | null): Promise<void> {
+  /**
+   * Give every edge of a storyline its colour. Every edge is attempted; an
+   * edge the backend refused keeps its old colour, and the refusals are
+   * reported together afterwards.
+   */
+  async function recolourStorylineEdges(storylineId: string, color: string | null): Promise<void> {
     if (!deps) return
-    const edges = deps.getEdges().filter(e => e.storyline_id === storylineId)
-    for (const edge of edges) {
-      edge.color = color
+    const failed: string[] = []
+    for (const edge of deps.getEdges().filter(e => e.storyline_id === storylineId)) {
       try {
         await invoke('update_edge_color', { id: edge.id, color })
+        edge.color = color
       } catch (e) {
         storeLogger.error(`Failed to update edge color for ${edge.id}:`, e)
+        failed.push(edge.id)
       }
+    }
+    if (failed.length > 0) {
+      throw new Error(`Could not recolour ${failed.length} storyline edge(s): ${failed.join(', ')}`)
     }
   }
 
@@ -435,7 +453,6 @@ export const useStorylinesStore = defineStore('storylines', () => {
     getStorylineNodeIds,
     getStorylinesForNode,
     repairStorylineEdges,
-    updateStorylineEdgeColors,
   }
 })
 

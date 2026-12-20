@@ -83,7 +83,6 @@ export {
   getStorylineNodes,
   getStorylinesForNode,
   repairStorylineEdges,
-  updateStorylineEdgeColors,
   syncAllTagNodes,
   getEntities,
   getEntitiesByType,

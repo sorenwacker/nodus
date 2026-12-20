@@ -334,14 +334,6 @@ export function repairStorylineEdges(
   return storylinesStore.repairStorylineEdges(storylineId)
 }
 
-export function updateStorylineEdgeColors(
-  storylinesStore: NodeStoreDependencies['storylinesStore'],
-  storylineId: string,
-  color: string | null
-): Promise<void> {
-  return storylinesStore.updateStorylineEdgeColors(storylineId, color)
-}
-
 // ============================================================================
 // Tag Operations
 // ============================================================================
