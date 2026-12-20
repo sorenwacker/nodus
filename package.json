@@ -63,7 +63,8 @@
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "vue-eslint-parser": "^10.5.1",
-    "vue-tsc": "^3.4.1"
+    "vue-tsc": "^3.4.1",
+    "ws": "^8.23.4"
   },
   "overrides": {
     "katex": "^0.18.11",
