@@ -81,6 +81,10 @@ A development build of the app (`make dev`) shows the setup for `dist/index.js`.
 - **get_viewport** - Get current canvas viewport position and zoom
 - **focus_node** - Focus the canvas on a specific node
 
+### The app
+
+- **app_guide** - What a Nodus feature does, where it is in the app, and the starter note to try it on or what it needs, in the app's language. Without a feature, the list of feature ids and names
+
 ## Environment Variables
 
 - `NODUS_MCP_PORT` - WebSocket port. Normally unset: the port is read from `~/.nodus/mcp-server.json`, which Nodus writes while its MCP server runs
