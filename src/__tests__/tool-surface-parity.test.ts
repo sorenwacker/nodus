@@ -60,8 +60,6 @@ const INTENTIONAL_MCP_ONLY: Record<string, string> = {
 const INTENTIONAL_AGENT_ONLY: Record<string, string> = {
   tag_nodes:
     'grouping by title for the in-app agent; MCP clients set tags by id through update_node and batch_update_nodes',
-  app_guide:
-    'answers the person at the canvas about where a feature is in the app; it reads no graph data, and an MCP client works on the graph rather than in the app',
   check_progress: 'loop control, planning or memory: belongs to a conversation, not a remote API',
   clear_stack: 'loop control, planning or memory: belongs to a conversation, not a remote API',
   complete_goal: 'loop control, planning or memory: belongs to a conversation, not a remote API',
