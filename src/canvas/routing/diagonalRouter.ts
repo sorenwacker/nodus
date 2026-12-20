@@ -50,6 +50,10 @@ const MIN_DIAG_DIST = 10
 // Must be longer than arrow for clean entry/exit
 const MIN_ORTHO_SEGMENT = 40
 
+// Shortest straight run into or out of a port. Longer than the 5px the canvas
+// moves an edge's end clear of the arrow head, so the last run stays straight
+const MIN_END_RUN = 10
+
 /** Build SVG path string from points */
 function buildSvgPath(path: Point[]): string {
   if (path.length === 0) return ''
@@ -201,6 +205,112 @@ function checkDiagonalPathAvailable(
   return true
 }
 
+const OUTWARD: Record<Side, Point> = {
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+}
+
+function isVertical(side: Side): boolean {
+  return side === 'top' || side === 'bottom'
+}
+
+/** Drop repeated points and the middle of three points on one straight line */
+function simplifyPath(path: Point[]): Point[] {
+  const kept: Point[] = []
+  for (const p of path) {
+    const last = kept[kept.length - 1]
+    if (last && Math.abs(p.x - last.x) < 0.5 && Math.abs(p.y - last.y) < 0.5) continue
+    if (kept.length >= 2) {
+      const a = kept[kept.length - 2]
+      const cross = (last.x - a.x) * (p.y - last.y) - (last.y - a.y) * (p.x - last.x)
+      const dot = (last.x - a.x) * (p.x - last.x) + (last.y - a.y) * (p.y - last.y)
+      if (Math.abs(cross) < 0.5 && dot > 0) kept.pop()
+    }
+    kept.push(p)
+  }
+  return kept
+}
+
+/**
+ * Route an edge whose standoffs cross: the full standoffs would overshoot
+ * each other and double back.
+ *
+ * The route leaves the source and enters the target at right angles to the
+ * sides of their ports, so moving the end point clear of the arrow head keeps
+ * the last run straight (#306). It took its shape from whether the edge was
+ * wider than tall instead, and left a bottom port sideways.
+ *
+ * - Ports on parallel sides that face each other: out, 45 degrees, in, when
+ *   the gap leaves room for the 45 degree run; otherwise out, across, in.
+ * - Ports on parallel sides that face away: a stub out of each, joined by a
+ *   run across between them, or around them where the stubs are too close
+ *   across for a run between them to stay clear of the stubs.
+ * - Ports on a horizontal and a vertical side: a stub out of each and one corner.
+ */
+function routeCrossedStandoffs(startPort: Point, sourceSide: Side, endEdge: Point, targetSide: Side): Point[] {
+  const out = OUTWARD[sourceSide]
+  const back = OUTWARD[targetSide]
+  const stub = (p: Point, dir: Point, length: number): Point => ({ x: p.x + dir.x * length, y: p.y + dir.y * length })
+
+  if (isVertical(sourceSide) !== isVertical(targetSide)) {
+    const a = stub(startPort, out, MIN_ORTHO_SEGMENT)
+    const b = stub(endEdge, back, MIN_ORTHO_SEGMENT)
+    const corner = isVertical(sourceSide) ? { x: b.x, y: a.y } : { x: a.x, y: b.y }
+    return simplifyPath([startPort, a, corner, b, endEdge])
+  }
+
+  // Work in (u, v): u along the ports' normal, v across it
+  const vertical = isVertical(sourceSide)
+  const toUV = (p: Point) => (vertical ? { u: p.y, v: p.x } : { u: p.x, v: p.y })
+  const fromUV = (u: number, v: number): Point => (vertical ? { x: v, y: u } : { x: u, y: v })
+  const outU = vertical ? out.y : out.x
+  const backU = vertical ? back.y : back.x
+  const P = toUV(startPort)
+  const Q = toUV(endEdge)
+
+  // Facing each other: the target is ahead of the source and is entered from its own side
+  const gap = (Q.u - P.u) * outU
+  if (backU === -outU && gap >= 2 * MIN_END_RUN) {
+    const across = Q.v - P.v
+    if (gap - 2 * MIN_END_RUN >= Math.abs(across)) {
+      const run = (gap - Math.abs(across)) / 2
+      return simplifyPath([
+        startPort,
+        fromUV(P.u + outU * run, P.v),
+        fromUV(Q.u - outU * run, Q.v),
+        endEdge,
+      ])
+    }
+    const mid = P.u + (outU * gap) / 2
+    return simplifyPath([startPort, fromUV(mid, P.v), fromUV(mid, Q.v), endEdge])
+  }
+
+  // Facing away: stubs out of both, then across
+  const a = { u: P.u + outU * MIN_ORTHO_SEGMENT, v: P.v }
+  const b = { u: Q.u + backU * MIN_ORTHO_SEGMENT, v: Q.v }
+  const du = b.u - a.u
+  const dv = b.v - a.v
+  if (Math.abs(dv) < MIN_ORTHO_SEGMENT) {
+    // Too close across to pass between the stubs: around them
+    const side = dv >= 0 ? 1 : -1
+    const v = Math.max(a.v * side, b.v * side) * side + side * MIN_ORTHO_SEGMENT
+    return simplifyPath([startPort, fromUV(a.u, a.v), fromUV(a.u, v), fromUV(b.u, v), fromUV(b.u, b.v), endEdge])
+  }
+  const midV = (a.v + b.v) / 2
+  const half = Math.abs(dv) >= Math.abs(du) ? Math.abs(du) / 2 : 0
+  const signV = dv >= 0 ? 1 : -1
+  return simplifyPath([
+    startPort,
+    fromUV(a.u, a.v),
+    fromUV(a.u, midV - signV * half),
+    fromUV(b.u, midV + signV * half),
+    fromUV(b.u, b.v),
+    endEdge,
+  ])
+}
+
 /**
  * Route a diagonal edge with obstacle avoidance and grid tracking
  */
@@ -240,48 +350,8 @@ export function routeDiagonal(params: DiagonalRouteParams): DiagonalRouteResult 
   const crossedY = (sourceSide === 'bottom' && startStandoff.y > endStandoff.y) ||
                    (sourceSide === 'top' && startStandoff.y < endStandoff.y)
 
-  // If crossed, use reduced standoffs or route directly with diagonal
   if (crossedX || crossedY) {
-    // For diagonal mode: create a direct diagonal path between ports
-    // Use the midpoint calculation to create a proper 45-degree segment
-    const portDx = endPort.x - startPort.x
-    const portDy = endPort.y - startPort.y
-    const absDx = Math.abs(portDx)
-    const absDy = Math.abs(portDy)
-    const signX = portDx >= 0 ? 1 : -1
-    const signY = portDy >= 0 ? 1 : -1
-
-    // Calculate diagonal segment based on shorter dimension
-    const diagDist = Math.min(absDx, absDy)
-
-    if (diagDist < MIN_DIAG_DIST) {
-      // Too short for diagonal - use simple L-shape
-      const midX = (startPort.x + endPort.x) / 2
-      const midY = (startPort.y + endPort.y) / 2
-      const isHorizontalStart = sourceSide === 'left' || sourceSide === 'right'
-      const path = isHorizontalStart
-        ? [startPort, { x: midX, y: startPort.y }, { x: midX, y: endPort.y }, endEdge]
-        : [startPort, { x: startPort.x, y: midY }, { x: endPort.x, y: midY }, endEdge]
-      return { path, svgPath: buildSvgPath(path), usedDetour: false }
-    }
-
-    // Create diagonal path: short orthogonal -> 45° diagonal -> short orthogonal
-    const isHorizDominant = absDx >= absDy
-    let p1: Point, p2: Point
-
-    if (isHorizDominant) {
-      // Horizontal dominant: go horizontal a bit, then diagonal, then horizontal
-      const orthoLen = (absDx - diagDist) / 2
-      p1 = { x: startPort.x + orthoLen * signX, y: startPort.y }
-      p2 = { x: p1.x + diagDist * signX, y: startPort.y + diagDist * signY }
-    } else {
-      // Vertical dominant: go vertical a bit, then diagonal, then vertical
-      const orthoLen = (absDy - diagDist) / 2
-      p1 = { x: startPort.x, y: startPort.y + orthoLen * signY }
-      p2 = { x: startPort.x + diagDist * signX, y: p1.y + diagDist * signY }
-    }
-
-    const path = [startPort, p1, p2, endEdge]
+    const path = routeCrossedStandoffs(startPort, sourceSide, endEdge, targetSide)
     return { path, svgPath: buildSvgPath(path), usedDetour: false }
   }
 
