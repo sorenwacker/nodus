@@ -10,6 +10,7 @@ import type { McpEdge } from '../types'
 import { JsonRpcErrorCodes } from '../types'
 import type { McpStoreInterface } from '../messageHandler'
 import { edgeToMcp, McpError } from './nodeHandlers'
+import { duplicateEdgeGroups } from '../../lib/edgeIdentity'
 
 /** An edge with no label, or a blank one */
 function isUnlabelled(edge: Edge): boolean {
@@ -295,77 +296,46 @@ export function handleGetDuplicateEdges(store: McpStoreInterface): {
   duplicate_groups: Array<{
     source_node_id: string
     target_node_id: string
+    link_type: string
     edge_ids: string[]
     count: number
   }>
 } {
-  const edges = store.getFilteredEdges()
-
-  // Group edges by source+target pair
-  const edgeGroups = new Map<string, Edge[]>()
-  for (const edge of edges) {
-    // Create a normalized key (sorted to treat A->B and B->A as same for undirected)
-    const key = `${edge.source_node_id}|${edge.target_node_id}`
-    const existing = edgeGroups.get(key) || []
-    existing.push(edge)
-    edgeGroups.set(key, existing)
-  }
-
-  // Find groups with more than one edge
-  const duplicateGroups: Array<{
-    source_node_id: string
-    target_node_id: string
-    edge_ids: string[]
-    count: number
-  }> = []
-
-  for (const [, group] of edgeGroups) {
-    if (group.length > 1) {
-      duplicateGroups.push({
-        source_node_id: group[0].source_node_id,
-        target_node_id: group[0].target_node_id,
-        edge_ids: group.map((e) => e.id),
-        count: group.length,
-      })
-    }
-  }
-
+  const groups = duplicateEdgeGroups(store.getFilteredEdges())
   return {
-    duplicates_found: duplicateGroups.reduce((sum, g) => sum + g.count - 1, 0),
-    duplicate_groups: duplicateGroups,
+    duplicates_found: groups.reduce((sum, g) => sum + g.length - 1, 0),
+    duplicate_groups: groups.map((group) => ({
+      source_node_id: group[0].source_node_id,
+      target_node_id: group[0].target_node_id,
+      link_type: group[0].link_type,
+      edge_ids: group.map((e) => e.id),
+      count: group.length,
+    })),
   }
 }
 
+/**
+ * Delete every duplicate edge, keeping the oldest of each group. Edges of
+ * different link types between one pair are not duplicates; grouping by the
+ * pair alone deleted a wikilink beside a citation.
+ */
 export async function handleCleanupDuplicateEdges(store: McpStoreInterface): Promise<{
   success: boolean
   duplicates_found: number
   duplicates_removed: number
   edges_kept: string[]
 }> {
-  const edges = store.getFilteredEdges()
-
-  // Group edges by source+target pair
-  const edgeGroups = new Map<string, Edge[]>()
-  for (const edge of edges) {
-    const key = `${edge.source_node_id}|${edge.target_node_id}`
-    const existing = edgeGroups.get(key) || []
-    existing.push(edge)
-    edgeGroups.set(key, existing)
-  }
-
+  const groups = duplicateEdgeGroups(store.getFilteredEdges())
   const edgesKept: string[] = []
-  let duplicatesRemoved = 0
   let duplicatesFound = 0
+  let duplicatesRemoved = 0
 
-  for (const [, group] of edgeGroups) {
-    if (group.length > 1) {
-      duplicatesFound += group.length - 1
-      // Keep the first edge (oldest), delete the rest
-      edgesKept.push(group[0].id)
-      for (let i = 1; i < group.length; i++) {
-        await store.deleteEdge(group[i].id)
-        duplicatesRemoved++
-      }
+  for (const [kept, ...rest] of groups) {
+    duplicatesFound += rest.length
+    edgesKept.push(kept.id)
+    for (const duplicate of rest) {
+      await store.deleteEdge(duplicate.id)
+      duplicatesRemoved++
     }
   }
 

@@ -1983,6 +1983,10 @@ A lookup that fails, by an error from Semantic Scholar or an exception, ends the
 - Every item is attempted. The result counts the edges updated and failed and lists each failure with the edge id and the reason, as `batch_update_nodes` does, so an edge that does not exist does not stop the rest and is not silently skipped.
 - `success` is true only when no item failed.
 
+### Duplicate edges over MCP
+
+**Required behavior:** `get_duplicate_edges` and `cleanup_duplicate_edges` use the rule the app uses for when two edges are the same: they connect the same pair of nodes by the same link type, and an undirected edge connects its pair in either direction. Two notes can be connected by a wikilink and a citation at once, and neither is a duplicate of the other. Cleanup keeps the oldest edge of each group (by creation time, then id) and deletes exactly the others that `get_duplicate_edges` lists. The tools grouped edges by the pair alone and kept whichever edge was listed first, so cleanup deleted a wikilink or a storyline edge beside an edge of another type.
+
 ### Reporting MCP errors
 
 A failure says what went wrong, and its code says what kind of failure it was.
