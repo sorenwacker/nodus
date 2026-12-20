@@ -221,7 +221,7 @@ To read the whole document, open the node: **Cmd/Ctrl+click** for the fullscreen
 
 Nodus stores notes in Open Knowledge Format (OKF v0.2): Markdown with YAML frontmatter, readable by Obsidian. Files Nodus creates carry that frontmatter already; files that predate Nodus usually do not.
 
-To add it to an existing vault, open **Settings > Workspaces**, select the workspace, and choose **Check files** under OKF frontmatter. Nodus reports how many files would gain frontmatter, how many already have it, and how many nodes have no file, and writes nothing until you confirm. The report and its confirm button belong to the workspace that was checked: with another workspace selected neither is shown, and that workspace is checked on its own.
+To add it to an existing vault, open the workspace, select **Edit Workspace** in the toolbar, and choose **Check files** under OKF frontmatter. Nodus reports how many files would gain frontmatter, how many already have it, and how many nodes have no file, and writes nothing until you confirm. The report and its confirm button belong to the workspace that was checked: with another workspace selected neither is shown, and that workspace is checked on its own.
 
 The backfill only adds a frontmatter block above the existing text. Bodies, `[[wikilinks]]` and `#tags` are untouched, and a file that already has frontmatter is left alone rather than merged into, so fields you set by hand cannot be lost.
 
@@ -265,12 +265,12 @@ Nodes with Typst math export as math, not as source text, since the same engine 
 
 ### Learning the edge gestures
 
-The edge gestures are not visible on screen, so a short coach runs once after onboarding. It teaches three of them in turn - the right edge for storylines, a dwell at the bottom edge for timelines, the left edge for the agent - and moves on only when you actually perform the gesture it is asking for. Skip it at any time; it does not come back.
+The edge gestures are not visible on screen, so a short coach runs once after onboarding. It teaches two of them in turn - the right edge for storylines, the left edge for the agent - and moves on only when you actually perform the gesture it is asking for. The gestures work only while the window is in full screen. Skip it at any time; it does not come back.
 
 To see it again, open Settings > General and choose "Replay gesture tour".
 
 ### Storyline Panel
-Moving between graph and storylines works in steps along the screen edges: each push of the pointer against the right edge goes one step deeper into storylines, each push against the left edge steps back toward the graph.
+Moving between graph and storylines works in steps along the screen edges: each push of the pointer against the right edge goes one step deeper into storylines, each push against the left edge steps back toward the graph. The edges respond only while the window is in full screen, where a window edge is a screen edge; in a window, open the storylines with the **Storylines** button in the toolbar.
 
 Each edge is active only at a handle in the middle of that edge, marked on screen. Pushing the border anywhere else - reaching for another window, the dock or the desktop - does nothing, so panels open when you aim for them and not while you work.
 
@@ -295,7 +295,7 @@ In the overview:
 - Drag nodes from the canvas onto a storyline section to add them to that storyline
 
 ### Timelines
-Timelines live along the bottom of the window: dwelling the pointer at the bottom edge for a second (or the timelines button in the storyline overview) slides up a sheet showing all storylines; the graph stays visible above it, and it can be open alongside the overview and beneath a shortened reader:
+Timelines live along the bottom of the window: the **Timelines** button in the toolbar (or the one in the storyline overview) slides up a sheet showing all storylines; the graph stays visible above it, and it can be open alongside the overview and beneath a shortened reader:
 
 - Every storyline is a horizontal lane in its color; its nodes are beads in order
 - A node states its point in time with a `date:` frontmatter field — `date: 20 BC`, `date: 1969-07-20`, `date: 1969-07-20 14:30`, `date: 1500`. Only dated nodes are placed (BC dates and minute-precision timestamps supported); nodes without a date do not appear on the axis
@@ -350,6 +350,10 @@ $$
 
 See [Typst Math Reference](typst-math-reference.md) for complete syntax.
 
+## Diagrams with Mermaid
+
+A fenced code block whose language is `mermaid` is drawn as a diagram: flowcharts, sequence diagrams and the other Mermaid diagram types. The diagram appears on the card, in the editors and in the storyline reader, and the source stays in the note as text.
+
 ---
 
 ## Obsidian Integration
@@ -391,7 +395,7 @@ Nodus reads the library as it is stored on zotero.org, not the local Zotero data
 
 1. Open `zotero.org/settings/keys` and create a private API key. Allow library access; allow write access only if you want to add references or manage the library from Nodus.
 2. Note the numeric user ID shown on the same page.
-3. In Nodus, open Settings > Zotero.
+3. In Nodus, open Settings > Citations.
 4. Enter the user ID and the API key under "Zotero Cloud".
 5. Select "Test connection".
 
@@ -402,7 +406,7 @@ A key without write access is enough for searching and importing; every action t
 #### Import references
 
 1. Open the workspace that should receive the references.
-2. Open Settings > Zotero.
+2. Open Settings > Citations.
 3. Select "Import" beside a collection, or "Import All Items" for the whole library. To import chosen items, use the Library section (below).
 
 **Result:** each top-level item becomes a citation node in the open workspace, with its title, authors, date, journal, DOI and abstract, and the Zotero item key and item type in its frontmatter (`zotero_key`, `type`). Attachments and notes are not imported. The nodes are laid out in a grid and are not connected; see Citation Graph below for connecting them. An item that already has a node in the workspace is skipped and reported as already present, so importing again adds only new items.
@@ -411,7 +415,7 @@ A key without write access is enough for searching and importing; every action t
 
 **Prerequisite:** Zotero is connected. Actions other than searching and importing need write access.
 
-1. Open Settings > Zotero > Library.
+1. Open Settings > Citations > Library.
 2. Narrow the list: type in the search box (title, creators or year), select a collection, or choose a tag or item type. Select "Trash" to list trashed items instead.
 3. Select one or more items.
 4. Choose an action: Import, Add to collection, Remove from collection, Add tag, Remove tag, or Move to trash ("Restore" while the trash is listed).
@@ -457,7 +461,7 @@ Connect the papers on the canvas by who cites whom.
 
 **Prerequisite:** the open workspace holds citation nodes with a DOI or a Semantic Scholar id, for example from a Zotero or BibTeX import. Papers without either are skipped.
 
-1. Open Settings > Zotero > Citation Graph.
+1. Open Settings > Citations > Citation Graph.
 2. Leave "Create stub nodes for missing papers" on to add a stub node for a cited paper that is not on the canvas, at most 10 per paper; switch it off to connect only the papers already there.
 3. Select "Build Citation Graph".
 4. To end the build early, select "Stop". The build ends before the next paper, and the edges and stub nodes created so far are kept.

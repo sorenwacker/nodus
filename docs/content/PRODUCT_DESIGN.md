@@ -748,7 +748,7 @@ The dialog also offered "Import attached PDFs" and a grid or force-directed layo
 1. Settings → Zotero → enter the Zotero user ID and an API key, then test the connection
 2. Import one collection, or all items, into the open workspace as citation nodes
 3. Selected citation nodes can be added to the library as new items ("Add to Zotero"); an item whose DOI is already there is skipped
-4. The library browser (Settings > Zotero > Library) searches the library, imports chosen items, and manages collections, tags, item fields and the trash
+4. The library browser (Settings > Citations > Library) searches the library, imports chosen items, and manages collections, tags, item fields and the trash
 
 **Zotero connection state (required behavior):** Zotero counts as connected while a user id and an API key are both stored, and that state follows them as they change: entering both in Settings shows the Collections and Library sections at once, and clearing either hides them, as does every other place that offers a Zotero action. The state was derived from localStorage and a plain map of keys, which Vue does not track, so it was computed once when the panel opened and kept; the sections appeared only after Settings was closed and opened again. The stored keys and the user id are reactive for that reason.
 
@@ -793,7 +793,7 @@ Until this rule the action took any node carrying a DOI, because the papers that
 - **In the in-app agent**, the read tools are offered in plan and execute mode, the write tools in execute mode only, because they change the user's library.
 - **Not supported:** group libraries, attachments and file upload, saved searches, and full-text content. These need either a second library configuration or binary transfer, and are outside this feature.
 
-**Library browser (required behavior):** Settings > Zotero has a Library section that offers every tool above as a UI action, so no capability is reachable only by an agent. The list of items is filtered by a search box (title, creators, year), the selected collection, a tag and an item type, and can show the trash instead of the library. Each row shows title, creators, year and type, and marks items already linked to a node of the open workspace. Selecting rows enables: Import, Add to collection, Remove from collection, Add tag, Remove tag, Move to trash (Restore while the trash is shown). Opening one item shows its fields for editing, its child notes, and a field to add a note. "New item" opens a form with item type, title, creators, date, DOI and URL, and creates the item as `zotero_create_item` does. Collections are listed under their parents, indented, wherever one is chosen; a collection section offers New, Rename, Move and Delete. An opened item's creators are edited one per line (`Last, First`, or a single name such as an institution), each keeping the role its position had. Notes are shown as text, never rendered as HTML from the library. Each action reports its result in a toast, including conflicts and failures.
+**Library browser (required behavior):** Settings > Citations has a Library section that offers every tool above as a UI action, so no capability is reachable only by an agent. The list of items is filtered by a search box (title, creators, year), the selected collection, a tag and an item type, and can show the trash instead of the library. Each row shows title, creators, year and type, and marks items already linked to a node of the open workspace. Selecting rows enables: Import, Add to collection, Remove from collection, Add tag, Remove tag, Move to trash (Restore while the trash is shown). Opening one item shows its fields for editing, its child notes, and a field to add a note. "New item" opens a form with item type, title, creators, date, DOI and URL, and creates the item as `zotero_create_item` does. Collections are listed under their parents, indented, wherever one is chosen; a collection section offers New, Rename, Move and Delete. An opened item's creators are edited one per line (`Last, First`, or a single name such as an institution), each keeping the role its position had. Notes are shown as text, never rendered as HTML from the library. Each action reports its result in a toast, including conflicts and failures.
 
 **Supported Formats:**
 - CSL-JSON (Zotero native, Better BibTeX extended)
@@ -1528,10 +1528,15 @@ Nodus supports multiple EU languages:
 
 ### Starter Content
 
-After onboarding (and via Settings > Reset default workspace), the empty default workspace is seeded with starter content. The starter content must demo every user-facing feature, localized in all five locales:
+After onboarding, and with **Reset to starter content** in the default workspace's Edit Workspace dialog, the empty default workspace is seeded with starter content, localized in all five locales. The starter content demonstrates every feature that works with local material alone.
+
+A starter note titled "What Nodus can do" gives each feature on the Features page one line: what it does and where it is in the app. A feature that works with local material alone links to the starter note to try it on. Features that need outside material or a service, such as a PDF, a Zotero account, a second computer or a language model, are listed in a section of their own, and each line names what it needs. The note is generated from one feature catalog in the code (`src/lib/featureCatalog/`), in all five locales. The assistant's list of features comes from the same catalog, so it can answer "how do I..." and suggest a feature from the same entries.
+
+Tests hold the catalog to the Features page. They fail when a section of the page is in no catalog entry and is not a group heading, when an entry names a section the page does not have, when an entry that needs nothing from outside has no starter note to try it on, and when a locale lacks an entry. A new feature section therefore cannot be left out of the note.
 
 | Feature | Demonstrated by |
 |---------|-----------------|
+| Every feature, with where to find it | "What Nodus can do", generated from the feature catalog |
 | Notes, colors, untitled node | Tutorial and research-example notes (4 colored, 1 untitled) |
 | All five edge link types, labels, directed/undirected | Edges between the tutorial and research nodes |
 | Wikilinks | `[[links]]` in tutorial content become auto-edges |
