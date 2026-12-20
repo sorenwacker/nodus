@@ -21,7 +21,6 @@ const LIMIT = 1000
 const OVER_LIMIT: Record<string, number> = {
   'src/canvas/GraphCanvas.vue': 2105,
   'src/App.vue': 1180,
-  'src/lib/templates.ts': 1228,
 }
 
 const EXTENSIONS = ['.ts', '.vue', '.rs']

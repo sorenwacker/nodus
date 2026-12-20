@@ -5,6 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Added
+- The default workspace has a starter note "What Nodus can do": one line per feature on the Features page, saying what it does, where it is in the app and which starter note to try it on, or what it needs from outside. It is generated from a feature catalog in all five locales, and a test fails when a section of the Features page is missing from the catalog. Existing users get it with Reset to starter content in the Edit Workspace dialog of the default workspace
 - Sync between computers over SSH: Settings > Integrations > Sync names another computer by its SSH host, and Sync now, or the start of Nodus, brings the two databases to the same graph in both directions, without a server. A change made on both computers keeps the later one, per property, and a replaced note text or title stays in node history (Features > Sync between computers)
 
 ### Security
@@ -94,6 +95,8 @@ All notable changes to Nodus are documented in this file.
 - The MCP `cleanup_duplicate_edges` tool deleted edges of different link types between the same two notes, such as a wikilink beside a citation; both duplicate tools now use the app's rule for when two edges are the same and keep the oldest of each group.
 - Changing a storyline's colour with the MCP `update_storyline` tool left its edges in the old colour; the storyline update now recolours its edges on every path and reports an edge it could not recolour.
 - The MCP server hung at startup, and on every tool call, when another program held the Nodus port and never answered the connection; a connection attempt now ends after five seconds.
+- The starter notes said Cmd/Ctrl+click connects two notes, which opens the fullscreen editor; that vault import is under File > Import Vault, which does not exist; and that PDF import requires a language model, which only tidies the extracted text. They now say to drag from a handle, point to Import Vault in the toolbar, and describe the model as optional
+- The docs named Settings tabs that do not exist (Zotero, Workspaces), a bottom-edge dwell that no longer opens the timelines, and edge gestures that work outside full screen. They now name Settings > Citations, the Edit Workspace dialog, the Timelines toolbar button, and full screen
 
 ## [1.8.0] - 2026-12-11
 
