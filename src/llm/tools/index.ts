@@ -21,6 +21,7 @@ import { registerSelectionTools } from './selectionTools'
 import { registerKnowledgeBaseTools } from './knowledgeBaseTools'
 import { registerGroupingTools } from './groupingTools'
 import { registerZoteroTools } from './zoteroTools'
+import { registerAppGuideTools } from './appGuideTools'
 
 
 /**
@@ -48,6 +49,7 @@ export function registerCoreTools(): void {
   registerKnowledgeBaseTools()
   registerGroupingTools()
   registerZoteroTools()
+  registerAppGuideTools()
 }
 
 // Ensure tools are registered before exporting

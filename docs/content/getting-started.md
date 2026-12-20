@@ -34,6 +34,8 @@ sudo dpkg -i Nodus_x.x.x_amd64.deb
 
 ## First Steps
 
+The default workspace opens with starter notes to try things on. The note **What Nodus can do** lists every feature in one line each, with where to find it and the starter note that shows it. Features that need something from outside, such as a PDF or a language model, are listed at its end. To get the starter notes back, open the default workspace, select **Edit Workspace** in the toolbar and select **Reset to starter content**; this deletes the other notes in the default workspace.
+
 ### Creating Your First Node
 1. Double-click anywhere on the canvas to create a new node
 2. Type a title and press Enter
@@ -52,10 +54,10 @@ Wrap math expressions in dollar signs:
 See [Typst Math Reference](typst-math-reference.md) for syntax.
 
 ### Importing an Obsidian Vault
-1. Open Settings (gear icon)
-2. Go to "Workspaces"
-3. Click "Import Vault"
-4. Select your Obsidian vault folder
+1. Select **Import Vault** in the toolbar (the upload icon)
+2. Select **Browse** and choose your Obsidian vault folder
+3. Choose whether the notes go into a new workspace or the current one
+4. Select **Import**
 
 ## Connecting an AI assistant
 
