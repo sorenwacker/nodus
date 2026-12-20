@@ -101,7 +101,6 @@ async function updateColor(event: Event) {
       props.storyline.description || undefined,
       color
     )
-    await store.updateStorylineEdgeColors(props.storyline.id, color)
   } catch (e) {
     console.error('Failed to update storyline color:', e)
   }

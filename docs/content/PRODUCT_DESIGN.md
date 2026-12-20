@@ -1743,6 +1743,10 @@ The sequence stays numbered from zero without gaps, whatever reorders came befor
 
 A reorder names the nodes the user sees, which leaves out a member in the trash: its storyline entry stays so that restoring the node puts it back. The named nodes take the first places, in the order given, and every member not named follows in its current order, so the whole sequence is renumbered in one transaction. Renumbering only the named nodes collided with a trashed member's place, the reorder was rolled back, and the interface, which keeps the order it showed, lost it on the next load.
 
+### Storyline colour
+
+**Required behavior:** A storyline's edges take the storyline's colour, and changing the colour recolours them, whether it is changed in the storyline panel or by the MCP `update_storyline` tool. The recolouring is part of updating the storyline, not a second step each caller has to remember: only the panel took that step, so a colour changed over MCP left the edges in the old colour. Every edge of the storyline is attempted; an edge the backend refuses keeps its old colour, and the update reports the refused edges instead of succeeding.
+
 ### Reordering a storyline's items
 
 A drag stays within the list it started in. Several storyline lists can be on screen at once: expanded sections of the overview, and the reader's table of contents. Each numbers its items from zero, so the drop position is counted among the items of the list being dragged in, and a row of another list is not a drop target. Counting the items of every list on screen moved the item by the length of the lists above it and saved that order.
@@ -1969,6 +1973,8 @@ Each call made its own attempt: with Nodus down, ten tool calls produced ten rec
 
 The MCP server outlives any one Nodus session, so it reconnects. A tool call attempts a connection when there is none - which the startup message already promised and nothing implemented - and a successful connection restores the retry budget, because a counter that never reset ended reconnection for good after ten drops across a long session.
 
+A connection attempt ends after five seconds if the WebSocket upgrade has not been answered. Nodus can leave its server file behind when it crashes, and another program may later hold that port: one that accepts the connection and never answers the upgrade kept the attempt pending for ever, so the MCP server never started its stdio transport and every tool call waited on that attempt.
+
 ### Queueing citation fetches
 
 Each queued paper carries the direction it was queued for. The direction used to be read once when the run began, from a value a later request overwrote: papers queued mid-run were fetched in whichever direction the run started with, and papers already queued could have their direction changed under them.
@@ -1982,6 +1988,10 @@ A lookup that fails, by an error from Semantic Scholar or an exception, ends the
 - `batch_update_edges` takes a list of updates, each naming an edge by id with any of `label`, `directed`, and `color`. An empty label or color clears it, as in `update_edge`.
 - Every item is attempted. The result counts the edges updated and failed and lists each failure with the edge id and the reason, as `batch_update_nodes` does, so an edge that does not exist does not stop the rest and is not silently skipped.
 - `success` is true only when no item failed.
+
+### Duplicate edges over MCP
+
+**Required behavior:** `get_duplicate_edges` and `cleanup_duplicate_edges` use the rule the app uses for when two edges are the same: they connect the same pair of nodes by the same link type, and an undirected edge connects its pair in either direction. Two notes can be connected by a wikilink and a citation at once, and neither is a duplicate of the other. Cleanup keeps the oldest edge of each group (by creation time, then id) and deletes exactly the others that `get_duplicate_edges` lists. The tools grouped edges by the pair alone and kept whichever edge was listed first, so cleanup deleted a wikilink or a storyline edge beside an edge of another type.
 
 ### Reporting MCP errors
 

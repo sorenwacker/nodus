@@ -8,6 +8,7 @@ import { invoke, isTauri } from '../lib/tauri'
 import { notifications$ } from '../composables/useNotifications'
 import { storeLogger } from '../lib/logger'
 import { generateShortId } from '../lib/ids'
+import { edgeIdentityKey } from '../lib/edgeIdentity'
 import type { Edge, CreateEdgeInput, EntityLinkType } from '../types'
 import { ENTITY_LINK_TYPES } from '../types'
 
@@ -258,31 +259,14 @@ export const useEdgesStore = defineStore('edges', () => {
   }
 
   /**
-   * Local edge deduplication
-   * - For directed edges: keep exact duplicates only (same source, target, link_type)
-   * - For undirected edges: treat A->B and B->A as same
-   */
-  /**
-   * The edges of a list, without duplicates. An edge is the same as another
-   * only when it connects the same pair *by the same link type*: two notes may
-   * be connected by a wikilink and a citation at once
-   * (PRODUCT_DESIGN.md > One rule, one place).
+   * The edges of a list, without duplicates, by the shared rule for when two
+   * edges are the same (lib/edgeIdentity.ts).
    */
   function deduplicateEdgesLocal(edgeList: Edge[]): Edge[] {
     const seenKeys = new Set<string>()
     const beforeCount = edgeList.length
     const result = edgeList.filter((e) => {
-      // For directed edges, use exact source->target->type key
-      // For undirected edges, sort IDs to catch bidirectional duplicates
-      let key: string
-      if (e.directed !== false) {
-        // Directed: exact match including link_type
-        key = `${e.source_node_id}:${e.target_node_id}:${e.link_type}`
-      } else {
-        // Undirected: canonical form (sorted IDs + type)
-        const ids = [e.source_node_id, e.target_node_id].sort()
-        key = `${ids[0]}:${ids[1]}:${e.link_type}`
-      }
+      const key = edgeIdentityKey(e)
       if (seenKeys.has(key)) return false
       seenKeys.add(key)
       return true

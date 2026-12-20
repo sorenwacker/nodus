@@ -206,7 +206,7 @@ export const NODE_TOOLS: McpToolDeclaration[] = [
   {
     name: 'get_duplicate_edges',
     description:
-      'List edges that connect the same pair of nodes more than once, grouped by pair. Reports only; removes nothing.',
+      'List edges that connect the same pair of nodes more than once by the same link type (either direction for undirected edges), grouped. Edges of different link types between one pair are not duplicates. Reports only; removes nothing.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -215,7 +215,7 @@ export const NODE_TOOLS: McpToolDeclaration[] = [
   {
     name: 'cleanup_duplicate_edges',
     description:
-      'Remove duplicate edges, keeping one edge per connected pair. Use get_duplicate_edges first to see what would go.',
+      'Remove duplicate edges, keeping the oldest of each group that get_duplicate_edges reports. Edges of different link types between one pair are kept. Use get_duplicate_edges first to see what would go.',
     inputSchema: {
       type: 'object',
       properties: {},
