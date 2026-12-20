@@ -5,6 +5,7 @@ All notable changes to Nodus are documented in this file.
 ## [Unreleased]
 
 ### Added
+- The agent answers how to do something in Nodus: its prompt lists the features of the same catalog that writes "What Nodus can do", and the read-only tool `app_guide` returns what a feature does and where it is, in the app's language. It suggests at most one feature per reply
 - The default workspace has a starter note "What Nodus can do": one line per feature on the Features page, saying what it does, where it is in the app and which starter note to try it on, or what it needs from outside. It is generated from a feature catalog in all five locales, and a test fails when a section of the Features page is missing from the catalog. Existing users get it with Reset to starter content in the Edit Workspace dialog of the default workspace
 - Sync between computers over SSH: Settings > Integrations > Sync names another computer by its SSH host, and Sync now, or the start of Nodus, brings the two databases to the same graph in both directions, without a server. A change made on both computers keeps the later one, per property, and a replaced note text or title stays in node history (Features > Sync between computers)
 

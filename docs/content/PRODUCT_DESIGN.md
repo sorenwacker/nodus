@@ -1459,6 +1459,12 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 | `remember(message)` | Store important information for future reference in this conversation |
 | `done(summary, force)` | Signal completion. BLOCKED if graph has nodes but no edges - you MUST create edges first with create_edges_batch |
 
+*The app itself*
+
+| Tool | Description |
+|------|-------------|
+| `app_guide(feature)` | What a Nodus feature does, where it is in the app, and the starter note to try it on or what it needs, in the app's language (Answering questions about the app) |
+
 **Node Agent Tools (per-node AI):**
 
 | Tool | Description |
@@ -2622,6 +2628,15 @@ The web view of the packaged application connects only to the hosts its content 
 - Every registered tool is reachable from at least one agent mode, or is listed as deliberately unexposed with the reason.
 - A tool the system prompt documents must be reachable, without exception: promising a capability that cannot be called is the defect the ledger exists to prevent.
 - A gate compares the registry against the mode whitelists and the ledger, so a tool added without exposure fails the build rather than sitting unused.
+
+### Answering questions about the app
+
+**Required behavior:** The agent knows what Nodus can do from the same feature catalog that writes the starter note "What Nodus can do" (Starter Content), so a question such as "how do I put my notes on a timeline?" gets the place in the app, not a guess.
+
+- The system prompt lists every catalog entry by its id and English name. It does not carry the descriptions, so the list costs a few hundred tokens at most.
+- The read-only tool `app_guide(feature)` returns one entry in the app's language: what the feature does, where it is in the app, and the starter note to try it on or what it needs from outside. An unknown id returns the list of ids. Both modes offer it, so the agent can answer while it plans.
+- The agent suggests at most one feature in a reply, and only one that serves the request in front of it; a feature that needs something from outside is suggested with what it needs.
+- A test fails when the prompt omits a catalog entry or names the tool without exposing it.
 
 ### Plan approval summary
 

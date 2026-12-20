@@ -502,6 +502,7 @@ The model list comes from the provider. Where it cannot be read, Anthropic offer
 - Content summarization
 - Smart node connections
 - Task automation
+- Answers how to do something in Nodus, from the same list as the starter note "What Nodus can do", and suggests at most one feature per reply
 
 ### Ask AI on the canvas vs. on a node
 

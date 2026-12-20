@@ -9,6 +9,7 @@ import { llmStorage, agentMemoryStorage } from '../../../lib/storage'
 import { DEFAULT_AGENT_PROMPT } from '../../../llm/prompts'
 import { getModeSystemPrompt } from '../../../llm/agentModes'
 import { escapeForPrompt } from '../../../lib/promptSecurity'
+import { featureIndex } from '../../../lib/featureCatalog'
 
 /** Max characters for node titles in system prompt */
 const MAX_TITLE_LENGTH = 100
@@ -214,6 +215,11 @@ If the request asks what the notes say and asks for no change to the graph, answ
 - Then call done(summary) with the answer itself as the summary.
 - No plan and no approval request. Change nothing in the graph.
 - Use web research only when the question asks for information the notes do not hold.
+
+QUESTIONS ABOUT NODUS ITSELF:
+If the request asks how to do something in Nodus or what the app can do, call app_guide(feature) for the matching feature below, then call done(summary) with where it is in the app. No plan and no approval request.
+Suggest at most one feature in a reply, and only one that serves the request; if it needs something from outside, say what.
+APP FEATURES: ${featureIndex()}
 ${modePrompt}
 ${planSection}
 CANVAS: x right, y down.

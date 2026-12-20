@@ -79,6 +79,32 @@ export function getFeatureTexts(locale: string): FeatureTexts {
   return TEXTS[locale as SupportedLocale] || TEXTS.en
 }
 
+/** What a feature does, where it is, and the note to try it on or what it needs */
+function featureSentences(entry: FeatureEntry, texts: FeatureTexts, note: string): string {
+  const { what, where } = texts.features[entry.id]
+  const tail = entry.needs
+    ? texts.needsLine.replace('{need}', texts.needs[entry.needs])
+    : texts.tryOn.replace('{note}', note)
+  return `${what} ${texts.whereLabel}: ${where}. ${tail}`
+}
+
+/**
+ * One catalog entry for the agent's app_guide tool, in the app's language, or
+ * null for an id the catalog does not have.
+ */
+export function describeFeature(id: string, locale: string, titles: StarterTitles): string | null {
+  const entry = FEATURE_CATALOG.find(e => e.id === id)
+  if (!entry) return null
+  const texts = getFeatureTexts(locale)
+  const note = entry.tryOn ? `"${titles[entry.tryOn]}"` : ''
+  return `${texts.features[entry.id].name}: ${featureSentences(entry, texts, note)}`
+}
+
+/** The catalog for the agent's system prompt: each id with its English name */
+export function featureIndex(): string {
+  return FEATURE_CATALOG.map(entry => `${entry.id} (${en.features[entry.id].name})`).join(', ')
+}
+
 /**
  * The starter note "What Nodus can do": one line per catalog entry, those that
  * can be tried on the starter notes first, those that need something from
@@ -87,13 +113,8 @@ export function getFeatureTexts(locale: string): FeatureTexts {
  */
 export function buildFeatureOverview(locale: string, titles: StarterTitles): string {
   const texts = getFeatureTexts(locale)
-  const line = (entry: FeatureEntry): string => {
-    const { name, what, where } = texts.features[entry.id]
-    const tail = entry.needs
-      ? texts.needsLine.replace('{need}', texts.needs[entry.needs])
-      : texts.tryOn.replace('{note}', `[[${titles[entry.tryOn!]}]]`)
-    return `- **${name}**: ${what} ${texts.whereLabel}: ${where}. ${tail}`
-  }
+  const line = (entry: FeatureEntry): string =>
+    `- **${texts.features[entry.id].name}**: ${featureSentences(entry, texts, entry.tryOn ? `[[${titles[entry.tryOn]}]]` : '')}`
   const local = FEATURE_CATALOG.filter(entry => !entry.needs).map(line)
   const outside = FEATURE_CATALOG.filter(entry => entry.needs).map(line)
   return [

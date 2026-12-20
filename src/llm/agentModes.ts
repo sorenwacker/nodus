@@ -39,6 +39,8 @@ const planMode: AgentModeConfig = {
     'zotero_list_collections',
     'zotero_search_items',
     'zotero_get_item',
+    // Questions about the app itself (PRODUCT_DESIGN.md > Answering questions about the app)
+    'app_guide',
     // Research (read-only)
     'web_search',
     'research',
@@ -164,6 +166,8 @@ const executeMode: AgentModeConfig = {
     'zotero_add_note',
     'zotero_trash_items',
     'zotero_restore_items',
+    // Questions about the app itself
+    'app_guide',
   ],
   systemPromptAddition: `
 MODE: EXECUTE (Approved)
