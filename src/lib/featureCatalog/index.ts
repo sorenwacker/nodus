@@ -88,16 +88,30 @@ function featureSentences(entry: FeatureEntry, texts: FeatureTexts, note: string
   return `${what} ${texts.whereLabel}: ${where}. ${tail}`
 }
 
+/** One catalog entry as app_guide returns it, to the in-app agent and to MCP clients */
+export interface FeatureDescription {
+  id: FeatureId
+  name: string
+  description: string
+}
+
 /**
- * One catalog entry for the agent's app_guide tool, in the app's language, or
- * null for an id the catalog does not have.
+ * One catalog entry in the given language: its name, and what it does, where
+ * it is, and the note to try it on or what it needs. Null for an id the
+ * catalog does not have.
  */
-export function describeFeature(id: string, locale: string, titles: StarterTitles): string | null {
+export function describeFeature(id: string, locale: string, titles: StarterTitles): FeatureDescription | null {
   const entry = FEATURE_CATALOG.find(e => e.id === id)
   if (!entry) return null
   const texts = getFeatureTexts(locale)
   const note = entry.tryOn ? `"${titles[entry.tryOn]}"` : ''
-  return `${texts.features[entry.id].name}: ${featureSentences(entry, texts, note)}`
+  return { id: entry.id, name: texts.features[entry.id].name, description: featureSentences(entry, texts, note) }
+}
+
+/** Every catalog id with its name in the given language */
+export function featureNames(locale: string): Array<{ id: FeatureId; name: string }> {
+  const texts = getFeatureTexts(locale)
+  return FEATURE_CATALOG.map(entry => ({ id: entry.id, name: texts.features[entry.id].name }))
 }
 
 /** The catalog for the agent's system prompt: each id with its English name */

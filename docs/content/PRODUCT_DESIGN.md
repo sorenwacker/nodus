@@ -1463,7 +1463,7 @@ The transcript persists for the session, scrolls to the newest turn as it arrive
 
 | Tool | Description |
 |------|-------------|
-| `app_guide(feature)` | What a Nodus feature does, where it is in the app, and the starter note to try it on or what it needs, in the app's language (Answering questions about the app) |
+| `app_guide(feature)` | What a Nodus feature does, where it is in the app, and the starter note to try it on or what it needs, in the app's language. MCP clients have it too; there the feature is optional and its absence returns the catalog (Answering questions about the app) |
 
 **Node Agent Tools (per-node AI):**
 
@@ -2637,6 +2637,8 @@ The web view of the packaged application connects only to the hosts its content 
 - The read-only tool `app_guide(feature)` returns one entry in the app's language: what the feature does, where it is in the app, and the starter note to try it on or what it needs from outside. An unknown id returns the list of ids. Both modes offer it, so the agent can answer while it plans.
 - The agent suggests at most one feature in a reply, and only one that serves the request in front of it; a feature that needs something from outside is suggested with what it needs.
 - A test fails when the prompt omits a catalog entry or names the tool without exposing it.
+- MCP clients have the same tool, so an assistant connected from outside can answer the same question. Such a client has no system prompt from Nodus, so `app_guide` without a feature returns the catalog: each id with its name in the app's language. With a known id it returns that entry's id, name and the same description the in-app agent gets. An unknown id is refused as invalid parameters, with the ids in the message. The answer reads no graph data, so it is the same whatever workspace the connection is scoped to.
+- The in-app tool and the MCP handler read one function of the catalog, so the two cannot describe a feature differently.
 
 ### Plan approval summary
 

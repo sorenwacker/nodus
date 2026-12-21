@@ -7,8 +7,7 @@
  */
 
 import { defineTool } from '../registry'
-import { FEATURE_CATALOG, describeFeature } from '../../lib/featureCatalog'
-import { getStarterTitles } from '../../lib/templates'
+import { guideFeature, unknownFeatureMessage } from '../../lib/appGuide'
 
 export function registerAppGuideTools(): void {
   defineTool<{ feature: string }>(
@@ -22,11 +21,8 @@ export function registerAppGuideTools(): void {
       required: ['feature'],
     },
     async args => {
-      // The app's language, as the starter content is seeded in it
-      const locale = localStorage.getItem('nodus-locale') || 'en'
-      const described = describeFeature(args.feature, locale, getStarterTitles(locale))
-      if (described) return described
-      return `Unknown feature "${args.feature}". Feature ids: ${FEATURE_CATALOG.map(e => e.id).join(', ')}`
+      const described = guideFeature(args.feature)
+      return described ? `${described.name}: ${described.description}` : unknownFeatureMessage(args.feature)
     },
     { category: 'query' }
   )

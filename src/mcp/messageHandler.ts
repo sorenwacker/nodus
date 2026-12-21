@@ -6,6 +6,7 @@
 
 import type { Node, Edge, Storyline } from '../types'
 import { cleanWorkspaceName } from '../lib/workspaceName'
+import { guideFeature, guideFeatureList, unknownFeatureMessage } from '../lib/appGuide'
 import type { ZoteroLibraryClient } from '../lib/zoteroLibrary'
 import { ZOTERO_WRITE_TOOLS, type ZoteroManager } from '../lib/zoteroManage'
 import { handleZoteroLibraryRequest, handleZoteroWriteRequest, type ZoteroLibraryMethod } from './handlers/zoteroHandlers'
@@ -326,6 +327,15 @@ export function createMcpMessageHandler(
     switch (request.method) {
       case 'list_workspaces':
         return store.getWorkspaces()
+
+      // Reads no graph data, so the connection's workspace does not matter
+      case 'app_guide': {
+        const feature = params.feature
+        if (feature === undefined) return { features: guideFeatureList() }
+        const described = typeof feature === 'string' ? guideFeature(feature) : null
+        if (!described) throw new McpError(JsonRpcErrorCodes.INVALID_PARAMS, unknownFeatureMessage(String(feature)))
+        return described
+      }
 
       case 'set_workspace': {
         const input = params.workspace
