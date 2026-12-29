@@ -420,7 +420,7 @@ hide:
   <aside class="titleblock">
     <dl>
       <dt>Platforms</dt><dd>macOS / Windows / Linux</dd>
-      <dt>Storage</dt><dd>Markdown + SQLite</dd>
+      <dt>Storage</dt><dd>SQLite, synced to Markdown</dd>
       <dt>Models</dt><dd>Ollama or cloud</dd>
       <dt>Licence</dt><dd>Open source</dd>
       <dt>Network</dt><dd>Optional</dd>
@@ -464,7 +464,7 @@ hide:
     <div class="entry-no">03</div>
     <div>
       <h3>Obsidian bridge</h3>
-      <p>Bi-directional sync with your vault. Your markdown files stay exactly as they are, so both tools keep working.</p>
+      <p>Bi-directional sync with your vault. An edit in either tool reaches the other, so both keep working.</p>
     </div>
   </article>
   <article class="entry">
@@ -485,7 +485,7 @@ hide:
     <div class="entry-no">06</div>
     <div>
       <h3>Export anywhere</h3>
-      <p>PDF, Typst source or plain Markdown. Nothing is locked in, because the files were yours to begin with.</p>
+      <p>PDF, Typst source or plain Markdown. Nothing is locked in: every note can be written out as a file.</p>
     </div>
   </article>
 </section>
