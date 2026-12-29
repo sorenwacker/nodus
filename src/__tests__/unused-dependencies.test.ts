@@ -21,6 +21,7 @@ const USED_WITHOUT_IMPORT: Record<string, string> = {
   typescript: 'the `build` script of the MCP server, and vue-tsc',
   '@types/node': 'types for node: imports in tests and configs',
   '@types/ws': 'types for the ws import',
+  '@types/d3-force': 'types for the d3-force import',
 }
 
 function sources(dir: string): string[] {
