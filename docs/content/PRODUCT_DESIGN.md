@@ -265,7 +265,7 @@ Obsidian users are the primary migration target. They already:
 Users don't abandon Obsidian — they enhance it with Nodus.
 
 **File Watcher:** Monitors local folder (Obsidian Vault)
-**Database Mapping:** SQLite indexes Markdown while storing canvas metadata
+**Database Mapping:** SQLite holds each note's text and canvas metadata; a note's file is a synced copy (see Storage of node text)
 **Bi-directional:** Edits sync both ways
 
 ### Mapping
@@ -2910,8 +2910,8 @@ tools:
 ### Critical Architecture Rule
 
 **Separation of Concerns:**
-- **SQLite:** Metadata, canvas positions, edges, tags
-- **.md files:** Actual text content (Obsidian compatible)
+- **SQLite:** Node text, metadata, canvas positions, edges, tags
+- **.md files:** A synced copy of a node's text (Obsidian compatible); a node may have none
 - **CRDTs (planned):** Would sync canvas positions across devices only
 
 **Never** store CRDT binary data in the same column as Markdown content.
