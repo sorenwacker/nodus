@@ -3,9 +3,9 @@
 [![Release](https://img.shields.io/github/v/release/sorenwacker/nodus?style=flat-square)](https://github.com/sorenwacker/nodus/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/sorenwacker/nodus/ci.yml?branch=main&style=flat-square)](https://github.com/sorenwacker/nodus/actions)
 
-Nodus puts your notes on a canvas and keeps them as plain Markdown files on your disk.
+Nodus puts your notes on a canvas, keeps them in a local database, and can sync them with a folder of Markdown files on your disk.
 
-Notes are stored in [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) - Markdown with a YAML frontmatter block - so the same folder opens in Obsidian, in a text editor, or in anything else that reads Markdown. Nodus adds the canvas: where each note sits, what connects it to what, and the reading order through it.
+The graph - notes, links, positions and storylines - lives in a SQLite database. A workspace can be linked to a folder, and its notes are then also written as files in [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) - Markdown with a YAML frontmatter block - so the same folder opens in Obsidian, in a text editor, or in anything else that reads Markdown. A note without a file exists only in the database.
 
 ## Download
 
@@ -16,7 +16,7 @@ The build artifacts for a given version are also attached to its [GitHub release
 ## What it does
 
 - **One canvas** - The document and the whiteboard are the same surface. Notes are editable where they sit.
-- **Your files** - Markdown in Open Knowledge Format, in a folder you choose. Edits made outside Nodus are picked up; edits made inside are written back.
+- **Your files** - A workspace can be linked to a folder of Markdown files in Open Knowledge Format. With sync on, edits made outside Nodus are picked up and edits made inside are written back; with sync off, edits change only the database.
 - **Typst math** - Math renders through Typst compiled to WebAssembly, with no LaTeX toolchain to install.
 - **Papers as graphs** - A dropped PDF can become one note or a graph of them: sections along the document outline, bibliography entries as citation notes, each reference checked against Semantic Scholar. A reference the service cannot be asked about is reported as unchecked rather than missing.
 - **Highlights** - Highlights in a dropped PDF become notes, coloured to match and linked to the document they came from.
