@@ -196,7 +196,7 @@ export interface StarterNodeConfig {
 export function getStarterNodeConfigs(): StarterNodeConfig[] {
   return [
     // Every feature with where to find it, left of the tutorial
-    { key: 'featureOverview', canvas_x: -560, canvas_y: 100, width: 560, height: 900 },
+    { key: 'featureOverview', canvas_x: -800, canvas_y: 100, width: 800, height: 1550 },
     // Main tutorial nodes (no color)
     { key: 'gettingStarted', canvas_x: 100, canvas_y: 100, width: 500, height: 600 },
     { key: 'importingFiles', canvas_x: 700, canvas_y: 100, width: 520, height: 720 },
