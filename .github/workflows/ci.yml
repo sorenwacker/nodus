@@ -103,6 +103,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # declared-imports.test.ts reads the MCP server's installed packages to
+      # see which ship their own types
+      - name: Install MCP server dependencies
+        run: npm ci
+        working-directory: packages/nodus-mcp-server
+
       - name: Run tests
         run: npm test -- --run
 

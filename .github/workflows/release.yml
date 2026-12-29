@@ -105,6 +105,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Before the tests: declared-imports.test.ts reads the MCP server's
+      # installed packages, and tsc later type-checks the MCP server files the
+      # root suite never imports
+      - name: Install MCP server dependencies
+        run: npm ci
+        working-directory: packages/nodus-mcp-server
+
       - name: Run frontend tests
         run: npm test -- --run
 
@@ -113,11 +120,6 @@ jobs:
 
       - name: Typecheck frontend
         run: npm run typecheck
-
-      # tsc type-checks the MCP server files the root suite never imports
-      - name: Install MCP server dependencies
-        run: npm ci
-        working-directory: packages/nodus-mcp-server
 
       - name: Build MCP server
         run: npm run build

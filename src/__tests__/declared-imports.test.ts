@@ -57,6 +57,9 @@ function importedPackages(files: string[]): Map<string, string> {
 
 function shipsTypes(packageDir: string, name: string): boolean {
   const dir = join(packageDir, 'node_modules', name)
+  if (!existsSync(join(dir, 'package.json'))) {
+    throw new Error(`${name} is not installed in ${packageDir}: run npm ci there first`)
+  }
   const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
   if (manifest.types || manifest.typings) return true
   if (JSON.stringify(manifest.exports ?? {}).includes('"types"')) return true
