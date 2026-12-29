@@ -1540,6 +1540,8 @@ A starter note titled "What Nodus can do" gives each feature on the Features pag
 
 Tests hold the catalog to the Features page. They fail when a section of the page is in no catalog entry and is not a group heading, when an entry names a section the page does not have, when an entry that needs nothing from outside has no starter note to try it on, and when a locale lacks an entry. A new feature section therefore cannot be left out of the note.
 
+The note's card is 800 by 1,550 pixels, so its first list, the features to try on the starter notes, is shown whole on the canvas in every locale; the second list is read in the preview panel or the editor. One size serves all five locales, so it is set by the longest translation, German. At the width of the other starter cards the first list needed about 1,950 pixels and the card ended well below the rest of the starter content; at 560 by 900 it was cut off after about half the list. A test estimates the height of the first list in each locale from its text, with a model of the card's type size and line length calibrated against the rendered card, and fails when a list no longer fits: a new feature or a longer translation would otherwise cut the list off again without anyone noticing.
+
 | Feature | Demonstrated by |
 |---------|-----------------|
 | Every feature, with where to find it | "What Nodus can do", generated from the feature catalog |
