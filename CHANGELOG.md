@@ -13,6 +13,7 @@ All notable changes to Nodus are documented in this file.
 ### Security
 - The node agent's `fetch_url` refuses loopback and private addresses written as IPv4-mapped IPv6 (`[::ffff:127.0.0.1]`), which passed the check as public, and addresses in the shared range `100.64.0.0/10`
 - serde_json 1.0.157 replaces 1.0.154, which could overflow the stack while parsing crafted JSON (RUSTSEC-2026-0650, with RUSTSEC-2026-0649 and RUSTSEC-2026-0659); the MCP connection and the sync parse JSON from outside the app
+- The development tools use minimatch 11.0.31 and glob 15.0.20, which replace 11.0.10 (CPU exhaustion from a crafted pattern, GHSA-p9q2-3w37-w9wr, and two flaws in its cache of patterns, GHSA-49wm-jrhm-7jr8 and GHSA-2mvf-44v5-7m6v) and 14.0.7 (ignore patterns that were bypassed, GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553 and GHSA-ph72-6qx5-m2gq); neither package is part of the app
 
 ### Fixed
 - The type check no longer depends on mermaid for the types of `d3-force`: `@types/d3-force` arrived only through mermaid 12, so the update to mermaid 13 failed it. It and `@vue/compiler-sfc`, which a test imports, are now declared, and a gate test fails on an imported package, or the types of one that ships none, that `package.json` does not declare
