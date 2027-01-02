@@ -8,64 +8,18 @@ Status: Active Development
 
 ## Executive Summary
 
-Nodus is a local-first knowledge workspace where research nodes, Typst math, and Obsidian vaults live on a single, sovereign canvas.
+Nodus is a desktop app for research notes. Notes, papers and their references are cards on one canvas, kept in a local database and, where a workspace is linked to a folder, also written as Markdown files that Obsidian and other editors open.
 
-**The Problem We Solve:**
-Users are experiencing "Visual Burnout" and "Subscription Fatigue." They manage fragmented windows — a Notion page embedding a Miro board, a Zotero library separate from their notes, screenshots of diagrams that can't be edited. The doc and the whiteboard are never the same thing.
+**What it offers:**
+- **One canvas:** notes are edited where they sit; the document and the whiteboard are the same surface.
+- **Papers as graphs:** a dropped PDF becomes linked notes for its sections, its references and the reader's highlights; Zotero and BibTeX libraries import as citation notes.
+- **Own files:** a workspace can be a folder of Markdown files in Open Knowledge Format, readable without Nodus.
+- **Typst math:** equations render through Typst, with no LaTeX installation.
+- **Local:** no account and no server; a second computer is kept in step over SSH.
 
-**Our Solution:**
-A "Living Documentation" workspace where everything is a node on one canvas. No embeds. No dead images. No context switching.
+**Users:** researchers: literature review, concept mapping, thesis writing.
 
-**Core Differentiators:**
-- **Single Canvas:** The doc and the whiteboard are the same thing
-- **Modern Science:** Native Typst (sub-second rendering, not 90-second LaTeX)
-- **Eco-Bridge:** Seamless Obsidian vault compatibility
-- **EU Sovereignty:** Local-first + zero-knowledge EU sync
-
-**Target markets:** Academic researchers and EU enterprises
-**Revenue model:** Open core — free local app, paid EU-hosted sync
-
----
-
-## Market Context (2026)
-
-### The State of "Second Brain" Tools
-
-Users are frustrated with the current landscape:
-
-| Tool | User Criticism |
-|------|----------------|
-| **Notion** | "Frame Manager" — canvas is just embeds, data doesn't talk to each other |
-| **Miro** | No offline, not knowledge-focused, separate from notes |
-| **Heptabase** | $12-18/mo with no free tier, proprietary database lock-in |
-| **Obsidian** | Graph is view-only, mobile app is "clunky," Canvas is separate from Notes |
-| **Logseq** | Database version delays, performance degrades as vault grows |
-| **LaTeX** | 90-second compile times, 1984-era syntax |
-
-### What Users Are Actively Searching For
-
-1. **"Living Documentation"**
-   A single space where a paragraph can connect via visual arrow to a task or PDF highlight. The doc and whiteboard as ONE thing.
-
-2. **"Sovereignty as a Budget Item"**
-   EU AI Act (2026) enforcement means institutions cannot use US-hosted clouds for sensitive research. "GDPR-Native" is a procurement requirement.
-
-3. **"LaTeX-to-Typst Migration"**
-   Instant-preview math that looks professional enough for a thesis but feels as fast as Markdown.
-
-4. **"Agent-Ready Data"**
-   Users want to point Ollama at their notes. They criticize proprietary formats that trap data away from local AI.
-
-### The Gap We Fill
-
-| User Complaint | Nodus Solution |
-|----------------|---------------------|
-| "I'm paying $15/mo for proprietary cloud" | Free local app + open formats (Markdown/JSON) |
-| "LaTeX takes forever to compile" | Typst integration (sub-second rendering) |
-| "My university won't let me use Notion" | EU-hosted sync + local-first privacy |
-| "My Obsidian Canvas is messy/slow" | Graph-first UI with native auto-layout |
-| "I paste diagrams as dead images" | Editable, linkable nodes on canvas |
-| "My tools don't talk to each other" | Single canvas, everything is a node |
+Nodus is free of charge. Nothing in it is paid, and nothing paid is planned. Its source is public under the Nodus License, which allows personal and commercial use and does not allow redistribution.
 
 ---
 
@@ -75,31 +29,17 @@ Users are frustrated with the current landscape:
 
 **Nodus** (Latin: "node" / "knot") — the fundamental unit of connection.
 
-### Manifesto
+### In One Sentence
 
-> *"In a world of scattered tabs and cloud-locked docs, Nodus is your anchor. It's the local-first node-based editor that treats every link as a discovery. With native Typst support and a deep bridge to your Obsidian vault, Nodus is the professional choice for those who think in systems. Your data, your device, your network."*
-
-### What NOT To Say
-
-> "We are a graph app"
-> "We are a note-taking app"
-> "We are an Obsidian alternative"
-
-### What TO Say
-
-> **"Stop managing windows."**
->
-> Nodus is the only workspace where your research nodes, your Typst math, and your Obsidian vault live on a single, sovereign canvas.
+> Drop a paper on the canvas and get its sections, references and highlights as linked notes next to your own, stored as Markdown files on your computer.
 
 ### The "Aha!" Moment
 
 The moment a user realizes:
 - Their Zotero citation appears as a node they can drag next to their argument
 - Their PDF highlight becomes a linked card on the canvas
-- Their LaTeX equation renders instantly in Typst
-- Their Obsidian vault imports with beautiful auto-layout
-
-**This is not another tool to manage. This is where thinking happens.**
+- Their equation renders as they type, through Typst
+- Their Obsidian vault opens as cards, laid out automatically
 
 ---
 
@@ -131,7 +71,6 @@ A "Living Documentation" workspace where:
 4. **Obsidian-Compatible:** Use existing vaults without breaking them
 5. **Local-First:** Data lives on user's device by default
 6. **Agent-Ready:** Structured data that local AI (Ollama) can consume
-7. **EU-Sovereign:** Zero-knowledge sync on EU infrastructure
 
 ---
 
@@ -145,67 +84,43 @@ A "Living Documentation" workspace where:
 - Privacy-conscious (unpublished research)
 
 **Current Pain:**
-- LaTeX is slow; Zotero sync is clunky
-- University restricts US cloud tools
-- Obsidian Canvas feels like afterthought
+- LaTeX is slow; Zotero and notes live in separate tools
+- Obsidian Canvas is separate from the notes
 
-**Our Solution:**
-- Typst speed + native Zotero-to-Canvas
-- EU-hosted sync meets institutional requirements
+**What Nodus offers:**
+- Typst math and Zotero citations as cards on the canvas
 - Graph-first UI where the graph IS the note
 
-**Willingness to pay:** EUR 8-15/month individual, EUR 200-500/year institutional
-
-### Secondary: EU Enterprises
-
-**Profile:**
-- Knowledge workers, consultants, strategists
-- Compliance-sensitive industries (legal, finance, healthcare)
-- GDPR-conscious organizations
-
-**Current Pain:**
-- US cloud risks (Schrems II, EU Data Act)
-- Tools scan data for AI training
-- No self-hosted options for sensitive work
-
-**Our Solution:**
-- Local-first + EU E2E sync (Hetzner/OVH)
-- Zero-knowledge encryption (not a data processor)
-- Self-hosted enterprise option
-
-**Willingness to pay:** EUR 15-25/user/month, EUR 5K-20K/year enterprise
-
-### Tertiary: Visual Thinkers / Privacy Enthusiasts
+### Secondary: Visual Thinkers
 
 **Profile:**
 - "Second brain" power users
-- ADHD/non-linear thinkers
+- Non-linear thinkers
 - Privacy-first individuals
 
 **Current Pain:**
-- Cloud apps scan data for AI training
+- Cloud apps hold their notes
 - Graph views are read-only afterthoughts
-- Subscription fatigue
 
-**Our Solution:**
+**What Nodus offers:**
 - Local LLM (Ollama) + local-first storage
 - Graph-first UI
-- Free tier with no artificial limits
 
 ---
 
 ## Architecture
 
-### Local-First with Optional Sync
+### Local-First
 
 ```
-+------------------+     +-------------------+     +------------------+
-|   Desktop App    |     |   EU Sync Server  |     |   Other Devices  |
-|   (Tauri)        |<--->|   Zero-Knowledge  |<--->|   (Desktop/Web)  |
-|   SQLite local   |     |   E2E encrypted   |     |                  |
-+------------------+     +-------------------+     +------------------+
-        |
-        v
++------------------+   folder link   +--------------------+
+|   Desktop App    |<--------------->|  Markdown files    |
+|   (Tauri)        |                 |  (OKF, Obsidian)   |
+|   SQLite local   |       SSH       +--------------------+
+|                  |<--------------->+--------------------+
++------------------+                 |  Another computer  |
+        |                            |  running Nodus     |
+        v                            +--------------------+
 +------------------+
 |   Local LLM      |
 |   (Ollama)       |
@@ -241,13 +156,6 @@ A "Living Documentation" workspace where:
 **When it runs.** When the user presses Sync now in Settings > Integrations > Sync, and once when Nodus starts if a peer is set, after the graph has loaded and without delaying it. A sync that received changes reloads the graph. The settings show the time of the last sync, the number of rows sent and received, the other computer's Nodus version, and the last error.
 
 **Security.** The agent can read and write only the database that the SSH user can already read and write, so it gives a login nothing it did not have. It opens no port and needs no key of its own. Data travels inside the SSH connection.
-
-### Hosted sync (planned, not built)
-
-- **CRDT-based** for conflict-free merging (planned; no CRDT library is wired up yet)
-- **Zero-knowledge E2E encryption** — server cannot read content
-- **EU-hosted infrastructure** (Hetzner, OVH, Scaleway)
-- **Self-hosted option** for enterprises
 
 ---
 
@@ -1260,31 +1168,16 @@ Two save functions existed, and the canvas was wired to the one that did neither
 - [x] Export to PDF (journal-quality)
 - [ ] LaTeX export (legacy support)
 
-### Phase 3: EU Sync + Collaboration
+### Phase 3: Collaboration
 
-**Goal:** Team usage, institutional sales
+**Goal:** several people working on one graph
 
-- [ ] EU-hosted sync (Hetzner)
-- [ ] Zero-knowledge E2E encryption
 - [ ] CRDT conflict resolution
 - [ ] Shared workspaces
 - [ ] Real-time cursors
 - [ ] Comments on nodes
 - [ ] Version history
 - [ ] Offline-first with sync queue
-
-### Phase 4: Enterprise
-
-**Goal:** EUR 5K+ contracts
-
-- [ ] SSO (SAML, OIDC)
-- [ ] Audit logs
-- [ ] Admin dashboard
-- [ ] Role-based permissions
-- [ ] Self-hosted (Docker)
-- [ ] REST API
-- [ ] Webhooks
-- [ ] SLA options
 
 ---
 
@@ -2837,59 +2730,6 @@ tools:
 
 ---
 
-## Monetization
-
-### Open Core Model
-
-| Component | License |
-|-----------|---------|
-| Desktop app | Open source (trust, academics) |
-| Obsidian bridge | Open source |
-| Local AI | Open source |
-| Sync server | Proprietary |
-| Team features | Proprietary |
-| Enterprise features | Proprietary |
-
-### Pricing
-
-| Tier | Price | Features |
-|------|-------|----------|
-| **Free** | EUR 0 | 3 canvas boards, local only, Ollama, no mobile |
-| **Pro** | EUR 10/mo | Unlimited boards, EU sync, mobile access, PDF import, Typst export |
-| **Team** | EUR 15/user/mo | Shared workspaces, real-time collaboration |
-| **Enterprise** | Custom | SSO, audit, self-hosted, SLA |
-
-**Free Tier Limits (Critical for Conversion):**
-- 3 canvas boards maximum
-- Local only (no cross-device sync)
-- No mobile access
-- Ollama AI allowed (local)
-- Obsidian bridge allowed
-
-**Pro Value Prop:** Not just "sync" — **Cross-device intelligence**
-- Desktop LLM summarizes node → appears summarized on phone
-- Seamless mobile capture → lands on desktop canvas
-
-### Competitive Pricing
-
-| Competitor | Price | Our Advantage |
-|------------|-------|---------------|
-| Heptabase | EUR 12-18/mo, no free tier | Limited free tier + open source |
-| Notion | EUR 10/mo, US cloud | EU sovereignty |
-| Obsidian Sync | EUR 8/mo | More features, graph-first |
-
-### Revenue Target
-
-**Full-time: EUR 15K/month**
-
-| Year | Pro | Team | MRR |
-|------|-----|------|-----|
-| 1 | 500 | 50 | EUR 5,750 |
-| 2 | 1,500 | 200 | EUR 18,000 |
-| 3 | 3,000 | 500 | EUR 37,500 |
-
----
-
 ## Technical Stack
 
 | Layer | Technology | Rationale |
@@ -3198,39 +3038,21 @@ Tasks and projects are **nodes in the graph**, not separate silos.
 - Auto-adds to SQLite with default position
 - User arranges on canvas later
 
-**This justifies Pro tier** — mobile capture only works with cloud sync.
-
 ---
 
 ## Go-to-Market
 
-### Phase 1: Community (Months 1-6)
-
-- Open source desktop app
+- Free desktop app, with its source public
 - "Stop managing windows" messaging
 - Obsidian subreddit, Academic Twitter
 - Blog: "LaTeX to Typst migration guide"
 - Conference: local academic meetups
 
-### Phase 2: Monetize (Months 6-12)
-
-- Launch Pro tier
-- First 100 paying researchers
-- Case studies: "How I wrote my thesis in Nodus"
-- University IT outreach
-
-### Phase 3: Scale (Year 2+)
-
-- Team tier
-- Enterprise pilots
-- Institutional licenses
-- EU grant applications (Horizon Europe)
-
 ---
 
 ## Risks and Mitigations
 
-### Business Risks
+### Product Risks
 
 | Risk | Impact | Mitigation |
 |------|--------|------------|
@@ -3238,8 +3060,6 @@ Tasks and projects are **nodes in the graph**, not separate silos.
 | Obsidian adds canvas editing | Competition | Move fast, deeper Zotero integration |
 | Typst adoption slower than expected | Reduced differentiation | Keep LaTeX fallback |
 | Mobile gap loses users | Incomplete solution | PWA capture app early |
-| Enterprise sales cycle too long | Cash flow | Focus on self-serve researchers first |
-| Free tier too generous | No conversion | Limit free to 3 canvas boards |
 
 ### Architectural Risks (Critical)
 
@@ -3290,13 +3110,6 @@ Editable text, selection and accessibility come from the DOM, which is why the c
 - Obsidian vaults imported
 - Typst equations rendered
 
-### Business
-
-- MRR
-- Free → Pro conversion rate
-- Churn rate
-- NPS score
-
 ### Quality
 
 - Canvas performance (60fps with 1000 nodes)
@@ -3310,8 +3123,6 @@ Editable text, selection and accessibility come from the DOM, which is why the c
 1. **Product name:** "Nodus" sounds like a library. Consider: Synapse, Loom, Kinetic, Aura, Marrow, Lattice
 2. **Mobile strategy:** PWA capture app vs native? Focus on "add node" not full editing
 3. **Zotero integration depth:** Plugin vs direct API?
-4. **One-time purchase:** Offer perpetual license for desktop-only users?
-5. **Academic discount:** 50% for .edu emails?
 
 ---
 
@@ -3360,7 +3171,7 @@ Editable text, selection and accessibility come from the DOM, which is why the c
 
 20. [ ] **Obsidian Plugin** — sync x,y coordinates between Nodus and Obsidian Canvas
 21. [ ] PDF import + highlights
-22. [ ] EU sync service (a CRDT layer for positions + hosting)
+22. [ ] A CRDT layer for syncing positions
 23. [ ] Mobile PWA capture app
 24. [ ] User interviews with PhD students
 
